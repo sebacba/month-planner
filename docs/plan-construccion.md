@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.3 |
+| **Versión** | 1.4 |
 | **Fecha** | 14/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.3 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.4 |
 | **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.6 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.1 (aprobado) |
 | **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.6 (aprobado) |
 
@@ -23,7 +23,7 @@ Actuá como analista de sistemas, technical leader y arquitecto senior. Vas a ej
 ## 1. Antes de hacer nada, leé todo de nuevo
 Leé completos estos documentos de `docs/`, aunque creas conocerlos:
 1. `vision-y-alcance-mvp.md`: fuente de verdad del producto (F01–F11, RN-01 a RN-45, decisiones D1–D15).
-2. `diseno-funcional.md`: pantallas P01–P14, flujos, catálogo de mensajes y observaciones O1–O4. Si hay contradicciones de comportamiento, manda este documento.
+2. `diseno-funcional.md`: pantallas P01–P14, flujos, catálogo de mensajes y observaciones O1–O4. Si contradice al documento de visión, **manda el de visión**. Los documentos tienen que estar alineados: si encontrás algo que no concuerda, avisame antes de seguir y lo decidimos.
 3. `arquitectura.md`: stack, capas, clases, fórmulas (`domain/calculo/formulas/`), persistencia, estrategia test first, etapas de prueba M1–M3, convenciones y ADRs.
 4. `plan-construccion.md`: el paquete de la iteración {N} (historias, criterios de aceptación, tests a escribir primero, guía de prueba y checklist), las decisiones técnicas, las preguntas resueltas, los pendientes y el estado de las iteraciones anteriores.
 
@@ -111,7 +111,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 
 | It. | Rama | Versión funcional al terminar | Pruebas manuales | Estado |
 |---|---|---|---|---|
-| 0 | `main` | Proyecto por defecto con las 4 pestañas vacías, en la PC | M1 | 🔍 En revisión del usuario |
+| 0 | `main` | Proyecto por defecto con las 4 pestañas vacías, en la PC | M1 | ✅ Terminada |
 | 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ⏳ Pendiente |
 | 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ⏳ Pendiente |
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ⏳ Pendiente |
@@ -240,8 +240,8 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 - [x] Documentación actualizada (si cambió algo)
 - [x] Revisión del usuario: ok
 - [x] Prueba manual M1: ok
-- [ ] Commit inicial y push a `main` (usuario)
-- [ ] CI en verde en GitHub (incluido el APK de desarrollo)
+- [x] Commit inicial y push a `main` (usuario)
+- [x] CI en verde en GitHub (incluido el APK de desarrollo)
 
 ---
 
@@ -903,7 +903,7 @@ Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por
 | O3 — Tarjeta principal sin ingresos | 1 | Se oculta hasta que haya ingresos (diseño funcional v1.1). |
 | O4 — Título largo del período | 1 (M1, pantalla angosta) y 7 (M3) | Revisión con el perfil de 360 × 640 y después en el teléfono; si hace falta, se ajusta el tamaño o el corte de línea. |
 | Confirmación de eliminación | 2 | Diálogo nativo con "Cancelar" y "Eliminar", y "Deshacer" en el mensaje (diseño funcional v1.1). |
-| Qué documento manda ante contradicciones de comportamiento | Antes de la iteración 1 | El prompt de la sección 0 dice que manda el diseño funcional, pero la sección 1 del diseño funcional dice que manda el documento de visión. Decide el usuario, y se corrige el texto que corresponda. |
+| Qué documento manda ante contradicciones de comportamiento | ✅ Resuelto (v1.4) | Manda el documento de visión. Se corrigió el prompt de la sección 0 (pregunta resuelta 8). |
 
 ---
 
@@ -945,6 +945,7 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 5 | Distribución en Android | APK de desarrollo hasta la iteración 6; APK de producción firmado en la 7; Google Play fuera del MVP | Visión v1.6 (D15, sección 3.2); arquitectura v1.4 (sección 8); iteración 7 (H7.4) |
 | 6 | `appId` de la app (iteración 0) | `ar.monthplanner.app` | `capacitor.config.ts`; iteración 0 (H0.3) |
 | 7 | ¿Se versiona `docs/Gasto Diario.xlsx`? (iteración 0) | No, puede tener datos personales; queda en el `.gitignore` | Arquitectura v1.6 (sección 8); iteración 0 (H0.2) |
+| 8 | Si el diseño funcional y el documento de visión se contradicen, ¿cuál manda? | El documento de visión. Los documentos tienen que estar alineados: cualquier diferencia que aparezca en una iteración se avisa y se decide con el usuario | Prompt de la sección 0; diseño funcional (sección 1) |
 
 ---
 
@@ -958,3 +959,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.1 | 14/11/2026 | Las pruebas en el teléfono pasan a la iteración final (DT-8, reemplaza a DT-3): de la 0 a la 6 se prueba solo en el navegador de la PC con emulación mobile (M1). Las herramientas de Android y la instalación en el teléfono pasan de la iteración 0 a la 7 (H0.6 → H7.6), y el CI compila el APK de desarrollo desde la iteración 0. La iteración 7 se renombra a "App Android en el teléfono". Se ajustan las guías de prueba, los checklists, los supuestos y los riesgos. |
 | 1.2 | 14/11/2026 | Ajustes al prompt de la sección 0: decisiones D1–D15, "preguntas resueltas" y "pendientes" en lugar de "preguntas abiertas", y aclaración para la iteración 0, que arranca sin repositorio. |
 | 1.3 | 14/11/2026 | Ejecución de la iteración 0: nueva DT-9 (versiones del stack, Node 24 LTS, solo Chromium y presupuesto del bundle), resultado de H0.1, preguntas resueltas 6 (`appId`) y 7 (`Gasto Diario.xlsx` no se versiona), pendiente nuevo sobre qué documento manda ante contradicciones, supuesto de versiones actualizado, estado de la iteración 0 y checklist marcado. Base técnica: arquitectura v1.6. |
+| 1.4 | 14/11/2026 | Se resuelve el pendiente sobre qué documento manda: ante una contradicción manda el documento de visión, y las diferencias se avisan y se deciden con el usuario (prompt de la sección 0, pregunta resuelta 8). La iteración 0 queda terminada: push hecho y CI en verde, incluido el APK de desarrollo. |
