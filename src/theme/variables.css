@@ -1,0 +1,136 @@
+/*
+ * Tema de Month Planner
+ * ---------------------------------------------------------------
+ * Tokens de la sección 2.2 del diseño funcional, en claro y oscuro.
+ * El modo oscuro sigue la configuración del sistema (prefers-color-scheme).
+ * Fuentes empaquetadas con la app, sin Google Fonts (DT-5).
+ */
+
+@import '@fontsource/bricolage-grotesque/700.css';
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/500.css';
+@import '@fontsource/figtree/600.css';
+@import '@fontsource/figtree/700.css';
+@import '@ionic/angular/css/palettes/dark.system.css';
+
+/* ---------- Modo claro ---------- */
+:root,
+:root.md,
+:root.ios {
+  color-scheme: light;
+
+  /* Tokens de marca (diseño funcional §2.2) */
+  --mp-app: #eaf4e7;
+  --mp-surface: #fbfdf9;
+  --mp-ink: #1d2a1e;
+  --mp-muted: #5a6b5b;
+  --mp-brand: #a9501a;
+  --mp-ok: #2e7639;
+  --mp-warn: #876500;
+  --mp-bad: #ae2447;
+
+  /* Tipografía (diseño funcional §2.3) */
+  --mp-font-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+  --mp-font-text: 'Figtree', system-ui, sans-serif;
+  --ion-font-family: var(--mp-font-text);
+
+  /* Fondos y texto de Ionic */
+  --ion-background-color: var(--mp-app);
+  --ion-background-color-rgb: 234, 244, 231;
+  --ion-text-color: var(--mp-ink);
+  --ion-text-color-rgb: 29, 42, 30;
+  --ion-toolbar-background: var(--mp-app);
+  --ion-toolbar-color: var(--mp-ink);
+  --ion-tab-bar-background: var(--mp-surface);
+  --ion-tab-bar-color: var(--mp-muted);
+  --ion-tab-bar-color-selected: var(--mp-brand);
+  --ion-item-background: var(--mp-surface);
+  --ion-card-background: var(--mp-surface);
+
+  /* Colores de Ionic mapeados a los tokens */
+  --ion-color-primary: var(--mp-brand);
+  --ion-color-primary-rgb: 169, 80, 26;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #954617;
+  --ion-color-primary-tint: #b26231;
+
+  --ion-color-success: var(--mp-ok);
+  --ion-color-success-rgb: 46, 118, 57;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #286832;
+  --ion-color-success-tint: #43844d;
+
+  --ion-color-warning: var(--mp-warn);
+  --ion-color-warning-rgb: 135, 101, 0;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #775900;
+  --ion-color-warning-tint: #93741a;
+
+  --ion-color-danger: var(--mp-bad);
+  --ion-color-danger-rgb: 174, 36, 71;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #99203e;
+  --ion-color-danger-tint: #b63a59;
+}
+
+/* ---------- Modo oscuro ---------- */
+@media (prefers-color-scheme: dark) {
+  :root,
+  :root.md,
+  :root.ios {
+    color-scheme: dark;
+
+    --mp-app: #111b12;
+    --mp-surface: #18251a;
+    --mp-ink: #e5efe2;
+    --mp-muted: #9aae99;
+    --mp-brand: #e3935a;
+    --mp-ok: #6cc97a;
+    --mp-warn: #ddbe4e;
+    --mp-bad: #ef859c;
+
+    --ion-background-color: var(--mp-app);
+    --ion-background-color-rgb: 17, 27, 18;
+    --ion-text-color: var(--mp-ink);
+    --ion-text-color-rgb: 229, 239, 226;
+    --ion-toolbar-background: var(--mp-app);
+    --ion-toolbar-color: var(--mp-ink);
+    --ion-tab-bar-background: var(--mp-surface);
+    --ion-tab-bar-color: var(--mp-muted);
+    --ion-tab-bar-color-selected: var(--mp-brand);
+    --ion-item-background: var(--mp-surface);
+    --ion-card-background: var(--mp-surface);
+
+    --ion-color-primary: var(--mp-brand);
+    --ion-color-primary-rgb: 227, 147, 90;
+    --ion-color-primary-contrast: #111b12;
+    --ion-color-primary-contrast-rgb: 17, 27, 18;
+    --ion-color-primary-shade: #c8814f;
+    --ion-color-primary-tint: #e69e6b;
+
+    --ion-color-success: var(--mp-ok);
+    --ion-color-success-rgb: 108, 201, 122;
+    --ion-color-success-contrast: #111b12;
+    --ion-color-success-contrast-rgb: 17, 27, 18;
+    --ion-color-success-shade: #5fb16b;
+    --ion-color-success-tint: #7bce87;
+
+    --ion-color-warning: var(--mp-warn);
+    --ion-color-warning-rgb: 221, 190, 78;
+    --ion-color-warning-contrast: #111b12;
+    --ion-color-warning-contrast-rgb: 17, 27, 18;
+    --ion-color-warning-shade: #c2a745;
+    --ion-color-warning-tint: #e0c560;
+
+    --ion-color-danger: var(--mp-bad);
+    --ion-color-danger-rgb: 239, 133, 156;
+    --ion-color-danger-contrast: #111b12;
+    --ion-color-danger-contrast-rgb: 17, 27, 18;
+    --ion-color-danger-shade: #d27589;
+    --ion-color-danger-tint: #f191a6;
+  }
+}

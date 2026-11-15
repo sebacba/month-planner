@@ -1,0 +1,490 @@
+# Month Planner — Documento de Diseño Funcional
+
+| | |
+|---|---|
+| **Documento** | Diseño funcional del MVP (pantallas, flujos y comportamiento) |
+| **Versión** | 1.1 |
+| **Fecha** | 14/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026) |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.6 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.4 (aprobado) |
+| **Prototipo** | Artefacto "Month Planner", versión 9 |
+
+---
+
+## 1. Objetivo y alcance
+
+Este documento describe **cómo se ve y cómo se comporta** cada pantalla del MVP de Month Planner, a partir del prototipo navegable validado. Para cada pantalla incluye:
+- la captura del prototipo;
+- su propósito y su contenido;
+- las acciones disponibles y sus validaciones;
+- los mensajes que muestra;
+- las reglas de negocio que aplica.
+
+**Qué no cubre:**
+- Las reglas de negocio en detalle: están en el documento funcional (RN-xx), que es la fuente de verdad.
+- Las decisiones técnicas: están en el documento de arquitectura.
+
+Si este documento y el funcional se contradicen, **manda el funcional**.
+
+### 1.1 Cómo leer las capturas
+Las capturas son del prototipo en un teléfono de 390 px de ancho, en modo claro y con datos de ejemplo. Hay tres elementos que **existen solo en el prototipo y no van al MVP**:
+
+| Elemento del prototipo | Para qué está | En el MVP |
+|---|---|---|
+| Chip **"Hoy · dd/mm ▾"** (arriba a la derecha) | Simular el paso de los días. | No existe: la app usa la fecha del teléfono. |
+| Etiqueta **"PRUEBA"** y el subtítulo "Prueba · fecha simulada" | Marcar que es un prototipo. | No existe. |
+| Botón **"Borrar todo y empezar de cero"** (dentro del chip de fecha) | Repetir la prueba desde cero. | No existe. |
+
+---
+
+## 2. Lineamientos de interfaz
+
+### 2.1 Plataforma y estructura general
+- **App mobile vertical**, con una sola columna y uso con una mano.
+- **Encabezado** con el nombre del período (RN-45), el día del período y el acceso al fin estimado.
+- **Barra inferior con cuatro pestañas:** Hoy · Movimientos · Fijos · Historial.
+- **Formularios en hojas inferiores** (*bottom sheets*) que se abren sobre la pantalla actual y se cierran tocando afuera, deslizando o con el botón Atrás.
+- Cuando no hay un período abierto, **la barra de pestañas se oculta** y la app queda bloqueada en una pantalla de decisión (RN-43, RN-44).
+
+### 2.2 Paleta
+Fondo verde claro y naranja terracota sobrio para los elementos que se pueden tocar. Los colores del semáforo son independientes del color de marca.
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `app` | `#EAF4E7` | `#111B12` | Fondo de la app |
+| `surface` | `#FBFDF9` | `#18251A` | Tarjetas, listas, hojas |
+| `ink` | `#1D2A1E` | `#E5EFE2` | Texto principal |
+| `muted` | `#5A6B5B` | `#9AAE99` | Texto secundario |
+| `brand` | `#A9501A` | `#E3935A` | Botón primario, pestaña activa, enlaces, chip elegido |
+| `ok` | `#2E7639` | `#6CC97A` | Semáforo verde ("En ritmo") |
+| `warn` | `#876500` | `#DDBE4E` | Semáforo amarillo ("Al límite"), avisos de atención |
+| `bad` | `#AE2447` | `#EF859C` | Semáforo rojo ("Te pasaste"), alertas, acciones destructivas |
+
+La app tiene que soportar **modo claro y oscuro**, según la configuración del teléfono.
+
+### 2.3 Tipografía
+| Rol | Fuente | Uso |
+|---|---|---|
+| Display | Bricolage Grotesque (700) | Monto principal, títulos de pantalla y de hojas, montos en formularios |
+| Texto | Figtree (400–700) | Todo lo demás |
+
+Los montos usan **números tabulares** para que queden alineados en columnas.
+
+### 2.4 Componentes
+| Componente | Aspecto | Dónde se usa |
+|---|---|---|
+| **Botón primario** | Fondo naranja, texto blanco | Acción principal: "Guardar", "+ Gasto", "Iniciar período", "Nuevo período" |
+| **Botón secundario** | Fondo verde suave con borde | "+ Ingreso", "Agregar gasto fijo", "Cerrar período" (fuera del cierre) |
+| **Botón destructivo** | Fondo rosado, texto carmesí | "Eliminar", confirmación final de "Cerrar período" |
+| **Aviso informativo** | Banda naranja suave con ícono (!) | Avisos de carga inicial (RN-41) |
+| **Aviso de atención** | Banda amarilla | "Pasó el fin estimado", fijos sin monto real al cerrar |
+| **Alerta** | Banda carmesí | Disponible negativo, advertencia de cierre |
+| **Píldora de semáforo** | Texto y fondo del color del estado | "En ritmo", "Al límite", "Te pasaste" |
+| **Chips de categoría** | Píldoras; la elegida en naranja | Formularios de gasto y de fijo |
+| **Autocompletado** | Lista debajo del campo, con cantidad de usos y la opción "Usar «texto»" | Campo Concepto |
+| **Mensaje temporal (toast)** | Banda oscura abajo, desaparece sola; algunos con "Deshacer" | Confirmación de acciones |
+
+### 2.5 Formatos
+| Dato | Formato | Ejemplo |
+|---|---|---|
+| Moneda | Pesos con separador de miles y sin decimales al mostrar (RN-24) | `$ 29.296`, `-$ 1.575` |
+| Fecha corta | dd/mm | `12/11` |
+| Fecha con día | Día abreviado + dd/mm | `jue 12/11` |
+| Carga de montos | Teclado decimal. Acepta `2.800.000`, `2800000` o `12500,50` | — |
+
+---
+
+## 3. Mapa de navegación
+
+```mermaid
+stateDiagram-v2
+  [*] --> PrimerUso: primera apertura
+  PrimerUso --> App: Iniciar período
+  state App {
+    [*] --> Hoy
+    Hoy --> Movimientos
+    Movimientos --> Fijos
+    Fijos --> Historial
+    Historial --> Hoy
+  }
+  App --> Cierre: Cerrar período (Hoy o Historial)
+  Cierre --> App: cancelar
+  Cierre --> PostCierre: confirmar
+  PostCierre --> App: Nuevo período
+  PostCierre --> App: Reiniciar período
+```
+
+**Hojas inferiores que se abren desde cada pantalla**
+
+| Desde | Hoja |
+|---|---|
+| Hoy | Nuevo ingreso · Nuevo gasto · Editar gasto · Cómo se calcula · Cerrar período |
+| Encabezado (cualquier pestaña) | Fin estimado |
+| Movimientos | Editar gasto · Nuevo ingreso · Editar ingreso |
+| Fijos | Editar fijo · Nuevo gasto fijo |
+| Historial | Cerrar período · Detalle de un período cerrado |
+
+---
+
+## 4. Pantallas
+
+### P01 — Primer uso
+<img src="img/diseno-funcional/01-primer-uso.png" width="300" alt="Pantalla de primer uso con el botón Iniciar período">
+
+| | |
+|---|---|
+| **Propósito** | Iniciar el primer período. Es la única acción posible (RN-43). |
+| **Cuándo aparece** | En la primera apertura de la app, cuando todavía no existe ningún período. |
+| **Contenido** | Saludo, título "Empezá tu primer período" y un texto que explica: que el período empieza hoy, hasta qué fecha se reparte el presupuesto (fin estimado propuesto, RN-42) y que el período termina cuando el usuario lo cierra. |
+| **Acciones** | **Iniciar período** (primario): crea el período con inicio hoy, fin estimado por defecto y los fijos de la plantilla, que la primera vez está vacía. Después lleva a Hoy. |
+| **Restricciones** | No hay barra de pestañas ni otra forma de navegar. |
+| **Mensaje** | "Período del dd/mm al dd/mm iniciado." |
+
+---
+
+### P02 — Hoy (panel principal)
+| Período recién iniciado | Uso diario | Pasó el fin estimado |
+|---|---|---|
+| <img src="img/diseno-funcional/02-hoy-periodo-nuevo.png" width="240" alt="Hoy con avisos de carga inicial"> | <img src="img/diseno-funcional/05-hoy.png" width="240" alt="Hoy con datos"> | <img src="img/diseno-funcional/20-aviso-fin-estimado.png" width="240" alt="Hoy con aviso de fin estimado vencido"> |
+
+**Propósito:** responder "¿cuánto puedo gastar hoy?" y dar acceso rápido a la carga (F07).
+
+**Contenido, de arriba hacia abajo**
+1. **Encabezado:** "Período del dd/mm al dd/mm" (RN-45), "Día N" y el enlace **"Fin estimado dd/mm ✎"**, que abre P12.
+2. **Accesos directos:** **+ Ingreso** (secundario) y **+ Gasto** (primario).
+3. **Avisos y alertas**, en este orden (RN-41, RN-22, RN-42):
+   - "Pasó el fin estimado (dd/mm)…", si hoy es posterior al fin estimado. Al tocarlo se abre P12.
+   - "Cargá tus ingresos del mes…", si el período no tiene ingresos. Al tocarlo se abre P04. Si ya hay ingresos y el disponible es negativo, en su lugar aparece la alerta "Disponible negativo" con su causa.
+   - "Cargá tus gastos fijos del mes…", si el período no tiene fijos. Al tocarlo se va a Fijos.
+4. **Tarjeta principal** (se puede tocar; abre P03):
+   - etiqueta "Hoy podés gastar" y píldora de semáforo (RN-21);
+   - **monto principal** en el color del semáforo, que puede ser negativo (RN-22);
+   - barra de progreso con lo gastado hoy sobre el presupuesto de hoy;
+   - "Gastaste $X", o "Te pasaste $X" si el saldo es negativo, y "Presupuesto de hoy $Y";
+   - enlace "Ver cómo se calcula ›".
+5. **Disponible del período** y **Días restantes** ("N (hasta el dd/mm, incluye hoy)").
+6. **Últimos días:** hasta 7 cuadrados con el número del día y el color de su semáforo. El de hoy tiene borde. El enlace "Historial ›" lleva a P10.
+7. **Gastos de hoy:** total del día y lista de gastos (concepto, o categoría si no hay concepto, y monto). Tocar un gasto abre P05 en modo edición.
+8. **Cerrar período** (secundario): abre P13.
+
+**Estados vacíos**
+- Sin ingresos: **la tarjeta principal no se muestra** (O3). Se ven el encabezado, los accesos directos y el aviso "Cargá tus ingresos del mes". La tarjeta aparece con el primer ingreso.
+- Sin gastos hoy: "Todavía no cargaste gastos hoy. Usá «＋ Gasto»."
+
+---
+
+### P03 — Cómo se calcula hoy (hoja)
+<img src="img/diseno-funcional/06-desglose.png" width="300" alt="Desglose del cálculo del día">
+
+| | |
+|---|---|
+| **Propósito** | Explicar el número principal paso a paso (principio P3, RN-19). |
+| **Contenido** | Arrastre del período anterior **+** Ingresos hasta hoy **−** Gastos fijos comprometidos **−** Gastos de días anteriores **=** Disponible al empezar el día **÷** Días hasta el fin estimado (incluye hoy) **=** Presupuesto de hoy **−** Gastado hoy **=** Hoy podés gastar (en el color del semáforo). Al pie, una nota explica cómo cuentan los fijos (estimado o real) y que lo que sobra o falta se reparte entre los días que quedan. |
+| **Acciones** | **Entendido**: cierra la hoja. |
+
+---
+
+### P04 — Nuevo ingreso / Editar ingreso (hoja)
+<img src="img/diseno-funcional/04-nuevo-ingreso.png" width="300" alt="Formulario de nuevo ingreso">
+
+| Campo | Obligatorio | Comportamiento |
+|---|---|---|
+| Monto | Sí | Teclado decimal y foco automático al abrir. Debe ser > 0 (RN-14). |
+| Concepto | Sí | Autocompletado del catálogo de **ingresos** (RN-35 a RN-37). |
+| Fecha | Sí | Por defecto hoy. Rango permitido: del inicio del período a hoy (RN-03, RN-04). |
+
+- **Nota fija:** "Suma al disponible desde esta fecha. No cambia el presupuesto de los días anteriores."
+- **Acciones:** **Guardar ingreso**. En edición: **Guardar cambios** y **Eliminar** (con un diálogo nativo de confirmación y "Deshacer" en el mensaje, RN-31).
+- **Mensajes:** "Ingreso de $X guardado" · "Ingreso actualizado" · "Ingreso eliminado [Deshacer]".
+
+---
+
+### P05 — Nuevo gasto / Editar gasto (hoja)
+| Sugerencias al escribir | Categoría propuesta | Concepto nuevo |
+|---|---|---|
+| <img src="img/diseno-funcional/07-nuevo-gasto-sugerencias.png" width="240" alt="Autocompletado de concepto"> | <img src="img/diseno-funcional/08-nuevo-gasto-categoria-sugerida.png" width="240" alt="Categoría propuesta según el concepto"> | <img src="img/diseno-funcional/09-nuevo-gasto-concepto-nuevo.png" width="240" alt="Opción Usar concepto nuevo"> |
+
+**Propósito:** cargar un gasto en menos de 5 segundos (F05).
+
+| Campo | Obligatorio | Comportamiento |
+|---|---|---|
+| Monto | Sí | Primer campo, con foco automático. Debe ser > 0 (RN-15). |
+| Concepto | No (D8) | Autocompletado del catálogo de **gastos**, ver detalle abajo. |
+| Categoría | Sí | 8 chips de la lista cerrada (RN-32). Por defecto "Otros". |
+| Fecha | Sí | Por defecto hoy. Rango: del inicio del período a hoy. |
+
+**Comportamiento del autocompletado** (RN-34 a RN-37, F11)
+1. Desde el primer carácter muestra hasta 5 conceptos que **contienen** el texto. Primero aparecen los que **empiezan** con él y, dentro de cada grupo, los más usados. Cada sugerencia muestra su cantidad de usos.
+2. Si el texto no coincide con ningún concepto existente, la lista agrega al final **"Usar «texto»" · concepto nuevo**. Al compararlos se ignoran mayúsculas, tildes y espacios.
+3. Al elegir un concepto existente, **la categoría se precompleta** con la última que se usó con ese concepto (RN-16). En el ejemplo: "Uber" → Transporte.
+4. Un concepto nuevo se guarda en el catálogo **recién al guardar el gasto**. Si se cancela, no queda registrado.
+
+- **Acciones:** **Guardar gasto**. En edición: **Guardar cambios** y **Eliminar** (diálogo nativo de confirmación y "Deshacer").
+- **Mensajes:** "Gasto de $X guardado" · "Gasto actualizado" · "Gasto eliminado [Deshacer]".
+- **Efecto:** el panel Hoy se recalcula al instante. Si el gasto es de un día anterior, también se recalcula el histórico (RN-17).
+
+---
+
+### P06 — Movimientos
+| Gastos | Ingresos |
+|---|---|
+| <img src="img/diseno-funcional/10-movimientos-gastos.png" width="260" alt="Lista de gastos agrupados por día"> | <img src="img/diseno-funcional/11-movimientos-ingresos.png" width="260" alt="Lista de ingresos"> |
+
+| | |
+|---|---|
+| **Propósito** | Consultar y corregir lo cargado en el período. |
+| **Selector** | Dos opciones: **Gastos** e **Ingresos**. |
+| **Gastos** | Total gastado en el período. Gastos agrupados por día, del más reciente al más antiguo, con el total de cada día. Tocar un gasto abre P05 en edición. |
+| **Ingresos** | Botón **Agregar ingreso**, total de ingresos del período y lista por fecha. Tocar un ingreso abre P04 en edición. Si el período tiene arrastre, se aclara debajo: "Además, este período arrancó con $X de arrastre del período anterior." |
+| **Estados vacíos** | "Todavía no hay gastos en este período." · "Todavía no cargaste ingresos." |
+
+---
+
+### P07 — Fijos
+| Sin fijos (aviso de carga inicial) | Con fijos |
+|---|---|
+| <img src="img/diseno-funcional/03-fijos-vacio.png" width="260" alt="Fijos vacío con aviso"> | <img src="img/diseno-funcional/12-fijos.png" width="260" alt="Listado de fijos con estimado y real"> |
+
+**Propósito:** ver y administrar los compromisos del período con la misma lógica que la planilla (F03, D9).
+
+**Contenido**
+- **Aviso** "Cargá tus gastos fijos del mes…", solo si el período no tiene ningún fijo (RN-41). Al tocarlo se abre P09.
+- **Tabla** con las columnas **Concepto** (con la categoría debajo) · **Estimado** · **Real**:
+  - Real vacío: se muestra "—" y cuenta el estimado.
+  - Real cargado: se muestra el monto y cuenta el real desde la fecha de pago (RN-12).
+  - Omitido: el estimado aparece tachado, Real dice "Omitido" y no cuenta.
+- **Fila Total:** suma de los estimados de los fijos no omitidos y suma de los reales cargados.
+- **Nota:** "Hoy se descuentan $X del disponible…" con el monto comprometido de hoy (RN-13).
+- Botón **Agregar gasto fijo**, que abre P09.
+
+**No se muestran** estados, agrupaciones ni vencimientos (RN-23 eliminada).
+
+---
+
+### P08 — Editar fijo (hoja)
+<img src="img/diseno-funcional/13-editar-fijo.png" width="300" alt="Edición de un gasto fijo">
+
+| Campo | Comportamiento |
+|---|---|
+| Monto estimado | Editable, debe ser ≥ 0 (RN-11). |
+| Monto real | Vacío ("Sin cargar") mientras no se pagó. **Cargarlo equivale a pagar** el fijo y **borrarlo lo vuelve a pendiente** (RN-10). Debe ser > 0. |
+| Fecha de pago | Por defecto hoy. Rango: del inicio del período a hoy. |
+
+- **Nota fija:** "Mientras no cargues el monto real, se descuenta el estimado. Si borrás el monto real, vuelve a contar el estimado."
+- **Acciones:**
+  - **Guardar** (primario).
+  - **Omitir este mes**: el fijo deja de contar, con "Deshacer" en el mensaje. Si está omitido, el botón dice **Incluir este mes** y la hoja oculta el monto real.
+- **Mensajes:**
+  - "<Concepto>: $X menos de lo estimado, que vuelven a tu disponible."
+  - "<Concepto>: $X más de lo estimado."
+  - "<Concepto> guardado."
+  - "<Concepto> omitido. Se liberan $X. [Deshacer]"
+  - "<Concepto> vuelve a contar este mes."
+
+---
+
+### P09 — Nuevo gasto fijo (hoja)
+<img src="img/diseno-funcional/14-nuevo-fijo.png" width="300" alt="Formulario de nuevo gasto fijo">
+
+| Campo | Obligatorio | Comportamiento |
+|---|---|---|
+| Concepto | Sí | Autocompletado del catálogo de gastos. Al elegir uno existente, propone su categoría. |
+| Monto estimado | Sí | ≥ 0. |
+| Categoría | Sí | Chips. Por defecto "Hogar". |
+| "Agregarlo también a la plantilla…" | — | Tildado por defecto. Si queda tildado, el fijo se copia en los próximos períodos (RN-07). |
+
+- **Fecha de alta:** hoy (RN-08). El fijo empieza a contar desde hoy.
+- **Mensaje:** "<Concepto> agregado a los fijos".
+
+---
+
+### P10 — Historial
+<img src="img/diseno-funcional/15-historial.png" width="300" alt="Historial día por día y períodos cerrados">
+
+| | |
+|---|---|
+| **Propósito** | Ver cómo viene el período día por día y consultar los períodos anteriores (F08). |
+| **Resumen** | Tarjeta "Día por día" con tres píldoras: N en ritmo · N al límite · N excedidos. |
+| **Nota** | "Presupuesto del día = disponible al empezar el día ÷ días restantes. Si corregís un gasto, todo se recalcula." |
+| **Tabla** | Una fila por día, desde hoy hasta el inicio del período, incluidos los días sin gastos. Columnas: Día · Presup. · Gasto · Saldo, con un punto de color del semáforo. |
+| **Acciones** | **Cerrar período** (abre P13). En la lista **Períodos cerrados**, tocar uno abre P11. |
+| **Períodos cerrados** | Nombre del período (RN-45), si el saldo se arrastró o se descartó, y resultado en verde o carmesí. |
+
+---
+
+### P11 — Detalle de un período cerrado (hoja)
+<img src="img/diseno-funcional/16-periodo-cerrado.png" width="300" alt="Detalle de un período cerrado">
+
+Solo lectura (RN-05). Muestra el nombre del período, el resultado, la decisión sobre el saldo ("Arrastrado al período siguiente" o "Descartado"), el resumen del semáforo y la tabla día por día hasta la fecha de cierre. La única acción es **Cerrar**.
+
+---
+
+### P12 — Fin estimado (hoja)
+<img src="img/diseno-funcional/17-fin-estimado.png" width="300" alt="Edición del fin estimado">
+
+| | |
+|---|---|
+| **Propósito** | Cambiar la fecha hasta la que se reparte el presupuesto (RN-42). |
+| **Acceso** | Enlace "Fin estimado dd/mm ✎" del encabezado, o el aviso "Pasó el fin estimado". |
+| **Texto** | "Es la fecha hasta la que te tiene que alcanzar la plata, por ejemplo el día antes de cobrar. Solo se usa para repartir el presupuesto diario: el período termina cuando lo cerrás." |
+| **Validación** | La fecha tiene que ser hoy o posterior: "Elegí una fecha desde hoy, dd/mm, en adelante." |
+| **Efecto** | Se recalculan el presupuesto y todo el histórico (RN-17), y cambia el nombre del período (RN-45). Mensaje: "El presupuesto ahora se reparte hasta el dd/mm." |
+
+---
+
+### P13 — Cerrar período (hoja)
+<img src="img/diseno-funcional/18-cierre.png" width="300" alt="Hoja de cierre con advertencia, resumen y confirmación">
+
+**Propósito:** cerrar el período de forma consciente (F09, RN-26 a RN-28).
+
+**Contenido, de arriba hacia abajo**
+1. **Advertencia (alerta carmesí):** "Cuidado: cerrar no es un paso de todos los días. Cerrá el período cuando termina tu mes, por ejemplo al cobrar. Después no vas a poder cargar movimientos hasta que elijas «Nuevo período» o «Reiniciar»."
+2. "El período va del dd/mm a hoy, dd/mm."
+3. **Resumen:** Arrastre inicial + Ingresos − Gastos fijos (comprometido, con el estimado entre paréntesis) − Gastos variables = **Resultado** (en verde o carmesí).
+4. **Gastos variables por categoría:** barras horizontales ordenadas de mayor a menor.
+5. **Si hay fijos sin monto real** (aviso amarillo): la lista de esos fijos, la casilla obligatoria "Cerrar esos fijos con su monto estimado ($X)" y el botón **Resolver en Fijos** (RN-27).
+6. **¿Qué hacemos con el resultado?** Dos opciones; por defecto, la primera:
+   - **Pasarlo al período siguiente:** "$X se suman (o se restan) al disponible del próximo período."
+   - **Descartarlo:** "El período siguiente empieza desde cero."
+7. **Casilla obligatoria:** "Sí, quiero cerrar el período del dd/mm al dd/mm."
+8. Botón **Cerrar período** (destructivo).
+
+**Validaciones**
+- Sin la casilla de fijos (si corresponde): "Cargá el monto real de esos fijos o confirmá que se cierren con el estimado."
+- Sin la casilla de confirmación: "Marcá la confirmación para cerrar el período."
+
+**Efecto:** el período se cierra con fecha de hoy y se guardan el resultado y la decisión. Se muestra P14.
+
+---
+
+### P14 — Después del cierre (pantalla bloqueante)
+<img src="img/diseno-funcional/19-post-cierre.png" width="300" alt="Pantalla posterior al cierre con Nuevo período y Reiniciar período">
+
+| | |
+|---|---|
+| **Propósito** | Decidir cómo seguir. No se puede usar la app hasta elegir (RN-44). |
+| **Contenido** | "Cerraste el período del dd/mm al dd/mm", el resultado en grande y lo que se decidió sobre el saldo. |
+| **Nuevo período** (tarjeta primaria) | "Empieza hoy, dd/mm, con los fijos de tu plantilla [y $X de arrastre]." Crea el período y lleva a Hoy. |
+| **Reiniciar período** (tarjeta secundaria) | "Lo reabre tal como estaba, por si lo cerraste por error. Se descarta lo que elegiste sobre el saldo." Reabre el período con todos sus movimientos. |
+| **Restricciones** | Sin pestañas. Solo se puede reiniciar el último período cerrado, y solo desde esta pantalla. |
+| **Mensajes** | "Período del dd/mm al dd/mm iniciado." · "Período reabierto: período del dd/mm al dd/mm." |
+
+---
+
+## 5. Flujos principales
+
+### 5.1 Primer uso
+1. P01 → **Iniciar período**.
+2. P02 muestra los avisos de ingresos y de fijos.
+3. Aviso de ingresos (o **+ Ingreso**) → P04 → se carga el sueldo → el aviso desaparece.
+4. Aviso de fijos → Fijos (P07) → **Agregar gasto fijo** (P09), una vez por cada fijo, dejando tildada la plantilla → el aviso desaparece.
+5. Opcional: se ajusta el **fin estimado** al día antes del próximo cobro (P12).
+6. Hoy ya muestra cuánto se puede gastar.
+
+### 5.2 Uso diario
+1. Se abre la app en **Hoy** y se ve "Hoy podés gastar".
+2. **+ Gasto** → monto → concepto (con autocompletado) → la categoría se propone sola → **Guardar gasto**.
+3. El panel se actualiza. Si el monto queda en rojo, el presupuesto de los días siguientes baja (RN-19).
+
+### 5.3 Pago de un gasto fijo
+1. **Fijos** → se toca el fijo → se carga el **monto real** (y la fecha, si no es hoy) → **Guardar**.
+2. Si pagó menos de lo estimado, la diferencia vuelve al disponible y el mensaje lo dice.
+
+### 5.4 Fin de mes y cierre
+1. Llega el cobro (o pasa el fin estimado y aparece el aviso).
+2. **Cerrar período** (Hoy o Historial) → P13: se lee la advertencia, se revisa el resumen, se resuelven los fijos sin monto real y se elige qué hacer con el saldo → se confirma → **Cerrar período**.
+3. P14 → **Nuevo período**.
+4. El período nuevo arranca hoy con los fijos de la plantilla, el arrastre si se eligió, y el aviso de ingresos.
+
+### 5.5 Cierre por error
+P14 → **Reiniciar período** → el período vuelve con todos sus datos y se sigue usando normalmente.
+
+---
+
+## 6. Catálogo de mensajes
+
+### 6.1 Avisos y alertas en pantalla
+| Situación | Tipo | Texto | Al tocar |
+|---|---|---|---|
+| Período sin ingresos | Informativo | **Cargá tus ingresos del mes.** Con eso calculamos cuánto podés gastar por día. | Abre P04 |
+| Período sin fijos | Informativo | **Cargá tus gastos fijos del mes.** Alquiler, servicios, tarjeta: se descuentan antes de calcular cuánto podés gastar por día. | Hoy: va a Fijos · Fijos: abre P09 |
+| Disponible < 0 por los fijos | Alerta | **Disponible negativo.** Tus gastos fijos superan tus ingresos. | — |
+| Disponible < 0 por el ritmo de gasto | Alerta | **Disponible negativo.** Superaste el ritmo de gasto del período. | — |
+| Hoy > fin estimado | Atención | **Pasó el fin estimado (dd/mm).** Todo el disponible queda para hoy. Cerrá el período o cambiá la fecha. | Abre P12 |
+| Al cerrar | Alerta | **Cuidado: cerrar no es un paso de todos los días.** … | — |
+| Al cerrar con fijos sin real | Atención | **N fijos no tienen monto real** (lista). Podés cargarlo o cerrar con el estimado. | — |
+
+### 6.2 Errores de validación
+| Situación | Texto |
+|---|---|
+| Monto vacío o ≤ 0 (gasto, ingreso) | Ingresá un monto mayor a cero. |
+| Fecha fuera de rango | La fecha tiene que estar entre el dd/mm y el dd/mm. |
+| Ingreso sin concepto | Escribí un concepto, por ejemplo «Sueldo». |
+| Fijo sin concepto | Escribí un concepto para el gasto fijo. |
+| Estimado inválido | Ingresá el monto estimado (puede ser cero). / Ingresá un monto estimado válido (puede ser cero). |
+| Real ≤ 0 | El monto real tiene que ser mayor a cero. |
+| Fecha de pago fuera de rango | La fecha de pago tiene que estar entre el dd/mm y el dd/mm. |
+| Cierre con fijos sin resolver | Cargá el monto real de esos fijos o confirmá que se cierren con el estimado. |
+| Cierre sin confirmar | Marcá la confirmación para cerrar el período. |
+| Fin estimado en el pasado | Elegí una fecha desde hoy, dd/mm, en adelante. |
+
+### 6.3 Etiquetas del semáforo (RN-21)
+| Estado | Etiqueta | Condición |
+|---|---|---|
+| Verde | En ritmo | Saldo ≥ 20 % del presupuesto del día |
+| Amarillo | Al límite | 0 ≤ saldo < 20 % del presupuesto, o presupuesto ≤ 0 |
+| Rojo | Te pasaste | Saldo < 0 |
+
+---
+
+## 7. Trazabilidad pantalla → funcionalidad → reglas
+
+| Pantalla | Funcionalidades | Reglas principales |
+|---|---|---|
+| P01 Primer uso | F01 | RN-01, RN-42, RN-43 |
+| P02 Hoy | F07 | RN-18 a RN-22, RN-41, RN-42, RN-45 |
+| P03 Cómo se calcula | F07 | RN-19, RN-20 |
+| P04 Ingreso | F04, F11 | RN-03, RN-04, RN-14, RN-29, RN-31, RN-34 a RN-39 |
+| P05 Gasto | F05, F06, F11 | RN-15, RN-16, RN-17, RN-29, RN-31, RN-32 a RN-39 |
+| P06 Movimientos | F04, F05 | RN-25 (arrastre informado) |
+| P07 Fijos | F02, F03 | RN-12, RN-13, RN-41 |
+| P08 Editar fijo | F03 | RN-09 a RN-12 |
+| P09 Nuevo fijo | F02, F03, F11 | RN-07, RN-08, RN-33 |
+| P10 Historial | F08 | RN-17, RN-19, RN-21 |
+| P11 Período cerrado | F01, F08 | RN-05, RN-45 |
+| P12 Fin estimado | F01 | RN-42, RN-45 |
+| P13 Cerrar período | F09 | RN-26, RN-27, RN-28 |
+| P14 Después del cierre | F01, F09 | RN-25, RN-44 |
+
+---
+
+## 8. Del prototipo al MVP
+
+### 8.1 Diferencias esperables
+| Tema | Prototipo | MVP |
+|---|---|---|
+| Fecha de hoy | Simulada con el chip | Fecha del teléfono (puerto `Reloj`) |
+| Guardado | Almacenamiento del navegador | SQLite en el dispositivo (ver arquitectura) |
+| Cerrar hojas | Tocar afuera o la tecla Esc | Tocar afuera, deslizar hacia abajo o botón Atrás de Android |
+| Confirmar eliminación | Doble toque en "Eliminar" | **Diálogo nativo** "¿Eliminar este movimiento?" con **Cancelar** y **Eliminar** (destructivo). Después, el mensaje con "Deshacer" (RN-31). |
+| Teclado | El del navegador | Teclado numérico nativo para montos y selector de fecha nativo |
+| Modo oscuro | Implementado con los tokens | Igual, siguiendo la configuración del sistema |
+
+### 8.2 Observaciones de la revisión del prototipo
+| # | Observación | Propuesta para el MVP |
+|---|---|---|
+| O1 | Cuando el contenido no entraba en la pantalla, las listas se comprimían en vez de desplazarse (por ejemplo, el último fijo cortado). | **Corregido** en el prototipo (versión 9). Hay que cubrirlo con un test de interfaz. |
+| O2 | En "Editar fijo", el monto estimado se muestra sin separador de miles ("12000"). | Formatear los montos de los campos mientras se escribe. |
+| O3 | Con un período recién iniciado, el monto principal muestra "$ 0 · Al límite", lo que puede confundir. | **Resuelta (v1.1):** la tarjeta principal se oculta hasta que haya ingresos y queda solo el aviso de carga (P02). |
+| O4 | El título "Período del dd/mm al dd/mm" ocupa dos líneas en pantallas angostas. | Aceptable. Validar en dispositivos reales. |
+
+---
+
+## 9. Historial del documento
+
+| Versión | Fecha | Cambios |
+|---|---|---|
+| 0.1 | 13/11/2026 | Versión inicial a partir del prototipo (versión 9): lineamientos de interfaz, mapa de navegación, 14 pantallas con capturas, flujos, catálogo de mensajes, trazabilidad y observaciones. |
+| 1.0 | 14/11/2026 | Se actualizan las referencias a la visión v1.5 y a la arquitectura v1.0. Las observaciones O1 a O4 y la confirmación de eliminación siguen abiertas y se resuelven en el plan de construcción. **Documento aprobado.** |
+| 1.1 | 14/11/2026 | Decisiones de la planificación: sin ingresos, la tarjeta principal de Hoy se oculta (O3 resuelta); la eliminación se confirma con un diálogo nativo (P04, P05 y tabla 8.1). Se actualizan las referencias a la visión v1.6 y a la arquitectura v1.4. |

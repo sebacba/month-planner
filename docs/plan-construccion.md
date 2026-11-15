@@ -1,0 +1,960 @@
+# Month Planner — Plan de construcción del MVP
+
+| | |
+|---|---|
+| **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
+| **Versión** | 1.3 |
+| **Fecha** | 14/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.3 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.6 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.1 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.6 (aprobado) |
+
+---
+
+## 0. Prompt para iniciar cada iteración
+
+Copiá este prompt en una sesión nueva y reemplazá `{N}` por el número de la iteración.
+
+````markdown
+# Iteración {N} — Month Planner
+
+Actuá como analista de sistemas, technical leader y arquitecto senior. Vas a ejecutar la **iteración {N}** del plan de construcción del MVP de Month Planner.
+
+## 1. Antes de hacer nada, leé todo de nuevo
+Leé completos estos documentos de `docs/`, aunque creas conocerlos:
+1. `vision-y-alcance-mvp.md`: fuente de verdad del producto (F01–F11, RN-01 a RN-45, decisiones D1–D15).
+2. `diseno-funcional.md`: pantallas P01–P14, flujos, catálogo de mensajes y observaciones O1–O4. Si hay contradicciones de comportamiento, manda este documento.
+3. `arquitectura.md`: stack, capas, clases, fórmulas (`domain/calculo/formulas/`), persistencia, estrategia test first, etapas de prueba M1–M3, convenciones y ADRs.
+4. `plan-construccion.md`: el paquete de la iteración {N} (historias, criterios de aceptación, tests a escribir primero, guía de prueba y checklist), las decisiones técnicas, las preguntas resueltas, los pendientes y el estado de las iteraciones anteriores.
+
+Revisá también el código existente y el estado del repositorio: `git status`, rama actual, últimos commits y si la iteración anterior ya está mergeada en `main`. Si no lo está, avisame antes de seguir. (En la iteración 0 todavía no hay repositorio: verificá que no exista y seguí.)
+
+## 2. Resumí y esperá mi ok
+Antes de crear o modificar cualquier archivo, presentame:
+- el objetivo de la iteración y qué voy a poder probar a mano al terminarla;
+- la rama que vas a crear;
+- los tests que vas a escribir primero, agrupados por historia y con su regla (RN-xx);
+- los archivos que vas a crear o modificar;
+- los cambios en la documentación, si hacen falta;
+- los riesgos, las dudas y las decisiones que necesitás de mí (incluidos los pendientes del plan que afecten a esta iteración).
+
+**No empieces a construir hasta que te dé el ok.**
+
+## 3. Reglas de trabajo
+- **Rama:** creá la rama de la iteración indicada en el plan, desde `main` actualizado. La iteración 0 es la excepción: se trabaja en `main` porque el repositorio todavía no tiene commits.
+- **Git:** no hagas commits ni push, ni abras PRs. Yo reviso lo producido y hago el commit, el push y el PR.
+- **Test first, sin excepciones.** En la iteración 0, solo donde haya código que lo amerite; si lo hay, la regla es la misma. Para cada historia:
+  1. Escribí los tests de la historia.
+  2. Corré la **suite completa**. Los tests nuevos tienen que **fallar** (rojo) y los anteriores tienen que seguir pasando.
+  3. Escribí el código mínimo hasta que **toda** la suite pase (verde).
+  4. Refactorizá con la suite en verde.
+  Mostrame el resultado de la suite en rojo y después en verde.
+- **Definición de terminado** (sección 9.8 de la arquitectura):
+  - cobertura del dominio al 100 %;
+  - sin violaciones de lint (incluido el de capas);
+  - ninguna fórmula fuera de `domain/calculo/formulas/`;
+  - trazabilidad RN → test actualizada.
+- **Pruebas manuales:** dejá la app lista para que la pruebe en las etapas que indica el plan para esta iteración: M1 (PC con emulación mobile), M2 (navegador del teléfono) o M3 (app instalada en Android). Pasame los comandos exactos y la guía de prueba del plan, con los pasos y los resultados esperados.
+- **Decisiones:** las de negocio me las preguntás. Las técnicas me las proponés con una recomendación.
+- **Documentación:** si un documento cambia, subile la versión y agregá una fila al historial. Los IDs de reglas, historias y escenarios no se reutilizan, y los nuevos se agregan al final.
+- **Alcance:** no adelantes funcionalidad de iteraciones futuras. Si encontrás algo fuera de alcance, anotalo como pendiente en el plan.
+
+## 4. Contexto fijo
+- Idioma: español rioplatense (voseo), en el código del dominio, en la app y en los documentos.
+- Entorno: Windows 11 con PowerShell y Git Bash. Hasta la iteración 6 la app se prueba **solo en el navegador de la PC con emulación mobile (M1)**. El teléfono Android se usa recién en la iteración 7, la final.
+- Git: cuenta de GitHub personal `sebacba`, repositorio privado `month-planner`. El mail de los commits es el personal, configurado solo a nivel repositorio.
+- Prototipo de referencia (comportamiento y UI, no es código reutilizable): artefacto "Month Planner", versión 9, https://claude.ai/artifact/2BA3a5V9pGGLzxRY7z4fbm. La fecha simulada, la etiqueta "Prueba" y "Borrar todo" son del prototipo y no van al MVP.
+
+## 5. Cierre de la iteración
+Cuando la suite esté en verde y la app lista para probar:
+1. Marcá en `plan-construccion.md` los ítems del checklist de la iteración que ya estén cumplidos. Dejá sin marcar los que dependen de mí (revisión, prueba manual, commit, PR y merge).
+2. Pasame un resumen: qué se hizo, los tests (cantidad y cobertura), cómo probarlo y qué quedó pendiente.
+3. Esperá el resultado de mi prueba manual. Si encuentro errores, se corrigen con el mismo ciclo test first: primero el test que reproduce el error.
+
+La iteración termina cuando te confirmo que la prueba manual salió bien.
+````
+
+---
+
+## 1. Objetivo y reglas del plan
+
+Construir el MVP en **iteraciones cortas, cada una con una versión funcional** de la app que se puede usar y probar a mano con todo lo construido hasta ese momento.
+
+| Regla | Detalle |
+|---|---|
+| Un paquete por iteración | Cada iteración se ejecuta en una **sesión nueva**, iniciada con el prompt de la sección 0. |
+| Una rama y un PR por iteración | Rama `iteracion-N-<nombre>` (sección 3). La iteración 0 se trabaja en `main`. |
+| Sin commits del asistente | El asistente deja los cambios en la rama. El usuario revisa, hace el commit, el push y el PR, y mergea. |
+| Test first | Rojo → verde → refactor, con la suite completa en cada paso (arquitectura, sección 9). |
+| Versión funcional al cierre | Al terminar cada iteración, la app abre, persiste los datos y ofrece todo lo construido hasta ahí. |
+| Fin de la iteración | Cuando el usuario prueba a mano la versión lograda y da el ok. |
+
+### 1.1 Ciclo de una iteración
+
+```
+ 1. Sesión nueva con el prompt (sección 0)
+ 2. Lectura de toda la documentación, del plan y del estado del repositorio
+ 3. Resumen de los cambios ──► ok del usuario
+ 4. Rama de la iteración
+ 5. Por cada historia: tests (rojo) → código (verde) → refactor, con la suite completa
+ 6. DoD: cobertura, lint, trazabilidad, documentación
+ 7. Guía de prueba manual + checklist marcado
+ 8. Revisión del usuario ──► correcciones (test first) si hace falta
+ 9. Prueba manual (M1 / M2 / M3) ──► correcciones (test first) si hace falta
+10. Commit, push y PR (usuario) ──► CI en verde ──► merge a main (usuario)
+11. Iteración terminada: se actualiza el estado en la sección 2
+```
+
+---
+
+## 2. Mapa y estado de las iteraciones
+
+| It. | Rama | Versión funcional al terminar | Pruebas manuales | Estado |
+|---|---|---|---|---|
+| 0 | `main` | Proyecto por defecto con las 4 pestañas vacías, en la PC | M1 | 🔍 En revisión del usuario |
+| 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ⏳ Pendiente |
+| 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ⏳ Pendiente |
+| 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ⏳ Pendiente |
+| 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ⏳ Pendiente |
+| 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
+| 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
+| 7 | `iteracion-7-android-en-el-telefono` | **MVP completo** instalado en tu teléfono Android, con SQLite | M1 (regresión) · **M3** · M2 (opcional) | ⏳ Pendiente |
+
+Estados: ⏳ Pendiente · 🔨 En curso · 🔍 En revisión del usuario · ✅ Terminada (prueba manual ok y mergeada).
+
+### 2.1 Dependencias
+
+```
+0 ─► 1 ─► 2 ─► 3 ─► 4 ─► 5 ─► 6 ─► 7
+         │         │              ▲
+         │         └─ 4 usa el autocompletado de 3 en los fijos
+         └─ 2 usa el dominio de cálculo y la persistencia de 1
+                                   └─ 7 reemplaza la persistencia nativa al final
+```
+
+El orden respeta lo acordado: primero el dominio de cálculo con el golden test (iteración 1), después la carga y los conceptos (2 y 3), los fijos (4), el historial (5), el ciclo de cierre e inicio (6) y por último la iteración final (7): SQLite, el build nativo y la **primera prueba en el teléfono**. La diferencia con el plan original de la arquitectura es que cada iteración ahora es un **corte vertical** (dominio + aplicación + UI) para que siempre haya una versión funcional (DT-1).
+
+### 2.2 Cobertura del alcance
+
+| Iteración | Funcionalidades | Pantallas | Reglas | Escenarios e2e |
+|---|---|---|---|---|
+| 0 | — | Estructura de pestañas | — | Humo |
+| 1 | F01 (inicio), F04, F07 (parcial), F10 (web) | P01, P02 (parcial), P03, P04 (alta) | RN-01 a RN-05, RN-12, RN-13, RN-14, RN-17 a RN-22 (dominio), RN-24, RN-29, RN-41 (ingresos), RN-42 (fin por defecto), RN-43, RN-45 | E2E-07, E2E-01 (parcial) |
+| 2 | F05, F06, F07 | P02, P04 y P05 (alta y edición), P06 | RN-15, RN-17, RN-22 (UI), RN-29 a RN-33 | E2E-06, E2E-10 (Movimientos) |
+| 3 | F11 | P04, P05 (autocompletado) | RN-16, RN-34 a RN-39 | E2E-02, E2E-03 |
+| 4 | F02, F03 | P07, P08, P09 | RN-07 a RN-13, RN-22 (fijos), RN-41 (fijos) | E2E-04, E2E-01 (completo), E2E-10 (Fijos) |
+| 5 | F01 (fin estimado), F08 | P10 (período abierto), P12 | RN-17, RN-18, RN-42, RN-45 | E2E-09 |
+| 6 | F01 (consulta), F09 | P10 (cerrados), P11, P13, P14 | RN-05, RN-06, RN-25 a RN-28, RN-40, RN-44 | E2E-05, E2E-08 |
+| 7 | F10 (nativo) | Todas, en el teléfono | RN-02 (índice en base), todas en regresión | Smoke en emulador (CI) |
+
+---
+
+## 3. Decisiones técnicas del plan
+
+| ID | Decisión | Motivo | Estado |
+|---|---|---|---|
+| DT-1 | **Ocho iteraciones (0 a 7) como cortes verticales**, en lugar de las seis por capas del plan original de la arquitectura. | Cada iteración tiene que terminar con una versión funcional que se pueda probar a mano. | ✅ Aplicada (arquitectura v1.3, sección 13) |
+| DT-2 | **IndexedDB con Dexie como persistencia desde la iteración 1**, en el navegador. SQLite nativo llega en la iteración 7. | Con datos que sobreviven al recargar, cada versión se puede usar varios días seguidos. El puerto de repositorio permite cambiar el adaptador sin tocar el dominio. | ✅ Aplicada |
+| DT-3 | ~~Prueba manual en el teléfono (M2) desde la iteración 1.~~ **Reemplazada por DT-8** (v1.1). | — | ❌ Reemplazada |
+| DT-4 | **Proyecto creado con `ng new`** (Vitest por defecto) y después Ionic (`ng add @ionic/angular`) y Capacitor (`npx cap init` y `npx cap add android`, que genera el proyecto Android sin compilarlo), en la raíz del repositorio junto a `docs/`. | El *starter* de Ionic trae Karma/Jasmine; `ng new` trae Vitest, que es el que fija la arquitectura. | ✅ Aplicada |
+| DT-5 | **Fuentes empaquetadas con la app** (`@fontsource/bricolage-grotesque`, `@fontsource/figtree`), sin Google Fonts. | La app funciona sin conexión (P5, F10). | ✅ Aplicada |
+| DT-6 | **Datos de prueba entre iteraciones:** si una iteración cambia el esquema de Dexie, incluye una migración (`version(n).upgrade`). Si no es posible, la guía de prueba avisa que hay que borrar los datos del sitio. | Hasta la iteración 7 los datos son de prueba, pero conviene no perderlos sin aviso. | ✅ Aplicada |
+| DT-7 | **Fecha simulada solo en los builds de desarrollo**, con el parámetro `?hoy=AAAA-MM-DD`, que reemplaza el `Reloj` por un `RelojFijo`. No existe en el build de producción (se descarta en la compilación). | Varias reglas dependen del paso de los días (presupuesto, historial, fin estimado, cierre) y no se pueden probar a mano sin esperar días reales. La arquitectura ya prevé el mismo mecanismo para los e2e (sección 9.7). | ✅ Aprobada (arquitectura v1.4, ADR-13) |
+| DT-8 | **Hasta la iteración 6, las pruebas manuales son solo en el navegador de la PC con emulación mobile (M1).** El teléfono se usa recién en la iteración 7, que es la final: ahí se instalan las herramientas de Android y se prueba la app nativa (M3). | Decisión del usuario. Las herramientas de Android y el teléfono no hacen falta mientras se construye. Para no descubrir tarde problemas del build de Android, el CI compila el APK de desarrollo desde la iteración 0. | ✅ Aplicada (arquitectura v1.5, sección 9.9) |
+| DT-9 | **Versiones del stack y Node.js 24 LTS** (iteración 0): Node 24.22.3, Angular 22.2, Ionic 9.0, Capacitor 8.6, Vitest 5.1, Playwright 1.65, ESLint 9 y eslint-plugin-boundaries 7.4. Solo se instala Chromium para Playwright. El presupuesto de tamaño del bundle inicial sube a 800 kB (aviso) y 1,5 MB (error). | Angular 22 y Capacitor 8 no soportan Node 20. Node 24 es LTS hasta 2028 y tiene más rodaje que la 26. Los perfiles mobile de Playwright usan Chromium. Ionic ocupa unos 550 kB y la app se carga desde el teléfono, sin red. | ✅ Aplicada (arquitectura v1.6, sección 3) |
+
+---
+
+## 4. Iteración 0 — Herramientas, repositorio y proyecto por defecto
+
+| | |
+|---|---|
+| **Rama** | `main` (el repositorio todavía no tiene commits) |
+| **Objetivo** | Dejar el repositorio inicializado con el proyecto y la documentación, y el proyecto por defecto corriendo en la PC. |
+| **Versión funcional** | App vacía con las cuatro pestañas (Hoy · Movimientos · Fijos · Historial), con la paleta y las fuentes del diseño, en modo claro y oscuro. |
+| **Pruebas manuales** | M1 |
+
+### Historias
+
+**H0.1 — Herramientas instaladas**
+- Verificar Node.js (ya instalado, 20.19.5) y su compatibilidad con la versión de Angular elegida; actualizarlo si hace falta. *Resultado:* se actualizó a Node 24.22.3 LTS con nvm-windows (DT-9).
+- Instalar Ionic CLI (`npm i -g @ionic/cli`) y los navegadores de Playwright (`npx playwright install`).
+- Git y GitHub CLI ya están instalados y autenticados.
+- Las herramientas de Android (JDK, Android Studio y SDK) **no se instalan acá**: pasan a la iteración 7 (DT-8).
+- Las instalaciones se proponen con el comando y se ejecutan con tu ok, o las hacés vos.
+- *Criterio de aceptación:* `node --version`, `ionic --version` y `npx playwright --version` responden sin errores.
+
+**H0.2 — Repositorio git**
+- `git init` en la raíz del proyecto, con la rama principal `main`.
+- Identidad solo para este repositorio: `git config user.name` y `git config user.email` con el mail personal (sin `--global`).
+- `.gitignore` según la sección 8 de la arquitectura.
+- Confirmar con vos si se versiona `docs/Gasto Diario.xlsx`.
+- *Criterio de aceptación:* `git status` muestra el proyecto y `docs/` listos para el commit inicial, y `git config user.email` devuelve el mail personal.
+
+**H0.3 — Proyecto por defecto**
+- Angular (versión estable vigente) con `ng new`, standalone, *strict* y Vitest (DT-4).
+- Ionic con pestañas: Hoy, Movimientos, Fijos e Historial, cada una con su página vacía.
+- Capacitor con la plataforma Android generada (`npx cap add android`), sin compilarla en la PC. El `appId` se define en esta iteración, por ejemplo `ar.monthplanner.app`.
+- Estructura de carpetas de la sección 5 de la arquitectura, con las carpetas de capa creadas.
+- Tema: los tokens de color de la sección 2.2 del diseño funcional, en claro y oscuro, y las fuentes empaquetadas (DT-5).
+- *Criterio de aceptación:* `ionic serve` muestra las cuatro pestañas con la paleta y las fuentes, y el modo oscuro sigue la configuración del sistema.
+
+**H0.4 — Calidad y tests**
+- ESLint con angular-eslint, Prettier y `eslint-plugin-boundaries` con las reglas de la sección 4.2 de la arquitectura.
+- Vitest con un umbral de cobertura del 100 % para `src/app/domain/**`.
+- Playwright con el perfil `Pixel 7` y uno de pantalla baja (360 × 640).
+- Scripts de `package.json`: `lint`, `test`, `test:coverage`, `e2e`, `build`.
+- *Criterio de aceptación:* una importación prohibida, por ejemplo de `domain` hacia Angular, hace fallar `npm run lint`.
+
+**H0.5 — CI**
+- Workflow de GitHub Actions: lint → tests unitarios → cobertura → e2e → build web.
+- Job aparte que compila el **APK de desarrollo** (`cap sync` + `assembleDebug`) en el runner de GitHub, que ya trae el JDK y el SDK de Android. Así el build de Android se valida en cada push, aunque no se instale nada en la PC (DT-8).
+- *Criterio de aceptación:* el workflow queda listo. Corre en verde después de tu primer push, incluido el APK de desarrollo como artefacto.
+
+**H0.6 — Esqueleto en el teléfono** · *Movida a la iteración 7 (H7.6) en la v1.1 (DT-8). El ID no se reutiliza.*
+
+### Tests (test first donde aplique)
+| Test | Tipo | Qué verifica |
+|---|---|---|
+| `domain/shared/humo.spec.ts` | Vitest | El dominio compila y corre sin Angular. |
+| `app.spec.ts` | Vitest + Testing Library | La app arranca y muestra las cuatro pestañas. |
+| `e2e/humo.spec.ts` | Playwright (Pixel 7) | Se navega entre las cuatro pestañas. |
+| Regla de capas | ESLint | Un archivo de prueba con una importación prohibida falla el lint (se elimina después de verificarlo). |
+
+### Guía de prueba manual
+1. **M1:** `ionic serve` → DevTools → modo dispositivo Pixel 7 → navegar por las cuatro pestañas → cambiar el sistema a modo oscuro y ver el cambio de paleta.
+2. Repetir con el perfil de pantalla baja (360 × 640).
+
+### Al terminar (lo hacés vos)
+1. Commit inicial en `main`.
+2. `gh repo create month-planner --private --source . --remote origin --push`.
+3. Ver el CI en verde en GitHub, con el APK de desarrollo generado como artefacto.
+
+### Checklist de la iteración 0
+- [x] H0.1 Herramientas instaladas (Node, Ionic CLI, navegadores de Playwright)
+- [x] H0.2 `git init`, identidad local y `.gitignore`
+- [x] H0.3 Proyecto por defecto con las cuatro pestañas, la paleta y las fuentes
+- [x] H0.4 Lint de capas, Vitest con umbral de cobertura y Playwright con perfil mobile
+- [x] H0.5 Workflow de CI creado, con el job del APK de desarrollo
+- [x] Suite completa en verde (`npm run lint`, `npm test`, `npm run e2e`)
+- [x] Documentación actualizada (si cambió algo)
+- [x] Revisión del usuario: ok
+- [x] Prueba manual M1: ok
+- [ ] Commit inicial y push a `main` (usuario)
+- [ ] CI en verde en GitHub (incluido el APK de desarrollo)
+
+---
+
+## 5. Iteración 1 — Inicio del período, ingresos y "Hoy podés gastar"
+
+| | |
+|---|---|
+| **Rama** | `iteracion-1-hoy-e-ingresos` |
+| **Objetivo** | Construir el **dominio de cálculo completo** con el golden test y la primera versión usable: iniciar el período, cargar ingresos y ver cuánto se puede gastar hoy. |
+| **Versión funcional** | Primer uso con "Iniciar período", panel Hoy con el monto del día, su desglose y la carga de ingresos. Los datos sobreviven al recargar. |
+| **Pruebas manuales** | M1 |
+
+### Historias
+
+**H1.1 — Dominio de cálculo y golden test**
+- *Reglas:* RN-12, RN-13, RN-17 a RN-22, RN-24, RN-42 (fin por defecto).
+- *Alcance:*
+  - value objects `FechaLocal` y `Monto`, y `ReglaNegocioError`;
+  - módulos de `formulas/`: `comunes`, `fijos`, `dia`, `alertas` y `fechas`;
+  - `EstadoFijo` (unión discriminada) y `GastoFijo`, solo en el dominio, porque el golden test incluye fijos;
+  - `Periodo` (base), `Ingreso`, `GastoVariable` (sin UI todavía) y `CalculadoraPresupuesto` (`calcularDia` y `calcularRango`).
+- *Criterios de aceptación:*
+  - El ejemplo de la sección 7 del documento funcional da exactamente los valores de los días 01/11, 02/11 y 03/11.
+  - Corregir el gasto del 02/11 recalcula los días siguientes (RN-17).
+  - El fin estimado por defecto cumple 01/11 → 30/11, 15/11 → 14/12 y 31/01 → 27/02.
+  - Cobertura del dominio al 100 %.
+
+**H1.2 — Iniciar el período (P01)**
+- *Reglas:* RN-01, RN-02, RN-42, RN-43, RN-45.
+- *Alcance:* `GeneradorPeriodo` (con plantilla vacía), `IniciarPeriodo`, `EstadoAppQuery` (`sin-periodos` o `abierto`) y la pantalla P01, sin pestañas.
+- *Criterios de aceptación:*
+  - En la primera apertura solo se ve P01, sin barra de pestañas ni otra forma de navegar.
+  - El texto informa el fin estimado propuesto.
+  - "Iniciar período" crea el período con inicio hoy y lleva a Hoy, con el mensaje "Período del dd/mm al dd/mm iniciado.".
+  - Al recargar, la app abre directo en Hoy.
+  - No se puede iniciar un segundo período abierto (RN-02).
+
+**H1.3 — Cargar un ingreso (P04, alta)**
+- *Reglas:* RN-03, RN-04, RN-14, RN-29, RN-39 (largo del concepto).
+- *Alcance:*
+  - `RegistrarIngreso` y la hoja P04 con monto, concepto (texto libre, sin autocompletado hasta la iteración 3) y fecha;
+  - componente `MontoInput` en formato es-AR, que acepta `2.800.000`, `2800000` y `12500,50` y **formatea mientras se escribe** (O2).
+- *Criterios de aceptación:*
+  - Guardar muestra "Ingreso de $X guardado" y actualiza Hoy al instante.
+  - Se validan los mensajes de la sección 6.2 del diseño funcional: monto vacío o ≤ 0, ingreso sin concepto y fecha fuera de rango.
+  - La fecha por defecto es hoy, y solo se aceptan fechas entre el inicio del período y hoy.
+
+**H1.4 — Panel Hoy y desglose (P02 parcial, P03)**
+- *Reglas:* RN-18 a RN-21, RN-24, RN-41 (aviso de ingresos), RN-45.
+- *Alcance:*
+  - `PanelHoyQuery`, `PeriodoStore`, `MontoPipe`, `SemaforoPill` y la hoja P03;
+  - en P02: encabezado (nombre, "Día N" y fin estimado, todavía sin editar), "+ Ingreso", aviso "Cargá tus ingresos del mes", tarjeta principal con semáforo y barra, disponible del período y días restantes.
+- *Criterios de aceptación:*
+  - Sin ingresos se ve el aviso, y al tocarlo se abre P04.
+  - Al cargar el primer ingreso, el aviso desaparece y "Hoy podés gastar" vale ingresos ÷ días restantes.
+  - Los montos se muestran sin decimales, con separador de miles y nunca como "-$ 0".
+  - P03 muestra la cuenta paso a paso con los valores reales.
+  - Sin ingresos, la tarjeta principal **no se muestra**; aparece con el primer ingreso (O3).
+
+**H1.5 — Persistencia local y reloj**
+- *Alcance:*
+  - puertos (`PeriodoRepository`, `Reloj`, `IdGenerator`, `UnitOfWork`), repositorios en memoria y con Dexie, y suite de contrato para los dos (DT-2);
+  - `RelojSistema` y la fecha simulada `?hoy=AAAA-MM-DD`, que existe solo en los builds de test y de desarrollo (DT-7, ADR-13).
+- *Criterios de aceptación:*
+  - Los datos sobreviven al recargar y al cerrar el navegador.
+  - La suite de contrato pasa con InMemory y con Dexie (`fake-indexeddb`).
+  - En desarrollo, `?hoy=` cambia la fecha de hoy. El build de producción no incluye el `RelojFijo`.
+
+### Tests que se escriben primero
+| Archivo | Casos principales |
+|---|---|
+| `formulas/comunes.spec.ts` | `suma` vacía, con un valor y con varios |
+| `formulas/fijos.spec.ts` | RN-12 (pendiente, pagado antes y después del pago, omitido, alta posterior) y RN-13 (suma) |
+| `formulas/dia.spec.ts` | RN-18 (en el fin estimado y después de él), RN-19 y RN-20 con tablas de casos |
+| `formulas/alertas.spec.ts` | RN-21 (bordes 0 %, 20 %, negativos, presupuesto ≤ 0) y RN-22 (las dos causas, y sin causa si el disponible es ≥ 0) |
+| `formulas/fechas.spec.ts` | RN-42 (01/11, 15/11, 31/01) |
+| `fecha-local.spec.ts`, `monto.spec.ts` | Aritmética de días, comparación, formato ISO; centavos, `NaN` rechazado |
+| `gasto-fijo.spec.ts` | RN-09 a RN-11: transiciones, valores por defecto del pago, validaciones; revertir deja el estado sin real ni fecha |
+| `periodo.spec.ts` | RN-03, RN-04 (fechas), RN-05 (cerrado rechaza cambios), RN-45 (nombre) |
+| `calculadora-presupuesto.spec.ts` | **Golden §7** y RN-17 (recálculo tras editar) |
+| `generador-periodo.spec.ts`, `iniciar-periodo.spec.ts`, `estado-app.query.spec.ts` | RN-01, RN-02, RN-42, RN-43 |
+| `registrar-ingreso.spec.ts`, `panel-hoy.query.spec.ts` | RN-14, RN-29, RN-41 (aviso de ingresos) |
+| `contracts/periodo-repository.contract.ts` | Guardar y recuperar el agregado completo; un solo período abierto |
+| `reloj.provider.spec.ts` | Con `?hoy=` en desarrollo se usa `RelojFijo`; sin el parámetro, `RelojSistema` |
+| `monto-input.spec.ts`, `monto.pipe.spec.ts` | Parseo es-AR, formato mientras se escribe (O2), RN-24 (sin "-$ 0") |
+| `e2e/primer-uso.spec.ts` | **E2E-07** y **E2E-01 (parcial)**: iniciar → aviso de ingresos → cargar el sueldo → el aviso desaparece y se ve "Hoy podés gastar" |
+
+### Fuera de alcance
+Gastos variables en la UI, fijos en la UI, autocompletado, aviso de fijos (llega en la iteración 4, junto con la forma de cargarlos), edición del fin estimado y cierre.
+
+### Guía de prueba manual
+1. **M1 (PC):**
+   1. Borrar los datos del sitio y abrir la app: solo se ve P01, sin pestañas.
+   2. Tocar "Iniciar período": se ven el mensaje, el encabezado con el nombre del período y el aviso de ingresos, **sin** la tarjeta principal (O3).
+   3. Cargar un sueldo escribiendo `2800000`: el campo muestra `2.800.000` mientras se escribe (O2).
+   4. Ver que el aviso desaparece, que aparece la tarjeta principal y que "Hoy podés gastar" vale sueldo ÷ días restantes. Abrir "Ver cómo se calcula" y revisar la cuenta.
+   5. Probar las validaciones de monto, concepto y fecha.
+   6. Recargar la página: los datos siguen ahí.
+2. **Pantalla angosta:** con el perfil de 360 × 640, revisar cómo se ve el título largo del período (O4).
+3. **Fecha simulada:** abrir con `?hoy=` un día posterior y ver que bajan los días restantes y cambia el presupuesto.
+
+### Checklist de la iteración 1
+- [ ] Rama `iteracion-1-hoy-e-ingresos` creada desde `main`
+- [ ] Tests de cada historia escritos y vistos en rojo
+- [ ] H1.1 Dominio de cálculo y golden test en verde
+- [ ] H1.2 Iniciar el período (P01)
+- [ ] H1.3 Cargar un ingreso (P04, con O2)
+- [ ] H1.4 Panel Hoy y desglose (P02 parcial, P03, con la decisión de O3)
+- [ ] H1.5 Persistencia con Dexie y suite de contrato
+- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [ ] Trazabilidad RN → test y documentación actualizadas
+- [ ] Revisión del usuario: ok
+- [ ] Prueba manual M1: ok
+- [ ] Commit, push y PR (usuario) con el CI en verde
+- [ ] Merge a `main` (usuario)
+
+---
+
+## 6. Iteración 2 — Gastos variables y movimientos
+
+| | |
+|---|---|
+| **Rama** | `iteracion-2-gastos-y-movimientos` |
+| **Objetivo** | Completar el uso diario: cargar gastos, verlos en Hoy y consultar, corregir y eliminar movimientos. |
+| **Versión funcional** | Con ingresos y gastos, el panel Hoy refleja el ritmo de gasto; Movimientos permite editar y eliminar con "Deshacer". |
+| **Pruebas manuales** | M1 |
+
+### Historias
+
+**H2.1 — Cargar un gasto (P05, alta)**
+- *Reglas:* RN-03, RN-04, RN-15, RN-29, RN-32, RN-33.
+- *Alcance:* `Categoria` (lista cerrada de 8), `RegistrarGasto`, `CategoriaChips` y la hoja P05 con monto (foco automático), concepto opcional (texto libre), categoría ("Otros" por defecto) y fecha.
+- *Criterios de aceptación:*
+  - "+ Gasto" abre P05.
+  - Guardar muestra "Gasto de $X guardado" y el panel se recalcula al instante.
+  - No hay forma de crear categorías.
+  - Si el gasto no tiene concepto, en las listas se muestra la categoría.
+
+**H2.2 — Gastos de hoy y últimos días en Hoy (P02)**
+- *Reglas:* RN-19 a RN-21.
+- *Alcance:*
+  - en la tarjeta: "Gastaste $X" o "Te pasaste $X", y "Presupuesto de hoy";
+  - la lista de gastos de hoy, con su estado vacío;
+  - hasta 7 cuadrados de "Últimos días" con el color del semáforo y el de hoy con borde.
+- *Criterios de aceptación:*
+  - Si el gasto supera el presupuesto del día, el monto se pone en rojo y el presupuesto de mañana baja (verificable con la fecha simulada).
+  - Tocar un gasto de hoy abre P05 en modo edición.
+
+**H2.3 — Alerta de disponible negativo (P02)**
+- *Reglas:* RN-22 (causa "ritmo de gasto"; la causa por fijos se ve en la iteración 4) y RN-41 (la alerta reemplaza al aviso de ingresos).
+- *Criterio de aceptación:* con ingresos cargados y un disponible menor a 0, se muestra "Disponible negativo. Superaste el ritmo de gasto del período." y el monto negativo.
+
+**H2.4 — Movimientos, edición y eliminación (P06, P04 y P05 en edición)**
+- *Reglas:* RN-17, RN-29 a RN-31.
+- *Alcance:*
+  - `EditarGasto`, `EliminarGasto` y la edición y eliminación de ingresos;
+  - P06 con el selector Gastos / Ingresos, los gastos agrupados por día con su total, el total del período y los estados vacíos;
+  - en las hojas: "Guardar cambios" y "Eliminar", con un **diálogo nativo de confirmación** ("¿Eliminar este movimiento?", con **Cancelar** y **Eliminar**) y "Deshacer" en el mensaje.
+- *Criterios de aceptación:*
+  - Editar un gasto de un día anterior recalcula el panel y los días siguientes.
+  - "Gasto eliminado [Deshacer]" restaura el gasto.
+  - Los mensajes coinciden con el catálogo del diseño funcional.
+
+**H2.5 — Listas largas (O1)**
+- *Criterio de aceptación:* en una pantalla de 360 × 640 con más gastos de los que entran, la lista de Movimientos se desplaza y ningún elemento queda comprimido ni cortado.
+
+### Tests que se escriben primero
+| Archivo | Casos principales |
+|---|---|
+| `categoria.spec.ts` | RN-32, RN-33: lista cerrada; categoría obligatoria en gastos y prohibida en ingresos |
+| `movimientos.spec.ts` | RN-15 (fecha por defecto hoy, monto > 0), RN-29 (concepto opcional en gastos) |
+| `periodo.spec.ts` (amplía) | Editar y eliminar movimientos; restaurar lo eliminado; período cerrado rechaza los cambios |
+| `registrar-gasto.spec.ts`, `editar-gasto.spec.ts`, `eliminar-gasto.spec.ts` | Orquestación con repositorios en memoria; RN-17 |
+| `panel-hoy.query.spec.ts` (amplía) | Gastos de hoy, últimos 7 días, alerta RN-22 por ritmo de gasto |
+| `periodo.store.spec.ts` | Deshacer eliminación (RN-31) |
+| `confirmar-eliminacion.spec.ts` | El diálogo aparece antes de eliminar; "Cancelar" no elimina |
+| `gasto-form.spec.ts`, `categoria-chips.spec.ts` | Valores por defecto, validaciones visibles, "Otros" por defecto |
+| `e2e/eliminar-deshacer.spec.ts` | **E2E-06** |
+| `e2e/listas-largas.spec.ts` | **E2E-10** (Movimientos, pantalla de 360 × 640) |
+
+### Fuera de alcance
+Autocompletado de conceptos y categoría sugerida (iteración 3), fijos (iteración 4) y la nota de arrastre en Ingresos (iteración 6).
+
+### Guía de prueba manual
+1. **M1:**
+   1. Cargar tres gastos con y sin concepto y en categorías distintas.
+   2. Ver la lista de hoy, la barra y "Gastaste".
+   3. Superar el presupuesto y ver "Te pasaste" en rojo.
+   4. Con la fecha simulada, pasar al día siguiente: el presupuesto bajó y el cuadrado de ayer está rojo.
+   5. Gastar más que el disponible y ver la alerta de disponible negativo.
+2. **Movimientos:**
+   1. Editar un gasto de ayer y ver que se recalcula hoy.
+   2. Eliminar un gasto, tocar "Deshacer" y ver que vuelve.
+   3. Hacer lo mismo con un ingreso.
+3. **Listas largas:** cargar unos 20 gastos y ver que la lista se desplaza bien en el perfil de 360 × 640.
+4. **Carga rápida:** cargar un gasto en menos de 5 segundos. En el teléfono se vuelve a medir en la iteración 7.
+
+### Checklist de la iteración 2
+- [ ] Rama `iteracion-2-gastos-y-movimientos` creada desde `main`
+- [ ] Tests de cada historia escritos y vistos en rojo
+- [ ] H2.1 Cargar un gasto (P05)
+- [ ] H2.2 Gastos de hoy y últimos días
+- [ ] H2.3 Alerta de disponible negativo
+- [ ] H2.4 Movimientos, edición y eliminación con "Deshacer"
+- [ ] H2.5 Listas largas (O1) en Movimientos
+- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [ ] Trazabilidad RN → test y documentación actualizadas
+- [ ] Revisión del usuario: ok
+- [ ] Prueba manual M1: ok
+- [ ] Commit, push y PR (usuario) con el CI en verde
+- [ ] Merge a `main` (usuario)
+
+---
+
+## 7. Iteración 3 — Conceptos con autocompletado y categoría sugerida
+
+| | |
+|---|---|
+| **Rama** | `iteracion-3-conceptos` |
+| **Objetivo** | Que cargar un gasto sea de verdad rápido: el concepto se autocompleta y la categoría se propone sola. |
+| **Versión funcional** | Ingresos y gastos con autocompletado, alta automática de conceptos nuevos y categoría sugerida. |
+| **Pruebas manuales** | M1 |
+
+### Historias
+
+**H3.1 — Concepto normalizado**
+- *Reglas:* RN-34, RN-39.
+- *Alcance:* value object `Concepto`.
+- *Criterio de aceptación:* "Uber", " uber " y "ÚBER" son el mismo concepto; "Ubr" es otro.
+
+**H3.2 — Catálogos de conceptos**
+- *Reglas:* RN-35 a RN-38.
+- *Alcance:* `CatalogoConceptos` (uno para ingresos y otro para gastos), `CatalogoRepository` (InMemory y Dexie, con su suite de contrato) y `SugerirConceptosQuery` con la cantidad de usos.
+- *Criterios de aceptación:*
+  - Se muestran como máximo 5 sugerencias, primero las que empiezan con el texto y después por usos y orden alfabético.
+  - Cada campo sugiere solo de su catálogo.
+  - Un concepto se sigue sugiriendo aunque ya no tenga usos.
+
+**H3.3 — Autocompletado en ingresos y gastos (P04, P05)**
+- *Reglas:* RN-35 a RN-37.
+- *Alcance:* `ConceptoAutocomplete`, con *debounce*, cantidad de usos y la opción "Usar «texto» · concepto nuevo".
+- *Criterios de aceptación:*
+  - El concepto nuevo se agrega al catálogo **solo al guardar**; si se cancela, no queda.
+  - Si el texto coincide con uno existente, se usa ese concepto con su escritura original.
+
+**H3.4 — Categoría sugerida**
+- *Reglas:* RN-16.
+- *Alcance:* `SugeridorCategoria`.
+- *Criterios de aceptación:*
+  - Al elegir "Uber", la categoría pasa a la última que se usó con él.
+  - Con un concepto nuevo o sin concepto, queda "Otros".
+  - El usuario puede cambiar la categoría.
+
+**H3.5 — Migración de los datos de prueba**
+- *Alcance:* migración de Dexie que carga en los catálogos los conceptos de los movimientos que ya existen (DT-6).
+- *Criterio de aceptación:* después de actualizar, los conceptos que se cargaron en las iteraciones 1 y 2 aparecen como sugerencias.
+
+### Tests que se escriben primero
+| Archivo | Casos principales |
+|---|---|
+| `concepto.spec.ts` | RN-34 (tildes, mayúsculas, espacios), RN-39 (largo 1 a 40) |
+| `catalogo-conceptos.spec.ts` | RN-35 a RN-38: contiene, orden, máximo 5, alta sin duplicados, catálogos separados |
+| `sugeridor-categoria.spec.ts` | RN-16: el último uso gana, desempate por `creadoEn`, concepto nuevo → Otros |
+| `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts` (amplían) | Alta implícita al guardar (RN-37) |
+| `contracts/catalogo-repository.contract.ts` | Clave `(tipo, normalizado)`, sin duplicados equivalentes |
+| `concepto-autocomplete.spec.ts` | Sugerencias, "Usar «x»", cancelar no agrega |
+| `migraciones-dexie.spec.ts` | Los conceptos existentes pasan al catálogo |
+| `e2e/concepto-existente.spec.ts` | **E2E-02** |
+| `e2e/concepto-nuevo.spec.ts` | **E2E-03** |
+
+### Fuera de alcance
+Autocompletado en los fijos (iteración 4) y unificación de conceptos (fuera del MVP).
+
+### Guía de prueba manual
+1. **M1:**
+   1. Cargar un gasto "Uber" en Transporte.
+   2. En un gasto nuevo, escribir "ub" y ver la sugerencia "Uber" con su cantidad de usos. Al elegirla, la categoría pasa a Transporte.
+   3. Escribir "Pizza", elegir "Usar «Pizza»", cancelar la hoja y ver que "Pizza" no se sugiere.
+   4. Repetir y guardar: ahora sí se sugiere.
+   5. Escribir " UBER " y ver que se usa "Uber" sin duplicarlo.
+   6. En un ingreso, ver que solo se sugieren conceptos de ingresos.
+2. **Pantalla baja:** con el perfil de 360 × 640, la lista de sugerencias se ve completa. Con el teclado del teléfono se revisa en la iteración 7.
+
+### Checklist de la iteración 3
+- [ ] Rama `iteracion-3-conceptos` creada desde `main`
+- [ ] Tests de cada historia escritos y vistos en rojo
+- [ ] H3.1 Concepto normalizado
+- [ ] H3.2 Catálogos de conceptos
+- [ ] H3.3 Autocompletado en ingresos y gastos
+- [ ] H3.4 Categoría sugerida
+- [ ] H3.5 Migración de los datos de prueba
+- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [ ] Trazabilidad RN → test y documentación actualizadas
+- [ ] Revisión del usuario: ok
+- [ ] Prueba manual M1: ok
+- [ ] Commit, push y PR (usuario) con el CI en verde
+- [ ] Merge a `main` (usuario)
+
+---
+
+## 8. Iteración 4 — Gastos fijos
+
+| | |
+|---|---|
+| **Rama** | `iteracion-4-gastos-fijos` |
+| **Objetivo** | Administrar los compromisos del período con la lógica de la planilla: estimado, real, omitir y plantilla. |
+| **Versión funcional** | Pestaña Fijos completa; el panel Hoy descuenta los fijos comprometidos. |
+| **Pruebas manuales** | M1 |
+
+### Historias
+
+**H4.1 — Plantilla de fijos**
+- *Reglas:* RN-07, RN-08.
+- *Alcance:* `PlantillaFijos`, `ItemPlantilla`, `PlantillaRepository` (InMemory y Dexie, con contrato) y `GeneradorPeriodo`, que copia la plantilla al iniciar un período.
+- *Criterio de aceptación:* al iniciar un período, cada elemento de la plantilla genera un fijo pendiente con fecha de alta igual al inicio del período.
+- *Prueba:* se verifica con tests y e2e. A mano se prueba en la iteración 6, cuando ya se puede iniciar un período nuevo.
+
+**H4.2 — Listado de fijos (P07)**
+- *Reglas:* RN-12, RN-13, RN-41 (aviso de fijos).
+- *Alcance:*
+  - tabla Concepto · Estimado · Real ("—" si no hay real, y estimado tachado con "Omitido");
+  - fila de total (`FormulasFijos.totalesFijos`) y la nota "Hoy se descuentan $X del disponible";
+  - el aviso "Cargá tus gastos fijos del mes" en Fijos y en Hoy.
+- *Criterios de aceptación:*
+  - El total suma los estimados de los fijos no omitidos y los reales cargados.
+  - El aviso desaparece con el primer fijo, aunque esté omitido.
+  - En Hoy, el aviso lleva a Fijos; en Fijos, abre P09.
+
+**H4.3 — Nuevo gasto fijo (P09)**
+- *Reglas:* RN-07, RN-08, RN-33.
+- *Alcance:* `AgregarFijo`, con concepto autocompletado del catálogo de gastos y categoría propuesta ("Hogar" por defecto), y la casilla "Agregarlo también a la plantilla" tildada por defecto.
+- *Criterios de aceptación:*
+  - El fijo cuenta desde hoy (fecha de alta hoy).
+  - Con la casilla tildada, queda en la plantilla.
+  - Se muestra "<Concepto> agregado a los fijos".
+
+**H4.4 — Editar fijo: pagar, revertir y omitir (P08)**
+- *Reglas:* RN-09 a RN-12.
+- *Alcance:* `PagarFijo`, `RevertirFijo` y `OmitirFijo` (con "Incluir este mes" para volver a contarlo), con la edición del estimado.
+- *Criterios de aceptación:*
+  - Cargar el monto real equivale a pagar, con fecha de pago hoy por defecto.
+  - Borrar el monto real vuelve el fijo a pendiente.
+  - Omitir tiene "Deshacer".
+  - Se muestran los mensajes de diferencia ("$X menos de lo estimado…", "$X más de lo estimado.").
+  - Los montos se formatean mientras se escriben (O2).
+
+**H4.5 — Los fijos en Hoy y en el desglose**
+- *Reglas:* RN-13, RN-22 (causa "fijos superan ingresos").
+- *Criterios de aceptación:*
+  - El presupuesto descuenta los fijos comprometidos.
+  - Pagar un fijo por menos de lo estimado sube el presupuesto desde la fecha de pago.
+  - P03 muestra la línea de fijos.
+  - Si los fijos superan los ingresos, la alerta muestra esa causa.
+
+**H4.6 — Lista larga de fijos (O1)**
+- *Criterio de aceptación:* con más fijos de los que entran en 360 × 640, la tabla se desplaza y el último fijo se ve completo.
+
+### Tests que se escriben primero
+| Archivo | Casos principales |
+|---|---|
+| `plantilla-fijos.spec.ts` | RN-07: generación pendiente con fecha de alta = inicio |
+| `formulas/fijos.spec.ts` (amplía) | `totalesFijos` (omitidos, reales cargados, vacío) |
+| `gasto-fijo.spec.ts` (amplía) | RN-09 a RN-11 completos: todas las transiciones válidas e inválidas |
+| `agregar-fijo.spec.ts`, `pagar-fijo.spec.ts`, `omitir-fijo.spec.ts`, `revertir-fijo.spec.ts` | Orquestación, plantilla opcional, alta implícita del concepto |
+| `generador-periodo.spec.ts` (amplía) | El período nuevo copia la plantilla |
+| `panel-hoy.query.spec.ts` (amplía) | RN-41 (aviso de fijos, omitido alcanza), RN-22 (causa por fijos) |
+| `contracts/plantilla-repository.contract.ts` | Guardar y recuperar la plantilla con su orden |
+| `fijos.page.spec.ts`, `fijo-form.spec.ts` | Columnas, total, nota, mensajes de diferencia |
+| `e2e/fijos.spec.ts` | **E2E-04** y **E2E-01 completo** (con el aviso de fijos) |
+| `e2e/listas-largas.spec.ts` (amplía) | **E2E-10** (Fijos) |
+
+### Fuera de alcance
+Vencimientos y alertas de vencidos (fuera del MVP), y la resolución de fijos sin monto real al cerrar (iteración 6).
+
+### Guía de prueba manual
+1. **M1:**
+   1. En Hoy, ver el aviso de fijos y tocarlo para ir a Fijos.
+   2. Agregar Alquiler $140.000 y Luz $10.000 con la plantilla tildada: el total es $150.000 y el presupuesto de Hoy bajó.
+   3. Pagar la luz por $8.000: aparece el mensaje "$2.000 menos…" y el presupuesto sube.
+   4. Borrar el monto real: vuelve a contar el estimado.
+   5. Omitir el alquiler, tocar "Deshacer" y después "Incluir este mes".
+   6. Cargar fijos mayores a los ingresos y ver la alerta con la causa por fijos.
+2. **Listas largas:** cargar unos 15 fijos en el perfil de 360 × 640 y ver que el último se ve completo.
+3. **Pantalla angosta:** con el perfil de 360 × 640, la tabla de tres columnas se lee bien.
+
+### Checklist de la iteración 4
+- [ ] Rama `iteracion-4-gastos-fijos` creada desde `main`
+- [ ] Tests de cada historia escritos y vistos en rojo
+- [ ] H4.1 Plantilla de fijos
+- [ ] H4.2 Listado de fijos (P07) con aviso y total
+- [ ] H4.3 Nuevo gasto fijo (P09)
+- [ ] H4.4 Editar fijo: pagar, revertir y omitir (P08)
+- [ ] H4.5 Los fijos en Hoy y en el desglose
+- [ ] H4.6 Lista larga de fijos (O1)
+- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [ ] Trazabilidad RN → test y documentación actualizadas
+- [ ] Revisión del usuario: ok
+- [ ] Prueba manual M1: ok
+- [ ] Commit, push y PR (usuario) con el CI en verde
+- [ ] Merge a `main` (usuario)
+
+---
+
+## 9. Iteración 5 — Fin estimado e historial
+
+| | |
+|---|---|
+| **Rama** | `iteracion-5-fin-estimado-e-historial` |
+| **Objetivo** | Ajustar hasta cuándo se reparte la plata y ver cómo viene el período día por día. |
+| **Versión funcional** | Fin estimado editable desde el encabezado, aviso de fin estimado vencido e historial del período abierto. |
+| **Pruebas manuales** | M1 (con fecha simulada) |
+
+### Historias
+
+**H5.1 — Cambiar el fin estimado (P12)**
+- *Reglas:* RN-17, RN-42, RN-45.
+- *Alcance:* `CambiarFinEstimado` y la hoja P12, que se abre desde el enlace "Fin estimado dd/mm ✎" del encabezado.
+- *Criterios de aceptación:*
+  - Solo se aceptan fechas de hoy en adelante, con el mensaje "Elegí una fecha desde hoy, dd/mm, en adelante.".
+  - Al guardar se recalculan el presupuesto y todo el histórico, y cambia el nombre del período.
+  - Se muestra "El presupuesto ahora se reparte hasta el dd/mm.".
+
+**H5.2 — Aviso "Pasó el fin estimado"**
+- *Reglas:* RN-18, RN-42.
+- *Criterios de aceptación:*
+  - Si hoy es posterior al fin estimado, aparece el aviso amarillo primero en la lista, y al tocarlo se abre P12.
+  - Los días restantes valen 1 y todo el disponible queda para hoy.
+
+**H5.3 — Historial del período abierto (P10)**
+- *Reglas:* RN-17, RN-19, RN-21.
+- *Alcance:* `HistorialQuery` (`calcularRango`), el resumen con tres píldoras (en ritmo, al límite y excedidos), la nota y la tabla Día · Presup. · Gasto · Saldo, con el punto del semáforo; el enlace "Historial ›" de Hoy.
+- *Criterios de aceptación:*
+  - Hay una fila por día, desde hoy hasta el inicio, incluidos los días sin gastos.
+  - Corregir un gasto viejo cambia las filas siguientes.
+
+### Tests que se escriben primero
+| Archivo | Casos principales |
+|---|---|
+| `periodo.spec.ts` (amplía) | RN-42: cambio solo a hoy o después; RN-45: el nombre cambia con el fin estimado |
+| `cambiar-fin-estimado.spec.ts` | Orquestación y recálculo del histórico |
+| `calculadora-presupuesto.spec.ts` (amplía) | `calcularRango` con días sin gastos; después del fin estimado (÷1) |
+| `historial.query.spec.ts` | Filas desde hoy hasta el inicio, conteo de las tres píldoras |
+| `panel-hoy.query.spec.ts` (amplía) | Aviso "Pasó el fin estimado" y orden de los avisos |
+| `historial.page.spec.ts`, `fin-estimado-sheet.spec.ts` | Validación visible, mensaje, tabla |
+| `e2e/fin-estimado.spec.ts` | **E2E-09**: cambiar el fin estimado recalcula el presupuesto y el historial, y renombra el período |
+
+### Fuera de alcance
+Períodos cerrados en el Historial y el detalle P11 (iteración 6).
+
+### Guía de prueba manual
+1. **M1 (con fecha simulada):**
+   1. Cargar gastos en tres días distintos y ver el historial con un día sin gastos incluido.
+   2. Cambiar el fin estimado a una fecha posterior: el presupuesto baja, el nombre del período cambia y las filas del historial se recalculan.
+   3. Intentar una fecha pasada y ver el mensaje de validación.
+   4. Simular un día posterior al fin estimado: aparece el aviso y todo el disponible queda para hoy.
+2. **Pantalla angosta:** con el perfil de 360 × 640, la tabla del historial se lee bien.
+
+### Checklist de la iteración 5
+- [ ] Rama `iteracion-5-fin-estimado-e-historial` creada desde `main`
+- [ ] Tests de cada historia escritos y vistos en rojo
+- [ ] H5.1 Cambiar el fin estimado (P12)
+- [ ] H5.2 Aviso "Pasó el fin estimado"
+- [ ] H5.3 Historial del período abierto (P10)
+- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [ ] Trazabilidad RN → test y documentación actualizadas
+- [ ] Revisión del usuario: ok
+- [ ] Prueba manual M1: ok
+- [ ] Commit, push y PR (usuario) con el CI en verde
+- [ ] Merge a `main` (usuario)
+
+---
+
+## 10. Iteración 6 — Cierre, nuevo período y reinicio
+
+| | |
+|---|---|
+| **Rama** | `iteracion-6-cierre-y-nuevo-periodo` |
+| **Objetivo** | Cerrar el ciclo del mes: cerrar con advertencia, decidir el saldo, empezar un período nuevo o reiniciar el cerrado, y consultar los períodos anteriores. |
+| **Versión funcional** | **Toda la funcionalidad del MVP** sobre la persistencia web. |
+| **Pruebas manuales** | M1 |
+
+### Historias
+
+**H6.1 — Cerrar el período (P13)**
+- *Reglas:* RN-26 a RN-28, RN-40.
+- *Alcance:*
+  - `formulas/cierre.ts`, `CalculadoraCierre`, `ResumenCierreQuery` y `CerrarPeriodo`;
+  - la hoja P13, que se abre desde Hoy y desde Historial, con: advertencia, resumen, barras por categoría, fijos sin monto real con su casilla y "Resolver en Fijos", la decisión sobre el resultado (arrastrar por defecto) y la casilla de confirmación.
+- *Criterios de aceptación:*
+  - No se puede cerrar sin la confirmación ni sin resolver los fijos pendientes, con los mensajes del catálogo.
+  - El período se cierra con fecha de hoy y guarda el resultado y la decisión.
+
+**H6.2 — Después del cierre (P14)**
+- *Reglas:* RN-25, RN-44.
+- *Alcance:* `EstadoAppQuery` (`post-cierre`), la pantalla bloqueante P14 sin pestañas, `IniciarPeriodo` con el arrastre y la plantilla, y `ReiniciarPeriodo`.
+- *Criterios de aceptación:*
+  - "Nuevo período" empieza hoy con los fijos de la plantilla y el arrastre si se eligió (puede ser negativo).
+  - "Reiniciar período" reabre el último cerrado con todos sus movimientos, y borra la fecha de cierre, el resultado y la decisión.
+  - Solo se puede reiniciar desde P14.
+
+**H6.3 — Períodos cerrados (P10, P11)**
+- *Reglas:* RN-05, RN-45.
+- *Alcance:* la lista "Períodos cerrados" en el Historial y la hoja P11 de solo lectura.
+- *Criterio de aceptación:* cada período cerrado muestra su nombre con la fecha de cierre, si el saldo se arrastró o se descartó, el resultado con su color y la tabla día por día hasta el cierre.
+
+**H6.4 — Arrastre visible**
+- *Reglas:* RN-25.
+- *Criterio de aceptación:* P03 muestra la línea de arrastre, y Movimientos › Ingresos aclara "Además, este período arrancó con $X de arrastre del período anterior.".
+
+### Tests que se escriben primero
+| Archivo | Casos principales |
+|---|---|
+| `formulas/cierre.spec.ts` | RN-28: resultado positivo, negativo y cero; RN-25: arrastre con «arrastrar» y con «descartar» |
+| `calculadora-cierre.spec.ts` | RN-40: agrupación categoría → concepto; estimado frente a real |
+| `periodo.spec.ts` (amplía) | RN-06: abierto → cerrado → abierto solo con reinicio; RN-27: pendientes al estimado; `reiniciar()` |
+| `cerrar-periodo.spec.ts`, `reiniciar-periodo.spec.ts`, `iniciar-periodo.spec.ts` (amplía) | Orquestación; no reiniciar con otro abierto; nuevo período con arrastre y plantilla |
+| `estado-app.query.spec.ts` (amplía) | RN-44: «post-cierre» |
+| `contracts/periodo-repository.contract.ts` (amplía) | Períodos cerrados; reinicio pone en `null` el cierre |
+| `cierre-sheet.spec.ts`, `post-cierre.page.spec.ts` | Validaciones visibles, opciones, bloqueo sin pestañas |
+| `e2e/cierre.spec.ts` | **E2E-05** |
+| `e2e/reinicio.spec.ts` | **E2E-08** |
+
+### Fuera de alcance
+Reabrir períodos anteriores al último (fuera del MVP) y SQLite nativo (iteración 7).
+
+### Guía de prueba manual
+1. **M1, cierre:**
+   1. Con un período con ingresos, gastos y un fijo sin monto real, tocar "Cerrar período".
+   2. Leer la advertencia e intentar cerrar sin las casillas: aparecen los mensajes de validación.
+   3. Resolver el fijo, elegir "Pasarlo al período siguiente", confirmar y cerrar.
+2. **Después del cierre:**
+   1. P14 bloquea la app sin pestañas. Tocar "Reiniciar período" y ver que vuelve con todos sus datos.
+   2. Cerrar de nuevo y tocar "Nuevo período": arranca hoy, con los fijos de la plantilla y el arrastre en el desglose y en Ingresos.
+3. **Historial:** el período cerrado aparece con su resultado y su detalle es de solo lectura.
+4. **Ciclo completo con fecha simulada:** iniciar, usar varios días, cerrar con resultado negativo y arrastre, y ver que el período nuevo arranca con menos disponible.
+
+### Checklist de la iteración 6
+- [ ] Rama `iteracion-6-cierre-y-nuevo-periodo` creada desde `main`
+- [ ] Tests de cada historia escritos y vistos en rojo
+- [ ] H6.1 Cerrar el período (P13)
+- [ ] H6.2 Después del cierre: nuevo período y reinicio (P14)
+- [ ] H6.3 Períodos cerrados (P10, P11)
+- [ ] H6.4 Arrastre visible
+- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [ ] Trazabilidad RN → test y documentación actualizadas
+- [ ] Revisión del usuario: ok
+- [ ] Prueba manual M1: ok
+- [ ] Commit, push y PR (usuario) con el CI en verde
+- [ ] Merge a `main` (usuario)
+
+---
+
+## 11. Iteración 7 (final) — App Android en el teléfono
+
+| | |
+|---|---|
+| **Rama** | `iteracion-7-android-en-el-telefono` |
+| **Objetivo** | Llevar el MVP terminado al teléfono como app nativa, con SQLite, y validarlo por primera vez en el uso real (DT-8). |
+| **Versión funcional** | **MVP completo** instalado en tu teléfono Android, con los datos en SQLite. |
+| **Pruebas manuales** | M1 (regresión) · **M3** · M2 (opcional) |
+
+### Historias
+
+Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por último H7.5 (validación en el teléfono).
+
+**H7.6 — Herramientas de Android y teléfono** *(movida desde la iteración 0, H0.6)*
+- Instalar el JDK que pida la versión de Capacitor, Android Studio con el SDK, la plataforma de Android y las *build tools*.
+- Configurar `ANDROID_HOME`, `JAVA_HOME` y `adb` en el PATH.
+- Permitir el puerto 8100 en el firewall de Windows para redes privadas, para la recarga en vivo y M2.
+- En el teléfono: activar las opciones de desarrollador y la depuración USB.
+- Las instalaciones se proponen con el comando (`winget` u otro) y se ejecutan con tu ok, o las hacés vos.
+- *Criterios de aceptación:*
+  - `java -version`, `adb version` y `npx cap doctor` responden sin errores.
+  - `adb devices` muestra tu teléfono.
+  - La versión actual de `main` se instala en el teléfono con `npx cap run android` y abre (todavía con Dexie).
+
+**H7.1 — Repositorios SQLite**
+- *Reglas:* RN-02 (índice único parcial), RN-17 (no se guardan datos calculados).
+- *Alcance:* el esquema de la sección 7.1 de la arquitectura, la migración `001-inicial`, los *mappers* (incluida la unión discriminada de `EstadoFijo`) y los repositorios SQLite.
+- *Criterio de aceptación:* la suite de contrato pasa con InMemory, Dexie y SQLite (`sql.js`).
+
+**H7.2 — Adaptador según la plataforma**
+- *Alcance:* armado de providers en `app.config.ts`: SQLite en la app nativa y Dexie en la web.
+- *Criterio de aceptación:* la misma app usa SQLite en el teléfono y Dexie en `ionic serve`, sin cambios en el dominio ni en la aplicación.
+
+**H7.3 — Comportamiento nativo**
+- *Alcance:*
+  - nombre, ícono, *splash*, `appId` y versión;
+  - teclado numérico nativo para los montos y selector de fecha nativo;
+  - el botón Atrás de Android cierra las hojas;
+  - barra de estado y áreas seguras;
+  - Android Auto Backup configurado (sección 8 de la arquitectura).
+- *Criterio de aceptación:* los ítems de la tabla 8.1 del diseño funcional se comportan como dice la columna MVP.
+
+**H7.4 — Build y CI de Android**
+- *Alcance:*
+  - creación de la clave de firma (*keystore*). La guardás vos, con sus contraseñas, en tu gestor de contraseñas, y nunca entra al repositorio (D15);
+  - script de build del **APK de producción firmado**, que se arma en tu PC con la clave;
+  - job de CI con `assembleDebug` y un smoke test en el emulador (el CI no tiene la clave).
+- *Criterios de aceptación:*
+  - El APK de producción firmado se instala en el teléfono.
+  - Una versión nueva firmada con la misma clave se instala encima **sin perder los datos**.
+  - El APK de desarrollo se genera en el CI y el smoke test pasa en el emulador.
+
+**H7.5 — Validación en el dispositivo**
+- *Alcance:* O4 (título largo), carga en menos de 5 segundos, teclado y autocompletado, tablas de Fijos e Historial legibles, datos que sobreviven al cerrar la app y al reiniciar el teléfono, y modo oscuro.
+- *Criterio de aceptación:* la guía M3 completa sale bien en tu teléfono.
+
+### Tests que se escriben primero
+| Archivo | Casos principales |
+|---|---|
+| `contracts/*.contract.ts` (con el adaptador SQLite) | Todas las operaciones de los puertos con `sql.js` |
+| `sqlite-periodo.repository.spec.ts`, `mappers/*.spec.ts` | Ida y vuelta de cada agregado; `pagado` sin `fecha_pago` se rechaza |
+| `migrations/001-inicial.spec.ts` | Crea el esquema y los índices; índice único parcial de período abierto |
+| `app.config.spec.ts` | Elige el adaptador según la plataforma |
+| Smoke en emulador (CI) | La app abre, inicia un período y carga un gasto |
+
+### Guía de prueba manual
+1. **M3, instalación:** instalar el **APK de producción firmado** (habilitando la instalación de apps de origen desconocido la primera vez).
+2. **Ciclo completo en el teléfono:**
+   1. Iniciar el período y cargar el sueldo, dos fijos y tres gastos.
+   2. Pagar un fijo.
+   3. Cambiar el fin estimado.
+   4. Cerrar con arrastre e iniciar un período nuevo.
+3. **Persistencia:** cerrar la app desde recientes y volver a abrir. Reiniciar el teléfono y volver a abrir. Los datos siguen ahí.
+4. **Nativo:** teclado numérico en los montos, selector de fecha, el botón Atrás cierra las hojas y el modo oscuro del sistema.
+5. **O4 y rendimiento:** el título del período se lee bien, cargar un gasto lleva menos de 5 segundos y el teclado no tapa las sugerencias del autocompletado.
+6. **Actualización:** generar una versión nueva firmada, instalarla encima y comprobar que los datos siguen ahí.
+7. **Regresión M1:** la versión web sigue funcionando con Dexie.
+8. **M2 (opcional):** abrir la versión web en el navegador del teléfono con `ionic serve --external`.
+
+### Checklist de la iteración 7
+- [ ] Rama `iteracion-7-android-en-el-telefono` creada desde `main`
+- [ ] H7.6 Herramientas de Android instaladas y teléfono conectado
+- [ ] Tests de cada historia escritos y vistos en rojo
+- [ ] H7.1 Repositorios SQLite y migración inicial
+- [ ] H7.2 Adaptador según la plataforma
+- [ ] H7.3 Comportamiento nativo
+- [ ] H7.4 APK de producción firmado y CI de Android
+- [ ] H7.5 Validación en el dispositivo (O4, rendimiento, persistencia)
+- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [ ] Trazabilidad RN → test y documentación actualizadas
+- [ ] Revisión del usuario: ok
+- [ ] Prueba manual M1 (regresión): ok
+- [ ] Prueba manual M2 (opcional): ok
+- [ ] Prueba manual M3: ok
+- [ ] Commit, push y PR (usuario) con el CI en verde
+- [ ] Merge a `main` (usuario)
+- [ ] **MVP terminado**
+
+---
+
+## 12. Pendientes del diseño y dónde se resuelven
+
+| Pendiente | Iteración | Cómo se resuelve |
+|---|---|---|
+| O1 — Listas que se comprimían | 2 y 4 | Escenario E2E-10 en pantalla baja (360 × 640), en Movimientos y en Fijos. |
+| O2 — Formato de montos al escribir | 1 (y 4 en fijos) | `MontoInput` formatea con separador de miles mientras se escribe. |
+| O3 — Tarjeta principal sin ingresos | 1 | Se oculta hasta que haya ingresos (diseño funcional v1.1). |
+| O4 — Título largo del período | 1 (M1, pantalla angosta) y 7 (M3) | Revisión con el perfil de 360 × 640 y después en el teléfono; si hace falta, se ajusta el tamaño o el corte de línea. |
+| Confirmación de eliminación | 2 | Diálogo nativo con "Cancelar" y "Eliminar", y "Deshacer" en el mensaje (diseño funcional v1.1). |
+| Qué documento manda ante contradicciones de comportamiento | Antes de la iteración 1 | El prompt de la sección 0 dice que manda el diseño funcional, pero la sección 1 del diseño funcional dice que manda el documento de visión. Decide el usuario, y se corrige el texto que corresponda. |
+
+---
+
+## 13. Supuestos
+
+- Cada iteración arranca desde `main` con la iteración anterior mergeada.
+- Hasta la iteración 7, los datos que se cargan en las pruebas son de prueba (DT-6).
+- Las versiones exactas de Angular, Ionic y Capacitor quedaron fijadas en la iteración 0 (DT-9). El JDK se elige en la iteración 7 según la versión de Capacitor; el CI usa JDK 21 para el APK de desarrollo.
+- El CI corre después de tu push, en GitHub Actions del repositorio privado, y usa los minutos gratuitos de GitHub. Compila el APK de desarrollo desde la iteración 0 y suma el smoke test en el emulador en la iteración 7.
+- La app usa la fecha del teléfono. La fecha simulada solo existe en los builds de test y de desarrollo (DT-7).
+- La moneda es ARS, fija y sin pantalla de configuración (D14).
+
+## 14. Riesgos de la construcción
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Las iteraciones 1 (dominio completo, persistencia y primera UI) y 7 (herramientas, SQLite, nativo y teléfono) son las más grandes | Una sesión muy larga | Las historias se cierran en orden (H1.1 a H1.5) y el dominio con el golden test se termina primero. Si hace falta, una iteración se parte en dos sesiones dentro de la misma rama. |
+| Diferencias entre IndexedDB (iteraciones 1 a 6) y SQLite (iteración 7) | Bugs que aparecen recién en el teléfono | Suite de contrato común desde la iteración 1; SQLite se agrega a la misma suite en la iteración 7. |
+| El build de Android falla tarde | Bloquea la iteración 7 | El CI compila el APK de desarrollo en cada push desde la iteración 0 (DT-8). |
+| Problemas que solo aparecen en el teléfono (tacto, teclado, botón Atrás, rendimiento) se descubren recién al final | Más correcciones en la iteración 7 | Los e2e corren con perfil mobile y pantalla baja desde la iteración 0, y la iteración 7 tiene una validación completa en el teléfono (H7.5). Si aparecen muchos problemas, se corrigen en la misma rama antes del cierre del MVP. |
+| La fecha simulada llega por error al build de producción | El usuario podría cambiar la fecha de la app | El reloj se elige por *environment* (ADR-13) y un test verifica que el build de producción no incluye `RelojFijo`. |
+| Pérdida de la clave de firma del APK | No se puede actualizar la app sin desinstalarla y perder los datos | La clave y sus contraseñas se guardan en el gestor de contraseñas, con una copia de respaldo, y nunca en el repositorio. |
+| Cambios de esquema en Dexie entre iteraciones | Se pierden los datos de prueba | DT-6: migraciones de Dexie o aviso de borrado en la guía. |
+| Contexto de cada sesión nueva | Se pierden decisiones tomadas en sesiones anteriores | El prompt obliga a releer toda la documentación y el plan; cada decisión nueva se documenta con versión. |
+| Herramientas de Android pesadas de instalar (JDK, Android Studio, SDK) | La iteración 7 se demora | Son el primer paso de la iteración 7 (H7.6); se instalan con `winget` y se verifican con `npx cap doctor`. |
+
+---
+
+## 15. Preguntas resueltas
+
+No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en los documentos.
+
+| # | Pregunta | Respuesta | Dónde quedó |
+|---|---|---|---|
+| 1 | Fecha simulada en los builds de desarrollo (DT-7) | Sí, solo en los builds de test y de desarrollo | Arquitectura v1.4 (ADR-13, sección 9.7); iteración 1 (H1.5) |
+| 2 | O3 — Tarjeta principal sin ingresos | Se oculta hasta que haya ingresos | Diseño funcional v1.1 (P02, O3); iteración 1 (H1.4) |
+| 3 | Confirmación de eliminación | Diálogo nativo | Diseño funcional v1.1 (P04, P05, tabla 8.1); iteración 2 (H2.4) |
+| 4 | Moneda | Fija en ARS, sin pantalla de configuración | Visión v1.6 (D14, sección 3.3); arquitectura v1.4 (sección 7.1) |
+| 5 | Distribución en Android | APK de desarrollo hasta la iteración 6; APK de producción firmado en la 7; Google Play fuera del MVP | Visión v1.6 (D15, sección 3.2); arquitectura v1.4 (sección 8); iteración 7 (H7.4) |
+| 6 | `appId` de la app (iteración 0) | `ar.monthplanner.app` | `capacitor.config.ts`; iteración 0 (H0.3) |
+| 7 | ¿Se versiona `docs/Gasto Diario.xlsx`? (iteración 0) | No, puede tener datos personales; queda en el `.gitignore` | Arquitectura v1.6 (sección 8); iteración 0 (H0.2) |
+
+---
+
+## 16. Historial del documento
+
+| Versión | Fecha | Cambios |
+|---|---|---|
+| 0.1 | 14/11/2026 | Versión inicial: prompt de inicio de iteración, ciclo de trabajo, mapa de 8 iteraciones (0 a 7) como cortes verticales con rama, historias, criterios de aceptación, tests que se escriben primero, guía de prueba manual y checklist; decisiones técnicas DT-1 a DT-7, pendientes del diseño, supuestos, riesgos y preguntas abiertas. |
+| 0.2 | 14/11/2026 | Se resuelven las cinco preguntas: fecha simulada solo en desarrollo (DT-7 aprobada), tarjeta principal oculta sin ingresos (O3), confirmación de eliminación con diálogo nativo, moneda ARS fija y APK de producción firmado sin Google Play. Se ajustan las historias H1.4, H1.5, H2.4 y H7.4, sus tests y guías, los pendientes, los supuestos y los riesgos. Bases: visión v1.6, diseño funcional v1.1 y arquitectura v1.4. |
+| 1.0 | 14/11/2026 | Sin cambios de contenido respecto de la v0.2. **Documento aprobado.** |
+| 1.1 | 14/11/2026 | Las pruebas en el teléfono pasan a la iteración final (DT-8, reemplaza a DT-3): de la 0 a la 6 se prueba solo en el navegador de la PC con emulación mobile (M1). Las herramientas de Android y la instalación en el teléfono pasan de la iteración 0 a la 7 (H0.6 → H7.6), y el CI compila el APK de desarrollo desde la iteración 0. La iteración 7 se renombra a "App Android en el teléfono". Se ajustan las guías de prueba, los checklists, los supuestos y los riesgos. |
+| 1.2 | 14/11/2026 | Ajustes al prompt de la sección 0: decisiones D1–D15, "preguntas resueltas" y "pendientes" en lugar de "preguntas abiertas", y aclaración para la iteración 0, que arranca sin repositorio. |
+| 1.3 | 14/11/2026 | Ejecución de la iteración 0: nueva DT-9 (versiones del stack, Node 24 LTS, solo Chromium y presupuesto del bundle), resultado de H0.1, preguntas resueltas 6 (`appId`) y 7 (`Gasto Diario.xlsx` no se versiona), pendiente nuevo sobre qué documento manda ante contradicciones, supuesto de versiones actualizado, estado de la iteración 0 y checklist marcado. Base técnica: arquitectura v1.6. |

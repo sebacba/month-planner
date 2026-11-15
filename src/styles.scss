@@ -1,0 +1,22 @@
+/* Estilos globales. Los tokens de color y las fuentes están en src/theme/variables.css. */
+
+body {
+  background: var(--mp-app);
+  color: var(--mp-ink);
+}
+
+/* Títulos de pantalla y montos destacados: fuente display (diseño funcional §2.3). */
+ion-title,
+.display {
+  font-family: var(--mp-font-display);
+  font-weight: 700;
+}
+
+/* Montos alineados en columnas: números tabulares. */
+.monto {
+  font-variant-numeric: tabular-nums;
+}
+
+.texto-secundario {
+  color: var(--mp-muted);
+}

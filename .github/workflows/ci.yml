@@ -1,0 +1,96 @@
+# CI de Month Planner (arquitectura, secciones 3 y 8; plan de construcción, H0.5 y DT-8).
+# - calidad: lint → tests unitarios con cobertura (umbral 100 % en el dominio) → e2e → build web.
+# - apk-desarrollo: compila el APK de desarrollo (assembleDebug) y lo publica como artefacto.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24.22.3'
+
+jobs:
+  calidad:
+    name: Lint, tests, e2e y build web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint (incluida la regla de capas)
+        run: npm run lint
+
+      - name: Formato
+        run: npm run format:check
+
+      - name: Tests unitarios y cobertura
+        run: npm run test:coverage
+
+      - name: Navegador de Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests e2e (Pixel 7 y pantalla baja)
+        run: npm run e2e
+
+      - name: Build web
+        run: npm run build
+
+      - name: Reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  apk-desarrollo:
+    name: APK de desarrollo (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build web
+        run: npm run build
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Compilar APK de desarrollo
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Publicar APK de desarrollo
+        uses: actions/upload-artifact@v4
+        with:
+          name: month-planner-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14

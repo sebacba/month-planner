@@ -1,0 +1,7 @@
+{
+  "name": "month-planner",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

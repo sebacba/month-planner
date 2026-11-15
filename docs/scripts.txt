@@ -1,0 +1,72 @@
+function onEdit(e) {
+  const sheet = e.source.getActiveSheet();
+  const editedCell = e.range;
+
+  const colObjetivo = 6; // Columna F
+  const filaMin = 6;
+  const filaMax = 200;
+
+  const fila = editedCell.getRow();
+  const columna = editedCell.getColumn();
+
+  if (columna === colObjetivo && fila >= filaMin && fila <= filaMax) {
+    const celdaFecha = sheet.getRange(fila, 4); // Columna D
+    if (!celdaFecha.getValue()) {
+      // Obtener solo la fecha (sin hora)
+      const hoy = new Date();
+      const soloFecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+      celdaFecha.setValue(soloFecha);
+    }
+  }
+}
+
+function guardarGastoDiario() {
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  const hojaGasto = libro.getSheetByName("Gasto diario");
+  const hojaHistorial = libro.getSheetByName("Historial gasto diario") || libro.insertSheet("Historial gasto diario");
+
+  const fecha = new Date();
+  const valorE2 = hojaGasto.getRange("E2").getValue();
+
+  // Insertamos en la siguiente fila vacía del historial
+  hojaHistorial.appendRow([fecha, valorE2]);
+}
+
+function calcularDiferenciaConHistorial() {
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  const hojaDatos = libro.getSheetByName("Total mensual");
+  const hojaHistorial = libro.getSheetByName("Historial gasto diario");
+
+  const ultimaFilaDatos = hojaDatos.getLastRow();
+  const datos = hojaDatos.getRange(3, 1, ultimaFilaDatos - 2, 2).getValues(); // Desde fila 3, columnas A y B
+  const historial = hojaHistorial.getDataRange().getValues();
+
+  for (let i = 0; i < datos.length; i++) {
+    const fila = i + 3; // Ajustar al número real de fila en la hoja
+    const fechaA = Utilities.formatDate(new Date(datos[i][0]), Session.getScriptTimeZone(), "yyyy-MM-dd");
+    const valorB = datos[i][1];
+
+    if (!fechaA || valorB === "" || valorB === null) {
+      hojaDatos.getRange(fila, 3).setValue(""); // Borra C si A o B están vacíos
+      continue;
+    }
+
+    const valoresParaFecha = historial.filter(row => {
+      const fechaHist = Utilities.formatDate(new Date(row[0]), Session.getScriptTimeZone(), "yyyy-MM-dd");
+      return fechaHist === fechaA;
+    });
+
+    if (valoresParaFecha.length > 0) {
+      const ultimoValor = valoresParaFecha[valoresParaFecha.length - 1][1];
+      const diferencia = ultimoValor - valorB;
+      hojaDatos.getRange(fila, 3).setValue(diferencia); // Columna C
+    } else {
+      hojaDatos.getRange(fila, 3).setValue(""); // Borra si no hay coincidencias
+    }
+  }
+}
+
+
+
+
+

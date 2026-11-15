@@ -1,0 +1,9 @@
+dist/
+www/
+android/
+coverage/
+.angular/
+playwright-report/
+test-results/
+docs/
+package-lock.json

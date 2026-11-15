@@ -1,0 +1,1079 @@
+# Month Planner — Documento de Arquitectura
+
+| | |
+|---|---|
+| **Documento** | Arquitectura de software del MVP |
+| **Versión** | 1.6 |
+| **Fecha** | 14/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026) |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.6 (aprobado) |
+
+---
+
+## 1. Objetivo y alcance
+
+Este documento define cómo se construye el MVP de Month Planner:
+- el stack tecnológico;
+- las capas y sus responsabilidades;
+- la **arquitectura de clases**;
+- el modelo de persistencia;
+- la **estrategia de desarrollo guiado por tests (test first)**;
+- las convenciones y decisiones de arquitectura.
+
+Cubre todo lo funcional del MVP: F01 a F11 y las reglas RN-01 a RN-45. Lo que el documento funcional deja fuera del MVP (sincronización, varios usuarios, gastos compartidos, tarjeta de crédito, etc.) se tiene en cuenta solo para no cerrarle el camino.
+
+---
+
+## 2. Drivers de arquitectura
+
+| # | Driver | Origen | Impacto en el diseño |
+|---|---|---|---|
+| DR-1 | Los cálculos son el corazón del producto y tienen que ser exactos y explicables | RN-12 a RN-28, P3 | Las reglas viven en un **dominio puro** de TypeScript, aislado de la UI y de la persistencia, y se prueban al 100 %. |
+| DR-2 | Determinismo: el histórico se recalcula a partir de los datos | P4, RN-17 | No se guardan capturas. Toda cifra es una función pura de los movimientos. |
+| DR-3 | Funciona sin conexión, con un usuario y un dispositivo | F10, sección 3.3 | Los datos se guardan en el teléfono y **no hay backend en el MVP**. |
+| DR-4 | Mobile-first y carga en menos de 5 segundos | P1, F05 | Ionic + Capacitor para la app nativa. Los formularios abren como hojas inferiores con valores por defecto. |
+| DR-5 | Preparada para crecer (sincronización, gastos compartidos, varias monedas) | Sección 3.2 | Puertos y adaptadores: la persistencia se reemplaza sin tocar el dominio. |
+| DR-6 | Test first | Pedido del equipo | Dominio y casos de uso sin dependencias de infraestructura, con relojes y repositorios falsos. |
+| DR-7 | Las fórmulas se tienen que poder testear y modificar fácilmente | Pedido del usuario | **Todas las fórmulas viven en una sola carpeta, `formulas/`**, con un módulo por tema y una fachada `Formulas` como punto de entrada (sección 6.3). El resto del código junta los datos y las invoca, sin hacer cuentas propias. |
+
+---
+
+## 3. Stack tecnológico
+
+| Capa | Tecnología | Notas |
+|---|---|---|
+| Lenguaje | TypeScript en modo `strict` | Con `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes`. |
+| Framework | **Angular** (versión estable vigente al iniciar, ≥ 20) | Componentes standalone, **signals**, control de flujo `@if`/`@for`, `inject()`. Sin NgModules. |
+| UI mobile | **Ionic** (≥ 8) | Pestañas, `ion-modal` como hoja inferior, listas, toasts. |
+| Runtime nativo | **Capacitor** (versión estable vigente) | Build para **Android** (el MVP sale solo para Android, D13 del documento de visión). Capacitor deja abierta la puerta a iOS más adelante. |
+| Persistencia nativa | `@capacitor-community/sqlite` | SQLite en el dispositivo. |
+| Persistencia web (desarrollo y e2e) | IndexedDB con **Dexie** | Misma interfaz de repositorio. |
+| Tests unitarios y de componentes | **Vitest** + Angular Testing Library | Vitest es el runner por defecto de Angular a partir de la v21. |
+| Tests de punta a punta | **Playwright** sobre el build web | Flujos críticos. |
+| Calidad | ESLint (angular-eslint + `eslint-plugin-boundaries`), Prettier | `boundaries` impone las reglas de dependencia entre capas (sección 4.2). |
+| CI | GitHub Actions | lint → tests unitarios → cobertura → e2e → build. |
+
+**Versiones fijadas en la iteración 0 (14/11/2026):** Node.js 24.22.3 LTS · Angular 22.2 · TypeScript 6.0 · Ionic 9.0 · Capacitor 8.6 · Vitest 5.1 · Playwright 1.65 · ESLint 9 con angular-eslint 22.6 · eslint-plugin-boundaries 7.4. Angular 22 pide Node `^22.22.3 || ^24.15` y Capacitor 8 pide Node ≥ 22, por eso se actualizó Node. En Ionic 9, el punto de entrada `@ionic/angular` es el de componentes standalone (lo que antes era `@ionic/angular/standalone`).
+
+---
+
+## 4. Vista lógica: capas
+
+### 4.1 Diagrama
+```mermaid
+flowchart TB
+  subgraph Presentation["Presentación (Angular + Ionic)"]
+    Pages["Páginas: Hoy · Movimientos · Fijos · Historial"]
+    Sheets["Hojas: GastoForm · IngresoForm · FijoForm · Cierre · Desglose"]
+    Stores["Stores con signals"]
+  end
+  subgraph Application["Aplicación (TS puro)"]
+    UC["Casos de uso (comandos)"]
+    Q["Consultas (queries)"]
+    Ports["Puertos: repositorios, Reloj, IdGenerator"]
+  end
+  subgraph Domain["Dominio (TS puro, sin dependencias)"]
+    Agg["Agregado Periodo · GastoFijo · Ingreso · GastoVariable"]
+    Fx["Formulas (única fuente de las fórmulas)"]
+    Svc["Servicios: CalculadoraPresupuesto · CalculadoraCierre · ..."]
+    VO["Value objects: FechaLocal · Monto · Concepto · Categoria"]
+  end
+  subgraph Infrastructure["Infraestructura"]
+    SQL["Repos SQLite (Capacitor)"]
+    IDB["Repos IndexedDB (Dexie)"]
+    MEM["Repos en memoria (tests)"]
+    Clock["RelojSistema"]
+  end
+  Pages --> Stores --> UC & Q
+  UC & Q --> Agg & Svc
+  Agg & Svc --> Fx
+  UC & Q --> Ports
+  SQL & IDB & MEM & Clock -. implementan .-> Ports
+```
+
+### 4.2 Reglas de dependencia
+| Capa | Puede depender de | No puede depender de |
+|---|---|---|
+| `domain` | nada, solo TypeScript estándar | Angular, Ionic, Capacitor, Dexie, `application`, `infrastructure`, `presentation` |
+| `application` | `domain` | Angular, `infrastructure`, `presentation` |
+| `infrastructure` | `application` (puertos), `domain` | `presentation` |
+| `presentation` | `application`, `domain` (tipos y DTOs de lectura) | `infrastructure`, salvo el armado de providers en `app.config.ts` |
+| `app` (raíz de composición: `app.ts`, `app.config.ts`, `app.routes.ts`, `main.ts`) | todas las capas | — (es el único lugar donde se conectan los puertos con sus adaptadores) |
+| `testing` (`src/testing/`) | `domain`, `application`, `infrastructure` | `presentation` |
+
+Lo controla `eslint-plugin-boundaries` (`eslint.config.mjs`), y una violación rompe el build. `domain` y `application` tampoco pueden importar paquetes externos. Así el dominio y los casos de uso **se testean sin Angular**.
+
+---
+
+## 5. Estructura del proyecto
+
+```
+month-planner/
+├─ src/
+│  ├─ app/
+│  │  ├─ domain/
+│  │  │  ├─ shared/        fecha-local.ts · monto.ts · texto-normalizado.ts · regla-negocio.error.ts
+│  │  │  ├─ periodo/       periodo.ts · gasto-fijo.ts · ingreso.ts · gasto-variable.ts · estado-fijo.ts
+│  │  │  ├─ catalogo/      categoria.ts · concepto.ts · catalogo-conceptos.ts
+│  │  │  ├─ plantilla/     plantilla-fijos.ts · item-plantilla.ts
+│  │  │  └─ calculo/       calculadora-presupuesto.ts · calculadora-cierre.ts
+│  │  │     │              sugeridor-categoria.ts · generador-periodo.ts
+│  │  │     └─ formulas/   index.ts (fachada) · comunes.ts · fijos.ts · dia.ts
+│  │  │                    alertas.ts · cierre.ts · fechas.ts
+│  │  ├─ application/
+│  │  │  ├─ ports/         periodo.repository.ts · plantilla.repository.ts · catalogo.repository.ts
+│  │  │  │                 reloj.ts · id-generator.ts · unit-of-work.ts
+│  │  │  ├─ commands/      registrar-gasto.ts · editar-gasto.ts · eliminar-gasto.ts · registrar-ingreso.ts
+│  │  │  │                 agregar-fijo.ts · pagar-fijo.ts · omitir-fijo.ts · revertir-fijo.ts
+│  │  │  │                 abrir-periodo.ts · cerrar-periodo.ts
+│  │  │  ├─ queries/       panel-hoy.query.ts · historial.query.ts · resumen-cierre.query.ts
+│  │  │  │                 sugerir-conceptos.query.ts
+│  │  │  └─ dto/           panel-hoy.dto.ts · dia-historial.dto.ts · ...
+│  │  ├─ infrastructure/
+│  │  │  ├─ persistence/
+│  │  │  │  ├─ sqlite/     sqlite-periodo.repository.ts · migrations/ · mappers/
+│  │  │  │  ├─ indexeddb/  dexie-db.ts · dexie-periodo.repository.ts · ...
+│  │  │  │  └─ in-memory/  in-memory-periodo.repository.ts · ...
+│  │  │  └─ system/        reloj-sistema.ts · uuid-generator.ts
+│  │  ├─ presentation/
+│  │  │  ├─ shell/         tabs.page.ts (barra de pestañas)
+│  │  │  ├─ state/         periodo.store.ts · ui.store.ts
+│  │  │  ├─ features/      hoy/ · movimientos/ · fijos/ · historial/ · cierre/
+│  │  │  └─ ui/            monto-input/ · concepto-autocomplete/ · categoria-chips/ · semaforo-pill/
+│  │  ├─ app.config.ts     providers: Ionic, ruteo, puertos → adaptadores
+│  │  └─ app.routes.ts
+│  └─ testing/             builders/ (unPeriodo(), unFijo() …) · fakes/ (RelojFijo, IdSecuencial)
+│                          contracts/ (suite de contrato de repositorios)
+├─ e2e/                    flujos Playwright
+└─ docs/
+```
+
+Convención: **cada archivo de producción tiene su `*.spec.ts` al lado**. Los specs se escriben antes del código (sección 9).
+
+---
+
+## 6. Arquitectura de clases
+
+### 6.1 Diagrama de clases del dominio
+```mermaid
+classDiagram
+  direction LR
+
+  class FechaLocal {
+    <<value object>>
+    +iso: string
+    +de(iso) FechaLocal$
+    +sumarDias(n) FechaLocal
+    +diasHasta(otra) number
+    +esAnteriorA(otra) boolean
+    +esPosteriorA(otra) boolean
+    +dia() number
+  }
+  class Monto {
+    <<value object>>
+    +centavos: number
+    +de(pesos) Monto$
+    +cero() Monto$
+    +sumar(m) Monto
+    +restar(m) Monto
+    +esPositivo() boolean
+  }
+  class Concepto {
+    <<value object>>
+    +texto: string
+    +normalizado: string
+    +crear(texto) Concepto$
+    +equivaleA(otro) boolean
+  }
+  class Categoria {
+    <<enumeration>>
+    Alimentos
+    Transporte
+    Salidas
+    Hogar
+    Salud
+    Educacion
+    Ocio
+    Otros
+  }
+  class EstadoFijo {
+    <<union discriminada>>
+    tipo: 'pendiente'
+    tipo: 'pagado' + real: Monto + fechaPago: FechaLocal
+    tipo: 'omitido'
+  }
+
+  class Periodo {
+    <<aggregate root>>
+    +id
+    +inicio: FechaLocal
+    +finEstimado: FechaLocal
+    +fechaCierre?: FechaLocal
+    +estado: abierto|cerrado
+    +arrastre: Monto
+    +cambiarFinEstimado(fecha, hoy)
+    +reiniciar()
+    +nombre() string
+    +registrarIngreso(cmd, hoy)
+    +registrarGasto(cmd, hoy)
+    +editarGasto(id, cmd, hoy)
+    +eliminarGasto(id)
+    +agregarFijo(cmd)
+    +pagarFijo(id, real, fecha)
+    +omitirFijo(id)
+    +revertirFijo(id)
+    +cerrar(decision, hoy, opciones) ResultadoCierre
+    +contiene(fecha) boolean
+    +ingresosHasta(fecha) Ingreso[]
+    +gastosAntesDe(fecha) GastoVariable[]
+    +gastosDel(fecha) GastoVariable[]
+  }
+  class GastoFijo {
+    <<entity>>
+    +concepto: Concepto
+    +categoria: Categoria
+    +estimado: Monto
+    +estado: EstadoFijo
+    +fechaAlta: FechaLocal
+    +comoTerminos() FijoEnFecha
+    +pagar(real, fecha)
+    +omitir()
+    +revertir()
+  }
+  class Ingreso {
+    <<entity>>
+    +fecha: FechaLocal
+    +concepto: Concepto
+    +monto: Monto
+  }
+  class GastoVariable {
+    <<entity>>
+    +fecha: FechaLocal
+    +concepto?: Concepto
+    +categoria: Categoria
+    +monto: Monto
+    +creadoEn: number
+  }
+  class PlantillaFijos {
+    <<aggregate root>>
+    +items: ItemPlantilla[]
+    +agregar(item)
+    +generarFijos(inicio, fin) GastoFijo[]
+  }
+  class ItemPlantilla {
+    +concepto: Concepto
+    +categoria: Categoria
+    +estimado: Monto
+  }
+  class CatalogoConceptos {
+    <<aggregate root>>
+    +tipo: ingreso|gasto
+    +sugerir(texto, usos) Sugerencia[]
+    +registrar(texto) Concepto
+    +buscar(texto) Concepto?
+  }
+
+  class Formulas {
+    <<fachada · formulas/index.ts>>
+    compone los módulos de fórmulas
+  }
+  class FormulasComunes {
+    <<módulo · comunes.ts>>
+    +UMBRAL_AMARILLO$
+    +suma(montos) number$
+  }
+  class FormulasFijos {
+    <<módulo · fijos.ts>>
+    +comprometidoFijo(fijo, fecha) number$
+    +fijosComprometidos(fijos, fecha) number$
+    +totalesFijos(fijos) TotalesFijos$
+  }
+  class FormulasDia {
+    <<módulo · dia.ts>>
+    +diasRestantes(fecha, finEstimado) number$
+    +disponibleInicio(terminos) number$
+    +presupuestoDia(disponible, dias) number$
+    +saldoDia(presupuesto, gastoDelDia) number$
+    +disponiblePeriodo(terminos) number$
+  }
+  class FormulasAlertas {
+    <<módulo · alertas.ts>>
+    +semaforo(saldo, presupuesto) ok|warn|bad$
+    +causaDisponibleNegativo(terminos) Causa?$
+  }
+  class FormulasCierre {
+    <<módulo · cierre.ts>>
+    +resultadoPeriodo(terminos) number$
+    +arrastreInicial(resultado, decision) number$
+  }
+  class FormulasFechas {
+    <<módulo · fechas.ts>>
+    +finEstimadoPorDefecto(inicio) FechaLocal$
+  }
+  class CalculadoraPresupuesto {
+    <<domain service>>
+    +calcularDia(periodo, fecha) DiaPresupuesto
+    +calcularRango(periodo, hasta) DiaPresupuesto[]
+  }
+  class DiaPresupuesto {
+    <<value object>>
+    +fecha
+    +arrastre
+    +ingresos
+    +fijosComprometidos
+    +gastosPrevios
+    +gastoDelDia
+    +diasRestantes
+    +disponibleInicio
+    +presupuesto
+    +saldo
+    +semaforo
+  }
+  class CalculadoraCierre {
+    <<domain service>>
+    +resumir(periodo) ResumenCierre
+  }
+  class SugeridorCategoria {
+    <<domain service>>
+    +sugerir(concepto, historial) Categoria
+  }
+  class GeneradorPeriodo {
+    <<domain service>>
+    +finEstimadoPorDefecto(inicio) FechaLocal
+    +iniciar(hoy, plantilla, arrastre) Periodo
+  }
+
+  Periodo "1" *-- "*" Ingreso
+  Periodo "1" *-- "*" GastoFijo
+  Periodo "1" *-- "*" GastoVariable
+  PlantillaFijos "1" *-- "*" ItemPlantilla
+  GastoFijo --> EstadoFijo
+  GastoFijo --> Categoria
+  GastoVariable --> Categoria
+  CalculadoraPresupuesto ..> Periodo
+  CalculadoraPresupuesto ..> DiaPresupuesto
+  Formulas *-- FormulasFijos
+  Formulas *-- FormulasDia
+  Formulas *-- FormulasAlertas
+  Formulas *-- FormulasCierre
+  Formulas *-- FormulasFechas
+  FormulasFijos ..> FormulasComunes
+  FormulasDia ..> FormulasComunes
+  FormulasAlertas ..> FormulasComunes
+  FormulasCierre ..> FormulasComunes
+  CalculadoraPresupuesto ..> Formulas
+  CalculadoraCierre ..> Periodo
+  CalculadoraCierre ..> Formulas
+  GeneradorPeriodo ..> PlantillaFijos
+  GeneradorPeriodo ..> Periodo
+  GeneradorPeriodo ..> Formulas
+  CatalogoConceptos ..> Concepto
+```
+
+### 6.2 Responsabilidades por clase
+
+**Value objects** (inmutables; la igualdad es por valor)
+| Clase | Responsabilidad | Reglas |
+|---|---|---|
+| `FechaLocal` | Fecha calendario **sin hora ni zona horaria**, en formato ISO `YYYY-MM-DD`. Aritmética de días y comparación. | RN-01, RN-18 |
+| `Monto` | Importe en **centavos enteros**. Suma y resta exactas. No admite `NaN`. | RN-11, RN-14, RN-15, RN-24 |
+| `Concepto` | Texto limpio (sin espacios de más) más su forma **normalizada** para comparar. Valida el largo. | RN-34, RN-39 |
+| `Categoria` | Unión cerrada de literales (`as const`). No hay constructor público para valores nuevos. | RN-32, RN-33 |
+| `DiaPresupuesto` | Resultado del cálculo de un día, con todos los términos del desglose (P3). | RN-19 a RN-21 |
+
+**Entidades y agregados**
+| Clase | Responsabilidad | Invariantes que protege |
+|---|---|---|
+| `Periodo` *(raíz del agregado)* | Dueño de sus movimientos. Es la **única puerta** para crearlos o modificarlos. Valida las fechas contra su inicio y contra el día de hoy, y bloquea los cambios si está cerrado. Maneja el fin estimado, el cierre manual (fecha de cierre = hoy) y el reinicio. Expone su nombre por fechas. | RN-03 a RN-06, RN-26, RN-27, RN-42, RN-44, RN-45 |
+| `GastoFijo` | Máquina de estados pendiente ↔ pagado / pendiente ↔ omitido. El estado es una **unión discriminada** (`EstadoFijo`): solo la variante `pagado` tiene monto real y fecha de pago, así que el compilador impide un fijo pagado sin esos datos o uno pendiente con ellos. No calcula: su monto comprometido lo resuelve `Formulas.comprometidoFijo`. La UI no expone los estados: cargar el monto real equivale a pagar y borrarlo, a volver a pendiente. | RN-08 a RN-11 |
+| `Ingreso`, `GastoVariable` | Datos validados (monto > 0, fecha y concepto válidos). | RN-14, RN-15, RN-29 |
+| `PlantillaFijos` | Lista maestra de fijos; genera los fijos de un período nuevo. | RN-07 |
+| `CatalogoConceptos` *(uno por tipo)* | Sugerencias y alta implícita sin duplicados equivalentes. Los conceptos no se pueden borrar ni modificar. | RN-35 a RN-38 |
+
+**Servicios de dominio** (sin estado y puros: misma entrada, misma salida)
+| Clase | Responsabilidad | Reglas |
+|---|---|---|
+| **`Formulas`** *(fachada)* | **Única puerta a todas las fórmulas del producto** (sección 6.3). Compone los módulos de `formulas/` y no tiene fórmulas propias. | — |
+| `FormulasFijos` | Monto comprometido de un fijo, suma de comprometidos y totales del listado (estimado y real). | RN-12, RN-13, F03 |
+| `FormulasDia` | Días restantes, disponible al inicio del día, presupuesto, saldo y disponible del período. | RN-18 a RN-20 |
+| `FormulasAlertas` | Semáforo y causa del disponible negativo. | RN-21, RN-22 |
+| `FormulasCierre` | Resultado del período y arrastre inicial del siguiente. | RN-25, RN-28 |
+| `FormulasFechas` | Fin estimado por defecto. | RN-42 |
+| `FormulasComunes` | `suma` y las constantes del producto (umbral del semáforo). Los otros módulos lo importan. | RN-21 |
+| `CalculadoraPresupuesto` | `calcularDia` y `calcularRango`. Junta los términos de cada día desde el `Periodo` y arma el `DiaPresupuesto` llamando a `Formulas`. No hace cuentas propias. | RN-17 a RN-22 (vía `Formulas`) |
+| `CalculadoraCierre` | Resumen del período con desglose categoría → concepto. El resultado lo calcula `Formulas.resultadoPeriodo`. | RN-28, RN-40 |
+| `SugeridorCategoria` | Última categoría usada con un concepto; si no hay, "Otros". | RN-16 |
+| `GeneradorPeriodo` | Inicia un período hoy, con los fijos de la plantilla. El fin estimado por defecto y el arrastre salen de `Formulas`. | RN-01, RN-02, RN-07, RN-25, RN-42 |
+
+**Errores**: `ReglaNegocioError` lleva el código de la regla (`codigo: 'RN-04'`) y un mensaje para el usuario. La UI muestra el mensaje y los tests verifican el código.
+
+### 6.3 Las fórmulas (`formulas/`) y ejemplo de API del dominio
+
+**Regla de centralización (DR-7, ADR-10, ADR-11).** Toda fórmula del producto vive en la carpeta `domain/calculo/formulas/`, y en ningún otro lado. Cuenta como fórmula:
+- toda cuenta que produzca una cifra que ve el usuario o que entra en otra cuenta;
+- toda decisión que dependa de umbrales o comparaciones numéricas, como el semáforo o la causa del disponible negativo;
+- toda regla de cálculo de fechas, como los días restantes y el fin estimado por defecto.
+
+El resto del código se reparte así:
+- **Entidades y agregados** validan y guardan datos, y *seleccionan* movimientos (por ejemplo, `ingresosHasta(d)`), pero no suman ni comparan montos.
+- **Servicios de dominio** (`CalculadoraPresupuesto`, `CalculadoraCierre`, `GeneradorPeriodo`) juntan los términos y llaman a `Formulas`.
+- **Casos de uso, stores y componentes** nunca calculan: consumen DTOs ya calculados. La fila de total del listado de fijos, por ejemplo, sale de `Formulas.totalesFijos`.
+- **Quedan afuera:** las operaciones básicas de los value objects (`Monto.sumar`, `FechaLocal.sumarDias`), que son bloques que usa `Formulas`, y el formato para mostrar (`MontoPipe`, RN-24), que no calcula.
+
+**Organización: módulos por tema, compuestos en una fachada (ADR-11).** Cada módulo agrupa las fórmulas de un tema, tiene un solo motivo para cambiar y su propio spec al lado. Los módulos **no heredan** de una clase base: lo común (`suma`, constantes) está en `comunes.ts` y se importa. `index.ts` es la fachada `Formulas`, que compone los módulos sin agregar lógica. El resto del código importa la fachada o, si le conviene, el módulo puntual.
+
+| Módulo | Contenido | Spec |
+|---|---|---|
+| `comunes.ts` | `suma`, `UMBRAL_AMARILLO` | `comunes.spec.ts` |
+| `fijos.ts` | `comprometidoFijo`, `fijosComprometidos`, `totalesFijos` | `fijos.spec.ts` |
+| `dia.ts` | `diasRestantes`, `disponibleInicio`, `presupuestoDia`, `saldoDia`, `disponiblePeriodo` | `dia.spec.ts` |
+| `alertas.ts` | `semaforo`, `causaDisponibleNegativo` | `alertas.spec.ts` |
+| `cierre.ts` | `resultadoPeriodo`, `arrastreInicial` | `cierre.spec.ts` |
+| `fechas.ts` | `finEstimadoPorDefecto` | `fechas.spec.ts` |
+
+Las fórmulas son funciones **puras y sin estado**. Reciben valores primitivos (centavos como `number` y `FechaLocal`), no entidades, así que se testean con tablas de casos sin armar períodos.
+
+```ts
+// domain/calculo/formulas/comunes.ts
+export const UMBRAL_AMARILLO = 0.2;                                     // RN-21
+export const suma = (montos: readonly number[]) => montos.reduce((a, m) => a + m, 0);
+
+// domain/calculo/formulas/fijos.ts
+// Unión discriminada: solo 'pagado' tiene real y fechaPago. Sin `?` ni `!`.
+export type FijoEnFecha = { estimado: number; fechaAlta: FechaLocal } & (
+  | { tipo: 'pendiente' }
+  | { tipo: 'pagado'; real: number; fechaPago: FechaLocal }
+  | { tipo: 'omitido' }
+);
+
+export const FormulasFijos = {
+  comprometidoFijo(f: FijoEnFecha, d: FechaLocal): number {             // RN-12
+    if (f.fechaAlta.esPosteriorA(d)) return 0;
+    switch (f.tipo) {
+      case 'omitido':   return 0;
+      case 'pagado':    return f.fechaPago.esPosteriorA(d) ? f.estimado : f.real;  // TS sabe que existen
+      case 'pendiente': return f.estimado;
+    }
+  },
+  fijosComprometidos: (fijos: readonly FijoEnFecha[], d: FechaLocal) =>  // RN-13
+    suma(fijos.map(f => FormulasFijos.comprometidoFijo(f, d))),
+  // totalesFijos (F03) sigue el mismo patrón.
+};
+
+// domain/calculo/formulas/dia.ts
+export interface TerminosDia { arrastre: number; ingresos: number; fijos: number; gastosPrevios: number; gastoDelDia: number; }
+
+export const FormulasDia = {
+  diasRestantes: (d: FechaLocal, finEstimado: FechaLocal) =>            // RN-18
+    Math.max(1, d.diasHasta(finEstimado) + 1),
+  disponibleInicio: (t: TerminosDia) =>                                  // RN-19
+    t.arrastre + t.ingresos - t.fijos - t.gastosPrevios,
+  presupuestoDia: (disponible: number, dias: number) => disponible / dias,  // RN-19, precisión completa (RN-24)
+  saldoDia: (presupuesto: number, gastoDelDia: number) => presupuesto - gastoDelDia,  // RN-19, RN-20
+  // disponiblePeriodo (RN-20) sigue el mismo patrón.
+};
+
+// domain/calculo/formulas/alertas.ts
+export const FormulasAlertas = {
+  semaforo(saldo: number, presupuesto: number): 'ok' | 'warn' | 'bad' {  // RN-21
+    if (saldo < 0) return 'bad';
+    if (presupuesto <= 0 || saldo < presupuesto * UMBRAL_AMARILLO) return 'warn';
+    return 'ok';
+  },
+  causaDisponibleNegativo: (t: TerminosDia) =>                           // RN-22
+    FormulasDia.disponibleInicio(t) >= 0 ? null
+      : t.arrastre + t.ingresos - t.fijos < 0 ? 'fijos-superan-ingresos' : 'ritmo-de-gasto',
+};
+
+// cierre.ts (resultadoPeriodo RN-28, arrastreInicial RN-25) y
+// fechas.ts (finEstimadoPorDefecto RN-42) siguen el mismo patrón.
+
+// domain/calculo/formulas/index.ts — fachada: compone, no calcula
+export const Formulas = {
+  suma, ...FormulasFijos, ...FormulasDia, ...FormulasAlertas, ...FormulasCierre, ...FormulasFechas,
+} as const;
+```
+
+Los servicios de dominio solo arman los términos:
+
+```ts
+// domain/calculo/calculadora-presupuesto.ts — no hace cuentas propias
+export const CalculadoraPresupuesto = {
+  calcularDia(p: Periodo, d: FechaLocal): DiaPresupuesto {
+    const t: TerminosDia = {
+      arrastre:      p.arrastre.centavos,
+      ingresos:      Formulas.suma(p.ingresosHasta(d).map(m => m.monto.centavos)),   // I(≤D)
+      fijos:         Formulas.fijosComprometidos(p.fijos.map(f => f.comoTerminos()), d), // F(D)
+      gastosPrevios: Formulas.suma(p.gastosAntesDe(d).map(m => m.monto.centavos)),   // V(<D)
+      gastoDelDia:   Formulas.suma(p.gastosDel(d).map(m => m.monto.centavos)),       // V(D)
+    };
+    const dias        = Formulas.diasRestantes(d, p.finEstimado);
+    const disponible  = Formulas.disponibleInicio(t);
+    const presupuesto = Formulas.presupuestoDia(disponible, dias);
+    const saldo       = Formulas.saldoDia(presupuesto, t.gastoDelDia);
+    return { /* … */ presupuesto, saldo,
+      semaforo: Formulas.semaforo(saldo, presupuesto),
+      causa: Formulas.causaDisponibleNegativo(t) };
+  },
+};
+
+// domain/periodo/estado-fijo.ts — unión discriminada (RN-09, RN-10)
+export type EstadoFijo =
+  | { readonly tipo: 'pendiente' }
+  | { readonly tipo: 'pagado'; readonly real: Monto; readonly fechaPago: FechaLocal }
+  | { readonly tipo: 'omitido' };
+
+// domain/periodo/gasto-fijo.ts — valida transiciones, no calcula
+export class GastoFijo {
+  private estado: EstadoFijo = { tipo: 'pendiente' };
+
+  pagar(real: Monto, fecha: FechaLocal): void {
+    if (this.estado.tipo !== 'pendiente') throw new ReglaNegocioError('RN-09', 'Solo se puede pagar un fijo pendiente.');
+    if (!real.esPositivo())               throw new ReglaNegocioError('RN-11', 'El monto real tiene que ser mayor a cero.');
+    this.estado = { tipo: 'pagado', real, fechaPago: fecha };   // imposible olvidar un dato
+  }
+  revertir(): void {
+    if (this.estado.tipo === 'pendiente') throw new ReglaNegocioError('RN-09', 'El fijo ya está pendiente.');
+    this.estado = { tipo: 'pendiente' };                          // el real y la fecha desaparecen solos
+  }
+  comoTerminos(): FijoEnFecha {
+    const base = { estimado: this.estimado.centavos, fechaAlta: this.fechaAlta };
+    return this.estado.tipo === 'pagado'
+      ? { ...base, tipo: 'pagado', real: this.estado.real.centavos, fechaPago: this.estado.fechaPago }
+      : { ...base, tipo: this.estado.tipo };
+  }
+}
+```
+> **Persistencia de la unión.** En SQLite, `GASTO_FIJO` mantiene las columnas `estado`, `real_cent` y `fecha_pago` (sección 7.1). El *mapper* arma la variante según `estado` y rechaza combinaciones inválidas, por ejemplo `pagado` sin `fecha_pago`. Eso se cubre en la suite de contrato.
+> Las fórmulas trabajan con `number` en centavos y conservan los decimales que genera la división (RN-24). El redondeo se hace **solo en la presentación**, con un pipe `monto`.
+>
+> Las funciones del prototipo `calcDay`, `comprometido`, `semaforo` y `resultado` se corresponden con `FormulasDia`, `FormulasFijos`, `FormulasAlertas` y `FormulasCierre`, y sirven de referencia para escribir sus tests.
+
+### 6.4 Capa de aplicación
+
+**Puertos**
+```ts
+export interface PeriodoRepository {
+  abierto(): Promise<Periodo | null>;
+  porId(id: PeriodoId): Promise<Periodo | null>;
+  cerrados(): Promise<PeriodoResumen[]>;
+  guardar(p: Periodo): Promise<void>;             // persiste el agregado completo
+}
+export interface PlantillaRepository { obtener(): Promise<PlantillaFijos>; guardar(p: PlantillaFijos): Promise<void>; }
+export interface CatalogoRepository  { obtener(tipo: TipoConcepto): Promise<CatalogoConceptos>; guardar(c: CatalogoConceptos): Promise<void>; }
+export interface Reloj       { hoy(): FechaLocal; ahora(): number; }
+export interface IdGenerator { nuevo(): string; }
+export interface UnitOfWork  { ejecutar<T>(fn: () => Promise<T>): Promise<T>; }   // transacción
+```
+Se registran con `InjectionToken`s en Angular, y en los tests se pasan directo por constructor.
+
+**Casos de uso** (cada uno es una clase con un único método `ejecutar`)
+| Comando o consulta | Entrada → salida | Coordina |
+|---|---|---|
+| `IniciarPeriodo` | – → `Periodo` | `GeneradorPeriodo`, plantilla y, si existe, el último período cerrado (arrastre). Se usa para «Iniciar período» y «Nuevo período» (RN-43, RN-44). |
+| `ReiniciarPeriodo` | – → `Periodo` | `Periodo.reiniciar` sobre el último cerrado; falla si hay un período abierto (RN-44) |
+| `CambiarFinEstimado` | fecha → `void` | `Periodo.cambiarFinEstimado` (RN-42) |
+| `EstadoAppQuery` | – → `'sin-periodos' \| 'abierto' \| 'post-cierre'` | Decide qué pantalla mostrar: inicio, app normal o bloqueo tras el cierre (RN-43, RN-44) |
+| `RegistrarGasto` / `EditarGasto` / `EliminarGasto` | DTO → `void` | `Periodo`, `CatalogoConceptos` (alta implícita) |
+| `RegistrarIngreso` | DTO → `void` | `Periodo`, catálogo de ingresos |
+| `AgregarFijo` | DTO (+ `agregarAPlantilla`) → `void` | `Periodo`, `PlantillaFijos`, catálogo |
+| `PagarFijo` / `OmitirFijo` / `RevertirFijo` | id (+ real, fecha) → `void` | `Periodo` |
+| `CerrarPeriodo` | decisión y confirmaciones → `ResultadoCierre` | `Periodo.cerrar` con fecha de cierre = hoy. No crea el período siguiente: eso lo hace `IniciarPeriodo` cuando el usuario elige «Nuevo período». |
+| `PanelHoyQuery` | – → `PanelHoyDto` (incluye `avisos: ('cargar-ingresos' \| 'cargar-fijos')[]`) | `CalculadoraPresupuesto` (incluye la causa de RN-22, que sale de `Formulas`), avisos de carga inicial (RN-41) |
+| `HistorialQuery` | periodoId → `DiaHistorialDto[]` | `CalculadoraPresupuesto.calcularRango` |
+| `ResumenCierreQuery` | – → `ResumenCierreDto` | `CalculadoraCierre` |
+| `SugerirConceptosQuery` | tipo y texto → `SugerenciaDto[]` | `CatalogoConceptos`, conteo de usos, `SugeridorCategoria` |
+
+Todos los comandos siguen el mismo ciclo: **cargar el agregado → invocar el método de dominio → guardar dentro de un `UnitOfWork`**. Ningún comando calcula reglas por su cuenta.
+
+### 6.5 Capa de presentación
+```mermaid
+classDiagram
+  class PeriodoStore {
+    <<injectable · signals>>
+    -periodo: WritableSignal~Periodo~
+    +panelHoy: Signal~PanelHoyDto~
+    +historial: Signal~DiaHistorialDto[]~
+    +fijos: Signal~FijosListadoVM~
+    +registrarGasto(dto) Promise
+    +pagarFijo(id, real, fecha) Promise
+    +cerrar(decision) Promise
+    +recargar() Promise
+  }
+  class HoyPage
+  class MovimientosPage
+  class FijosPage
+  class HistorialPage
+  class GastoFormSheet
+  class ConceptoAutocompleteComponent {
+    +tipo: input~ingreso|gasto~
+    +elegido: output~ConceptoElegido~
+  }
+  class MontoInputComponent
+  class CategoriaChipsComponent
+  class SemaforoPillComponent
+  class MontoPipe
+  HoyPage --> PeriodoStore
+  MovimientosPage --> PeriodoStore
+  FijosPage --> PeriodoStore
+  HistorialPage --> PeriodoStore
+  GastoFormSheet --> PeriodoStore
+  GastoFormSheet *-- MontoInputComponent
+  GastoFormSheet *-- ConceptoAutocompleteComponent
+  GastoFormSheet *-- CategoriaChipsComponent
+  HoyPage *-- SemaforoPillComponent
+```
+- **`PeriodoStore`** es la fachada de la UI. Invoca los casos de uso y expone *view models* con `computed()`. Las páginas no tienen lógica de negocio, y ni el store ni los componentes hacen cuentas: los totales y las cifras llegan calculados desde `Formulas` (sección 6.3).
+- Las páginas y hojas son componentes standalone con `ChangeDetectionStrategy.OnPush`. Las hojas abren con `ModalController` de Ionic y `breakpoints`.
+- **Componentes de UI reutilizables:** `MontoInput` (teclado decimal y parseo en formato es-AR), `ConceptoAutocomplete` (RN-35 a RN-37, con debounce y opción "Usar «x»"), `CategoriaChips` (lista cerrada) y `SemaforoPill`.
+- `MontoPipe` y `FechaCortaPipe` concentran el formato (RN-24).
+
+### 6.6 Flujo de ejemplo: registrar un gasto
+```mermaid
+sequenceDiagram
+  actor U as Usuario
+  participant F as GastoFormSheet
+  participant S as PeriodoStore
+  participant UC as RegistrarGasto
+  participant UoW as UnitOfWork
+  participant R as PeriodoRepository
+  participant C as CatalogoRepository
+  participant P as Periodo (dominio)
+
+  U->>F: monto, concepto "Ub" → elige "Uber"
+  F->>S: sugerirCategoria("Uber") → Transporte (RN-16)
+  U->>F: Guardar
+  F->>S: registrarGasto(dto)
+  S->>UC: ejecutar(dto)
+  UC->>UoW: ejecutar(...)
+  UoW->>R: abierto()
+  UoW->>C: obtener('gasto')
+  UC->>P: registrarGasto({fecha, monto, concepto, categoria}, hoy)
+  P-->>UC: ok o ReglaNegocioError(RN-04)
+  UC->>C: catalogo.registrar("Uber") (RN-37)
+  UoW->>R: guardar(periodo)
+  UoW->>C: guardar(catalogo)
+  UC-->>S: ok
+  S->>S: recargar() → los computed se recalculan
+  S-->>F: cerrar la hoja y mostrar un toast
+```
+
+---
+
+## 7. Modelo de persistencia
+
+### 7.1 Esquema relacional (SQLite)
+Los montos se guardan como `INTEGER` en centavos y las fechas como `TEXT` ISO `YYYY-MM-DD`.
+
+```mermaid
+erDiagram
+  PERIODO ||--o{ INGRESO : tiene
+  PERIODO ||--o{ GASTO_FIJO : tiene
+  PERIODO ||--o{ GASTO_VARIABLE : tiene
+  PERIODO {
+    text id PK
+    text inicio
+    text fin_estimado
+    text fecha_cierre "null si abierto"
+    text estado "abierto|cerrado"
+    int arrastre_cent
+    int resultado_cent "null si abierto"
+    text decision "arrastrar|descartar|null"
+  }
+  INGRESO {
+    text id PK
+    text periodo_id FK
+    text fecha
+    text concepto
+    int monto_cent
+  }
+  GASTO_FIJO {
+    text id PK
+    text periodo_id FK
+    text concepto
+    text categoria
+    int estimado_cent
+    int real_cent
+    text estado "pendiente|pagado|omitido"
+    text fecha_alta
+    text fecha_pago
+  }
+  GASTO_VARIABLE {
+    text id PK
+    text periodo_id FK
+    text fecha
+    text concepto "nullable"
+    text categoria
+    int monto_cent
+    int creado_en
+  }
+  PLANTILLA_ITEM {
+    text id PK
+    text concepto
+    text categoria
+    int estimado_cent
+    int orden
+  }
+  CONCEPTO {
+    text tipo PK "ingreso|gasto"
+    text normalizado PK
+    text texto
+  }
+  CONFIG {
+    text clave PK
+    text valor
+  }
+```
+- **Índices:** `GASTO_VARIABLE(periodo_id, fecha)`, `INGRESO(periodo_id, fecha)` y un índice único parcial `PERIODO(estado) WHERE estado='abierto'`, que hace cumplir RN-02 a nivel de base.
+- `CONCEPTO` tiene la clave compuesta `(tipo, normalizado)`, que impide duplicados equivalentes (RN-37).
+- `CONFIG` guarda la moneda (ARS fija en el MVP, D14 del documento de visión) y la versión del esquema. No hay día de inicio configurado: los períodos son manuales (RN-01).
+- Al reiniciar un período (RN-44) se ponen en `null` `fecha_cierre`, `resultado_cent` y `decision`, y el estado vuelve a `abierto`. El índice único parcial impide reiniciar si ya hay otro período abierto.
+- **No se guarda ningún dato calculado** (ni presupuesto ni saldo), por RN-17. El único valor derivado que se persiste es `resultado_cent`, porque al cerrar el período queda como dato de solo lectura (RN-05, RN-28).
+
+### 7.2 Estrategia
+- **Guardado por agregado:** `PeriodoRepository.guardar` reescribe el período y sus hijos dentro de una transacción. Un período tiene a lo sumo unos cientos de filas, así que la simplicidad pesa más que la optimización.
+- **Mappers** separados (`PeriodoMapper.toRow` / `fromRow`) mantienen el dominio libre de detalles de base de datos.
+- **Migraciones** versionadas en `infrastructure/persistence/sqlite/migrations/NNN-descripcion.ts`, que se ejecutan al iniciar.
+- **Web/e2e:** Dexie con las mismas tablas como stores. La misma **suite de contrato** (sección 9.4) valida las tres implementaciones de repositorio.
+
+### 7.3 Rendimiento del cálculo
+`calcularRango` para un período de 31 días con unos 500 movimientos es O(días × movimientos), del orden de 15.000 operaciones: no hace falta optimizar. Si en el futuro hiciera falta, se usan sumas acumuladas por fecha (O(días + movimientos)) sin cambiar la API.
+
+---
+
+## 8. Vista física y despliegue
+
+```
+┌──────────────── Teléfono Android ────────────────┐
+│  App Capacitor                                   │
+│   ├─ WebView: bundle Angular + Ionic             │
+│   └─ Plugin SQLite ─────► month_planner.db       │
+└──────────────────────────────────────────────────┘
+        ▲ build
+┌───────┴────── CI (GitHub Actions) ───────────────┐
+│ lint → unit (Vitest) → coverage gate → e2e (PW)  │
+│ → ng build → cap sync → APK de Android           │
+└──────────────────────────────────────────────────┘
+```
+- Sin servidor ni datos en la nube en el MVP.
+- **Distribución (D15):** APK de producción (*release*) firmado con una clave propia, que se instala a mano en el teléfono. Las actualizaciones se firman con la misma clave, así que se instalan encima sin perder los datos. La clave (*keystore*) y sus contraseñas se guardan fuera del repositorio, en el gestor de contraseñas del usuario. Si se pierde, no se puede actualizar la app sin desinstalarla. Google Play queda fuera del MVP.
+- **Respaldo:** en el MVP se usa el respaldo del sistema operativo (Android Auto Backup). La exportación queda para después.
+
+### Repositorio y control de versiones
+
+> Estado: **repositorio local creado en la iteración 0** (14/11/2026), con la identidad configurada solo en el repositorio. El commit inicial y el remoto los hace el usuario.
+
+| Tema | Decisión |
+|---|---|
+| Repositorio local | `git init` en la raíz del proyecto. Rama principal `main`. |
+| Remoto | GitHub, en la **cuenta personal** del usuario. Repositorio **privado**, sin colaboradores. Nombre propuesto: `month-planner`. |
+| Identidad de los commits | **Mail personal** del usuario, configurado **solo para este repositorio** (`git config user.name` y `git config user.email`, sin `--global`). La configuración global del equipo no se toca. |
+| Autenticación | GitHub CLI (`gh`). La instalación y el `gh auth login` los hace el usuario en su equipo; el asistente usa esa sesión y nunca maneja tokens ni contraseñas. |
+| Creación del remoto | `gh repo create month-planner --private --source . --remote origin --push`, después del primer commit. |
+| Flujo de trabajo | Una rama por iteración (`iteracion-N-<nombre>`, plan de construcción, sección 1), PR hacia `main` con el CI en verde como condición para mergear y merge con squash. Commits con Conventional Commits (sección 10). |
+| `.gitignore` | `node_modules/`, `dist/`, `www/`, `.angular/`, `coverage/`, `playwright-report/`, `test-results/` y los directorios de build de `android/` e `ios/`, y los archivos de firma (`*.jks`, `*.keystore`, `keystore.properties`). |
+| Archivos de referencia | `docs/Gasto Diario.xlsx` puede tener datos personales: **no se versiona** (decisión del usuario en la iteración 0) y está en el `.gitignore`. |
+
+---
+
+## 9. Estrategia test first
+
+### 9.1 Principios
+1. **Ningún código de producción sin un test que falle antes.** Ciclo *rojo → verde → refactor*.
+2. **Cada regla de negocio tiene al menos un test con nombre trazable**, por ejemplo `it('RN-12: un fijo pagado compromete el monto real desde la fecha de pago')`.
+3. **El documento funcional es la fuente de los casos de prueba.** El ejemplo de la sección 7 del documento funcional es un *golden test* obligatorio.
+4. **Los tests no dependen del reloj, de la base ni de Angular** para probar reglas: se usan `RelojFijo`, repositorios en memoria y *builders*.
+5. **Se testea comportamiento, no implementación.** Se verifican salidas y errores (`codigo` RN-xx), no llamadas internas.
+
+### 9.2 Ciclo de trabajo por historia
+```
+1. Elegir la regla o criterio de aceptación (RN-xx / Fxx)
+2. Escribir el test de dominio (rojo)       → domain/**/x.spec.ts
+3. Implementar lo mínimo (verde) y refactorizar
+4. Escribir el test del caso de uso (rojo)   → application/**/x.spec.ts con repos en memoria
+5. Implementar el caso de uso (verde)
+6. Escribir el test de componente o store (rojo) → presentation/**/x.spec.ts
+7. Implementar la UI (verde)
+8. Si es un flujo crítico: escenario e2e Playwright
+9. PR: CI en verde y trazabilidad actualizada (sección 9.6)
+```
+
+### 9.3 Pirámide y metas
+| Nivel | Qué cubre | Herramienta | Proporción aprox. | Meta de cobertura |
+|---|---|---|---|---|
+| Unitario de dominio | Value objects, entidades, servicios: **todas las RN** | Vitest | 65 % | **100 % de líneas y ramas** (bloquea el merge) |
+| Casos de uso | Orquestación, transacciones, alta implícita, cierre y apertura | Vitest + repos en memoria | 20 % | ≥ 90 % |
+| Contrato de repositorios | Misma suite contra InMemory, Dexie (`fake-indexeddb`) y SQLite (`sql.js`) | Vitest | 5 % | Todas las operaciones del puerto |
+| Componentes y stores | Formularios, autocompletado, validaciones visibles, view models | Vitest + Angular Testing Library | 8 % | ≥ 80 % |
+| End-to-end | Flujos críticos sobre el build web | Playwright | 2 % | Los escenarios E2E-01 a E2E-10 |
+
+### 9.4 Herramientas de soporte (`src/testing/`)
+| Utilidad | Uso |
+|---|---|
+| `RelojFijo` | `new RelojFijo('2026-11-12')`, con `avanzar(n)` para simular días. |
+| `IdSecuencial` | IDs predecibles (`id-1`, `id-2`…). |
+| Builders | `unPeriodo().desde('2026-11-01').hasta('2026-11-30').conIngreso('2026-11-01', 300_000).conFijo(f => f.estimado(140_000)).build()` |
+| `InMemory*Repository` | Implementaciones de puertos para tests de casos de uso. |
+| `describeRepositorioContrato(factory)` | Suite compartida que valida cualquier implementación de `PeriodoRepository`. |
+| Matchers propios | `expect(monto).toEqualMonto(5000)` y `expect(fn).toThrowRegla('RN-04')`. |
+
+### 9.5 Ejemplos de tests escritos primero
+```ts
+// domain/calculo/calculadora-presupuesto.spec.ts
+describe('CalculadoraPresupuesto — ejemplo del documento funcional §7 (golden)', () => {
+  const periodo = unPeriodo().desde('2026-11-01').hasta('2026-11-30')
+    .conIngreso('2026-11-01', 300_000)
+    .conFijo(f => f.concepto('Alquiler').estimado(140_000))
+    .conFijo(f => f.id('luz').concepto('Luz').estimado(10_000).pagado(8_000, '2026-11-03'))
+    .conGasto('2026-11-01', 4_000)
+    .conGasto('2026-11-02', 7_000)
+    .build();
+
+  it.each`
+    dia             | disponible | presupuesto | saldo       | semaforo
+    ${'2026-11-01'} | ${150_000} | ${5_000}    | ${1_000}    | ${'ok'}
+    ${'2026-11-02'} | ${146_000} | ${5_034.48} | ${-1_965.52}| ${'bad'}
+    ${'2026-11-03'} | ${141_000} | ${5_035.71} | ${5_035.71} | ${'ok'}
+  `('RN-19: día $dia', ({ dia, disponible, presupuesto, saldo, semaforo }) => {
+    const r = CalculadoraPresupuesto.calcularDia(periodo, FechaLocal.de(dia));
+    expect(r.disponibleInicio).toBeCloseToPesos(disponible);
+    expect(r.presupuesto).toBeCloseToPesos(presupuesto, 2);
+    expect(r.saldo).toBeCloseToPesos(saldo, 2);
+    expect(r.semaforo).toBe(semaforo);
+  });
+
+  it('RN-17: corregir el gasto del 02/11 recalcula los días siguientes', () => {
+    periodo.editarGasto(idDelGasto('2026-11-02'), { monto: Monto.de(5_000) }, FechaLocal.de('2026-11-03'));
+    const r = CalculadoraPresupuesto.calcularDia(periodo, FechaLocal.de('2026-11-03'));
+    expect(r.disponibleInicio).toBeCloseToPesos(143_000);
+  });
+});
+
+// domain/calculo/formulas/fijos.spec.ts — tablas de casos, sin armar períodos
+describe('FormulasFijos', () => {
+  const base = { estimado: 10_000, fechaAlta: fecha('2026-11-01') };
+  const pendiente: FijoEnFecha = { ...base, tipo: 'pendiente' };
+  const pagado:    FijoEnFecha = { ...base, tipo: 'pagado', real: 8_000, fechaPago: fecha('2026-11-03') };
+  const omitido:   FijoEnFecha = { ...base, tipo: 'omitido' };
+  const altaTarde: FijoEnFecha = { ...pendiente, fechaAlta: fecha('2026-11-10') };
+
+  it.each`
+    caso                        | f            | dia             | esperado
+    ${'pendiente → estimado'}   | ${pendiente} | ${'2026-11-05'} | ${10_000}
+    ${'pagado, antes del pago'} | ${pagado}    | ${'2026-11-02'} | ${10_000}
+    ${'pagado, desde el pago'}  | ${pagado}    | ${'2026-11-03'} | ${8_000}
+    ${'alta posterior a D'}     | ${altaTarde} | ${'2026-11-09'} | ${0}
+    ${'omitido'}                | ${omitido}   | ${'2026-11-05'} | ${0}
+  `('RN-12: $caso', ({ f, dia, esperado }) => {
+    expect(FormulasFijos.comprometidoFijo(f, fecha(dia))).toBe(esperado);
+  });
+});
+
+// domain/calculo/formulas/alertas.spec.ts
+describe('FormulasAlertas', () => {
+  it.each`
+    saldo    | presupuesto | esperado
+    ${-1}    | ${5000}     | ${'bad'}
+    ${0}     | ${5000}     | ${'warn'}
+    ${999}   | ${5000}     | ${'warn'}
+    ${1000}  | ${5000}     | ${'ok'}
+    ${0}     | ${0}        | ${'warn'}
+    ${-100}  | ${-50}      | ${'bad'}
+  `('RN-21: saldo $saldo / presupuesto $presupuesto → $esperado', ({ saldo, presupuesto, esperado }) => {
+    expect(FormulasAlertas.semaforo(saldo, presupuesto)).toBe(esperado);
+  });
+});
+
+// domain/calculo/formulas/dia.spec.ts
+describe('FormulasDia', () => {
+  it.each`
+    dia             | fin             | esperado
+    ${'2026-11-01'} | ${'2026-11-30'} | ${30}
+    ${'2026-11-30'} | ${'2026-11-30'} | ${1}
+    ${'2026-12-02'} | ${'2026-11-30'} | ${1}
+  `('RN-18: días restantes del $dia con fin $fin → $esperado', ({ dia, fin, esperado }) => {
+    expect(FormulasDia.diasRestantes(fecha(dia), fecha(fin))).toBe(esperado);
+  });
+});
+
+// domain/periodo/gasto-fijo.spec.ts — solo transiciones y validaciones
+describe('GastoFijo', () => {
+  it('RN-09: no se puede pagar un fijo omitido', () => {
+    const f = unFijo().omitido().build();
+    expect(() => f.pagar(Monto.de(1), fecha('2026-11-05'))).toThrowRegla('RN-09');
+  });
+  it('RN-10: al revertir un pago, el fijo queda pendiente sin real ni fecha de pago', () => {
+    const f = unFijo().pagado(8_000, '2026-11-03').build();
+    f.revertir();
+    expect(f.comoTerminos()).toEqual({ tipo: 'pendiente', estimado: 10_000, fechaAlta: fecha('2026-11-01') });
+  });
+});
+```
+
+### 9.6 Catálogo de pruebas y trazabilidad (RN → clase → test)
+| Regla | Clase responsable | Archivo de test | Casos mínimos |
+|---|---|---|---|
+| RN-01, RN-02 | `GeneradorPeriodo`, `IniciarPeriodo` | `generador-periodo.spec.ts`, `iniciar-periodo.spec.ts` | Inicio = hoy; no iniciar con otro período abierto; nuevo período el mismo día del cierre anterior |
+| RN-03, RN-04 | `Periodo` | `periodo.spec.ts` | Fecha anterior al inicio; fecha futura |
+| RN-05, RN-06 | `Periodo` | `periodo.spec.ts` | Período cerrado rechaza cambios; transiciones abierto → cerrado → abierto (solo con reinicio) |
+| RN-42 | `FormulasFechas`, `GeneradorPeriodo`, `Periodo`, `CalculadoraPresupuesto` | `formulas/fechas.spec.ts`, `generador-periodo.spec.ts`, `periodo.spec.ts`, `calculadora-presupuesto.spec.ts` | Fin por defecto en `fechas.spec.ts` (01/11 → 30/11, 15/11 → 14/12, 31/01 → 27/02); cambio solo a hoy o después; el cambio recalcula el histórico; días restantes = 1 después del fin estimado |
+| RN-45 | `Periodo` | `periodo.spec.ts` | Abierto: "Período del 01/11 al 30/11" con el fin estimado; cambia al cambiar el fin estimado; cerrado: usa la fecha de cierre; formato dd/mm |
+| RN-43, RN-44 | `EstadoAppQuery`, `IniciarPeriodo`, `ReiniciarPeriodo` | `estado-app.query.spec.ts`, `reiniciar-periodo.spec.ts` | Sin períodos → «sin-periodos»; tras cerrar → «post-cierre»; Nuevo período con arrastre y plantilla; Reiniciar restaura movimientos y borra cierre, resultado y decisión; no se reinicia con otro abierto |
+| RN-07, RN-08 | `PlantillaFijos`, `Periodo` | `plantilla-fijos.spec.ts` | Generación desde la plantilla (estado pendiente y fecha de alta = inicio); alta a mitad del período |
+| RN-09 a RN-11 | `GastoFijo`, `EstadoFijo` | `gasto-fijo.spec.ts` | Transiciones válidas e inválidas; al revertir desaparecen el real y la fecha de pago; valores por defecto del pago; validación de montos |
+| RN-12, RN-13 | `FormulasFijos` | `formulas/fijos.spec.ts` | Estimado, real antes y después del pago, omitido, alta posterior; suma de varios fijos |
+| RN-14, RN-15 | `Ingreso`, `GastoVariable` | `movimientos.spec.ts` | Monto > 0; vigencia desde la fecha |
+| RN-16 | `SugeridorCategoria` | `sugeridor-categoria.spec.ts` | Último uso gana; desempate por `creadoEn`; concepto nuevo → Otros |
+| RN-18 a RN-20 | `FormulasDia` | `formulas/dia.spec.ts` | Días restantes (fin estimado, después del fin); disponible, presupuesto y saldo con tablas de casos; disponible del período |
+| RN-17 a RN-20 | `CalculadoraPresupuesto` | `calculadora-presupuesto.spec.ts` | **Golden §7**; recálculo tras editar; días sin gastos; último día (÷1) |
+| RN-21 | `FormulasAlertas` | `formulas/alertas.spec.ts` | Bordes 0 %, 20 %, negativos, presupuesto ≤ 0 |
+| RN-22 | `FormulasAlertas` | `formulas/alertas.spec.ts` | Causa "fijos > ingresos" frente a "ritmo de gasto"; sin causa si el disponible es ≥ 0 |
+| RN-41 | `PanelHoyQuery`, `PeriodoStore` | `panel-hoy.query.spec.ts`, `periodo.store.spec.ts` | Sin ingresos → aviso de ingresos y sin alerta de RN-22; sin fijos → aviso de fijos en Hoy y en Fijos; un fijo omitido alcanza para ocultarlo; los avisos desaparecen al cargar el primero; un período abierto con plantilla no muestra el aviso de fijos |
+| RN-24 | `MontoPipe`, `Monto` | `monto.pipe.spec.ts`, `monto.spec.ts` | Redondeo solo al mostrar; nunca "-$ 0" |
+| RN-25, RN-28 (fórmulas) | `FormulasCierre` | `formulas/cierre.spec.ts` | Resultado positivo, negativo y cero; arrastre con «arrastrar» y con «descartar» |
+| RN-25 a RN-28 | `Periodo.cerrar`, `CalculadoraCierre`, `CerrarPeriodo` | `cierre.spec.ts`, `cerrar-periodo.spec.ts` | Arrastre positivo y negativo; descarte; cierre sin la confirmación explícita; pendientes sin confirmar; fecha de cierre = hoy |
+| RN-29 a RN-31 | Entidades, `EliminarGasto`, store | `movimientos.spec.ts`, `periodo.store.spec.ts` | Concepto opcional en gastos variables; deshacer eliminación |
+| RN-32, RN-33 | `Categoria`, entidades | `categoria.spec.ts` | Lista cerrada; categoría obligatoria en gastos, prohibida en ingresos |
+| RN-34 a RN-39 | `Concepto`, `CatalogoConceptos` | `catalogo-conceptos.spec.ts` | Normalización (tildes, mayúsculas, espacios); orden de sugerencias; máximo 5; alta solo al guardar; catálogos separados; largo 1 a 40 |
+| RN-40 | `CalculadoraCierre` | `calculadora-cierre.spec.ts` | Agrupación categoría → concepto |
+
+### 9.7 Escenarios end-to-end (Playwright)
+| ID | Escenario |
+|---|---|
+| E2E-01 | Primer uso: abrir el período → se ven los avisos de ingresos y de fijos → cargar el sueldo y un fijo → los avisos desaparecen y se ve "Hoy podés gastar". |
+| E2E-02 | Cargar un gasto con un concepto existente → se sugiere la categoría → el panel baja. |
+| E2E-03 | Cargar un gasto con un concepto nuevo → "Usar «x»" → aparece en la siguiente sugerencia. |
+| E2E-04 | En el listado de fijos, cargar un monto real menor al estimado → el total real se actualiza y el presupuesto sube. |
+| E2E-05 | Cerrar con arrastre (advertencia y confirmación) → la app queda bloqueada → «Nuevo período» arranca hoy con el arrastre y los fijos de la plantilla. |
+| E2E-07 | Primer uso: solo se ve «Iniciar período» y no se puede navegar → al tocarlo se abre la app. |
+| E2E-08 | Cerrar → «Reiniciar período» → el período vuelve con todos sus movimientos y se puede seguir cargando. |
+| E2E-06 | Eliminar un gasto y deshacer. |
+| E2E-09 | Cambiar el fin estimado → se recalculan el presupuesto de hoy y el historial, y cambia el nombre del período. |
+| E2E-10 | En una pantalla baja (360 × 640), las listas largas de Movimientos y de Fijos se desplazan y ningún elemento queda comprimido ni cortado (O1). |
+
+Los builds de test y de desarrollo aceptan el parámetro `?hoy=AAAA-MM-DD`, que reemplaza el `Reloj` por un `RelojFijo`. Lo usan los e2e y las pruebas manuales que dependen del paso de los días (ADR-13). El build de producción **no lo incluye**: el proveedor del reloj se elige por *environment* (`fileReplacements`), así que ese código no llega al bundle final.
+
+### 9.8 Definición de terminado (DoD)
+- [ ] Tests escritos antes que el código y en verde.
+- [ ] Cobertura del dominio al 100 % (umbral en `vitest.config.mts`).
+- [ ] Sin violaciones de `eslint-plugin-boundaries`.
+- [ ] Ninguna fórmula fuera de `domain/calculo/formulas/` (sección 6.3): toda cuenta nueva va al módulo de su tema, con su test en el spec de ese módulo.
+- [ ] Catálogo de trazabilidad (sección 9.6) actualizado si cambió una regla.
+- [ ] Probado a mano en las etapas habilitadas en la iteración (sección 9.9): de la iteración 0 a la 6, solo en M1; en la iteración 7 (final), en M3 y con regresión en M1.
+
+### 9.9 Pruebas manuales: PC con emulación mobile y teléfono Android
+
+El teléfono de prueba es **Android**. Las pruebas manuales usan tres etapas, de la más rápida a la más fiel. **Mientras se construye (iteraciones 0 a 6) se prueba solo en M1**; el teléfono se usa recién en la iteración 7, la final (DT-8 del plan de construcción):
+
+| Etapa | Dónde | Cómo se levanta | Persistencia | Para qué sirve | Desde |
+|---|---|---|---|---|---|
+| **M1** | Navegador de la PC (Chrome o Edge) con la **emulación de dispositivo** de las DevTools, perfil tipo Pixel 7 | `ionic serve`, con recarga en vivo | Dexie / IndexedDB | Trabajo diario de cada historia: flujos, maquetado, mensajes y estados vacíos | Iteración 0 |
+| **M2** | **Navegador del teléfono**, por la red Wi-Fi local | `ionic serve --external` y abrir `http://<IP de la PC>:8100` en el teléfono | IndexedDB del navegador del teléfono | Tacto real, teclado numérico, tamaño de letra, título largo del período (O4), listas largas (O1). No hay que instalar nada | Iteración 7 (opcional) |
+| **M3** | **App nativa instalada** en el teléfono | `npx cap run android` por cable USB. Para iterar rápido, `npx cap run android --livereload --external` por Wi-Fi | SQLite nativo | SQLite y migraciones reales, datos que sobreviven al cerrar la app, botón *atrás* de Android, teclado y rendimiento nativos | Iteración 7 |
+
+- **Pruebas automáticas con emulación mobile.** Los e2e de Playwright corren con el perfil de dispositivo `Pixel 7` y con una pantalla baja (360 × 640), donde vive el test de O1 (las listas no se aplastan cuando el contenido no entra).
+- **El build de Android se valida en el CI desde la iteración 0.** Un job de GitHub Actions compila el APK de desarrollo en cada push, así los problemas de la cadena de build aparecen temprano aunque en la PC no estén instaladas las herramientas de Android hasta la iteración 7.
+- **Los datos de cada etapa son independientes.** Lo que se carga en M1 o M2 no pasa a la app instalada. Son siempre datos de prueba.
+- **Con recarga en vivo, la app instalada carga el código desde la PC.** La prueba final de cada iteración se hace con un build instalado sin recarga en vivo.
+- **El emulador de Android Studio** queda para el smoke test del CI (sección 12) y como alternativa si el teléfono no está a mano.
+- **iOS está fuera del MVP** (D13 del documento de visión), así que no hay etapa de prueba para iPhone.
+
+**Requisitos en la PC** (relevados el 14/11/2026). Los de Android se instalan al comienzo de la iteración 7:
+
+| Requisito | Estado |
+|---|---|
+| Node.js | ✅ 24.22.3 LTS (actualizado en la iteración 0 desde 20.19.5, con nvm-windows) |
+| Android Studio | ❌ No está en la ruta estándar. Hay una carpeta del SDK en `%LOCALAPPDATA%\Android\Sdk` |
+| JDK (la versión que pida Capacitor) | ❌ No hay `java` en el PATH |
+| `ANDROID_HOME` y `adb` en el PATH | ❌ No configurados |
+| Firewall de Windows | Permitir el puerto 8100 en redes privadas, para M2 y la recarga en vivo |
+
+**Requisitos en el teléfono** (iteración 7): opciones de desarrollador y depuración USB activadas, y la misma red Wi-Fi que la PC para M2 y la recarga en vivo.
+
+---
+
+## 10. Convenciones
+
+| Tema | Convención |
+|---|---|
+| Idioma | Dominio y casos de uso en **español**, con los términos del glosario funcional (`Periodo`, `GastoFijo`, `fijosComprometidos`). Infraestructura técnica en inglés cuando es convención (`Repository`, `Store`, `Mapper`). |
+| Nombres de archivo | `kebab-case.tipo.ts` (`pagar-fijo.ts`, `periodo.store.ts`, `monto.pipe.ts`). |
+| Inmutabilidad | Los value objects son `readonly`. Los DTOs que salen hacia la UI se congelan con `Object.freeze` en desarrollo. |
+| Errores | Solo `ReglaNegocioError` cruza hacia la UI, con su código RN. Los errores de infraestructura se registran y se muestran como un mensaje genérico. |
+| Fechas | Nunca `Date` en el dominio: solo `FechaLocal`. El `Reloj` es la única fuente de "hoy". |
+| Dinero | Nunca `number` suelto en las firmas del dominio: `Monto` para los datos almacenados; los cálculos de presupuesto devuelven `number` en centavos. |
+| Fórmulas | Solo en `domain/calculo/formulas/`, un módulo por tema (sección 6.3). Cada función cita su regla (`// RN-19`). Cambiar una fórmula es tocar su módulo y su spec. Composición, no herencia. |
+| Estados con datos asociados | Unión discriminada por `tipo` (como `EstadoFijo`), nunca campos opcionales que dependen del estado. Sin *non-null assertions* (`!`) en el dominio. |
+| Commits | Conventional Commits (`feat(fijos): RN-12 monto comprometido`). |
+
+---
+
+## 11. Decisiones de arquitectura (ADR)
+
+| ADR | Decisión | Alternativas descartadas | Motivo |
+|---|---|---|---|
+| ADR-01 | Angular + Ionic + Capacitor | PWA pura, React Native, Flutter | El equipo ya conoce Angular; una sola base de código; los componentes mobile vienen resueltos. |
+| ADR-02 | Datos en el dispositivo con SQLite, sin backend en el MVP | Firebase o Supabase desde el inicio | Lo pide DR-3. Menos superficie de mantenimiento. La sincronización se agrega después mediante puertos. |
+| ADR-03 | El histórico se calcula; no se guardan capturas | Guardar el presupuesto diario | RN-17: determinismo y correcciones retroactivas. |
+| ADR-04 | Montos en centavos enteros | `number` decimal, librería decimal | Exactitud en sumas y restas sin agregar dependencias. La división se resuelve en la presentación. |
+| ADR-05 | `FechaLocal` sin hora ni zona horaria | `Date`, Luxon | Evita los errores de zona horaria y de formato de fecha que tenía la planilla. |
+| ADR-06 | Dominio puro + puertos y adaptadores, con límites controlados por lint | Lógica en servicios de Angular | Lo piden DR-1, DR-5 y DR-6: testeable sin framework y reemplazable. |
+| ADR-07 | Persistencia del agregado `Periodo` completo | Guardado fila por fila | Volumen chico. Más simple y transaccional. |
+| ADR-08 | Estado de la UI con signals en un store propio | NgRx, Akita | Alcanza para el MVP, con menos ceremonia. Se puede migrar a NgRx Signal Store si crece. |
+| ADR-09 | Test first con Vitest y Playwright | Jest/Karma, Cypress | Vitest es el estándar de Angular moderno y es más rápido. Playwright cubre web y mobile emulado. |
+| ADR-10 | Todas las fórmulas centralizadas en el servicio puro `Formulas`, que recibe valores primitivos | Fórmulas repartidas en entidades y servicios (`GastoFijo.comprometidoEn`, `Semaforo`, `DiagnosticoDisponible`) | DR-7: un solo lugar para testear y modificar las cuentas, con tests de tabla sin armar períodos. A cambio, las entidades exponen sus datos para el cálculo (`comoTerminos()`). |
+| ADR-11 | Las fórmulas se organizan en módulos por tema (`fijos`, `dia`, `alertas`, `cierre`, `fechas`, `comunes`) compuestos en la fachada `Formulas` | Un solo archivo; jerarquía de clases que heredan de una base `Formulas` | Un archivo único crece sin límite. La herencia acopla las fórmulas a la base sin aportar nada, porque son funciones puras sin estado común. La composición mantiene un solo punto de entrada, con módulos chicos que tienen un solo motivo para cambiar. |
+| ADR-12 | Estados con datos asociados como unión discriminada (`EstadoFijo`) | Enumeración más campos opcionales (`real?`, `fechaPago?`) | El compilador garantiza que un fijo pagado tiene real y fecha de pago y que uno pendiente no los tiene. Elimina los `!`, y TypeScript verifica que el `switch` cubra todos los casos. |
+| ADR-13 | Fecha simulada (`?hoy=`) solo en los builds de test y de desarrollo | Sin fecha simulada; fecha simulada también en producción, como en el prototipo | Permite probar a mano el presupuesto, el historial, el fin estimado y el cierre sin esperar días reales. En producción la única fuente de "hoy" es la fecha del teléfono. |
+
+---
+
+## 12. Riesgos y mitigaciones
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Diferencias entre SQLite nativo e IndexedDB | Bugs que aparecen solo en el dispositivo | Suite de contrato común (sección 9.4); smoke test en emulador en CI. |
+| Pérdida de datos (no hay nube) | Alto para el usuario | Respaldo del sistema operativo; exportación priorizada para la versión siguiente. |
+| Rendimiento de los cálculos al recalcular en cada cambio | Bajo | Volumen acotado (sección 7.3); `computed` memoiza. |
+| Faltan JDK, Android Studio y la configuración del SDK en la PC | El build nativo falla tarde | El CI compila el APK de desarrollo desde la iteración 0; las herramientas se instalan al comienzo de la iteración 7 (sección 9.9). |
+| La emulación mobile del navegador no reproduce el teclado, el tacto ni el botón *atrás* | Errores que aparecen solo en el teléfono | e2e con perfil mobile y pantalla baja desde la iteración 0, y validación completa en el teléfono (M3) en la iteración 7 (sección 9.9). |
+| Deriva entre el documento funcional y el código | Reglas mal implementadas | Tests nombrados con el código RN-xx más la matriz de la sección 9.6 revisada en cada PR. |
+
+---
+
+## 13. Plan de construcción (iteraciones)
+
+El detalle de cada iteración (historias, criterios de aceptación, tests que se escriben primero, guía de prueba manual y checklist) está en [`plan-construccion.md`](plan-construccion.md). Cada iteración es un **corte vertical** (dominio + aplicación + UI) que termina con una versión funcional de la app.
+
+| Iteración | Contenido | Tests primero |
+|---|---|---|
+| 0 | Herramientas, repositorio git (sección 8), proyecto por defecto con Angular + Ionic + Capacitor, ESLint boundaries, Vitest, Playwright con perfil mobile y CI, que compila también el APK de desarrollo (sección 9.9) | Humo por capa y el pipeline en verde |
+| 1 | Dominio de cálculo completo con el golden §7, persistencia con Dexie, iniciar el período, ingresos y panel Hoy con su desglose | Módulos de `formulas/` (RN-12 a RN-22, RN-42), golden §7, suite de contrato, E2E-07, E2E-01 (parcial) |
+| 2 | Gastos variables, gastos de hoy, alerta de disponible negativo y Movimientos con edición, eliminación y "Deshacer" | RN-15, RN-17, RN-22, RN-29 a RN-33, E2E-06, E2E-10 |
+| 3 | Conceptos con autocompletado y categoría sugerida | RN-16, RN-34 a RN-39, E2E-02, E2E-03 |
+| 4 | Gastos fijos: plantilla, listado con total, pagar, revertir y omitir | RN-07 a RN-13, RN-41, E2E-04, E2E-01 (completo), E2E-10 |
+| 5 | Fin estimado editable e historial del período abierto | RN-17, RN-18, RN-42, RN-45, E2E-09 |
+| 6 | Cierre, nuevo período con arrastre, reinicio y períodos cerrados | RN-05, RN-06, RN-25 a RN-28, RN-40, RN-44, E2E-05, E2E-08 |
+| 7 (final) | Herramientas de Android, SQLite, migraciones, comportamiento nativo, APK firmado y primera prueba en el teléfono | Suite de contrato con SQLite y smoke test en emulador |
+
+---
+
+## 14. Historial del documento
+
+| Versión | Fecha | Cambios |
+|---|---|---|
+| 0.1 | 12/11/2026 | Versión inicial: stack, capas, arquitectura de clases, persistencia, estrategia test first, ADRs y plan de iteraciones. |
+| 0.2 | 12/11/2026 | Alineación con el documento funcional v1.1: se quitan los vencimientos (clases, tablas y tests), se elimina RN-23 de la trazabilidad, el store expone un listado de fijos simple y se ajusta E2E-04. |
+| 0.3 | 13/11/2026 | Alineación con el documento funcional v1.2: `PanelHoyDto` incluye los avisos de carga inicial (RN-41); se agrega RN-41 a la trazabilidad y se amplía E2E-01. |
+| 0.4 | 13/11/2026 | Alineación con el documento funcional v1.3 (períodos manuales): `Periodo` pasa a tener `finEstimado` y `fechaCierre`, con `cambiarFinEstimado` y `reiniciar`; `GeneradorPeriodo` inicia el período hoy; nuevos casos de uso `IniciarPeriodo`, `ReiniciarPeriodo`, `CambiarFinEstimado` y `EstadoAppQuery`; `CerrarPeriodo` ya no crea el período siguiente; tabla `PERIODO` con `fin_estimado` y `fecha_cierre`, y sin día de inicio en `CONFIG`; trazabilidad de RN-42 a RN-44 y nuevos E2E-07 y E2E-08. |
+| 0.5 | 13/11/2026 | Alineación con el documento funcional v1.4: `Periodo.nombre()` arma "Período del dd/mm al dd/mm" (RN-45), que se agrega a la trazabilidad. |
+| 0.6 | 14/11/2026 | Se agrega "Repositorio y control de versiones" en la sección 8: repositorio privado en la cuenta personal de GitHub, mail personal configurado solo para el repositorio, autenticación con `gh` a cargo del usuario, flujo de ramas y `.gitignore`. La iteración 0 incluye el repositorio. |
+| 0.7 | 14/11/2026 | Nueva sección 9.9 de pruebas manuales en tres etapas: PC con emulación mobile (M1), navegador del teléfono Android (M2) y app nativa instalada (M3), con los requisitos de la PC y del teléfono. Playwright corre con perfil mobile. La DoD exige las etapas habilitadas en cada iteración. La iteración 0 suma los requisitos de Android y el esqueleto instalado en el teléfono. Tres riesgos nuevos, entre ellos iOS sin forma de probarse desde Windows. |
+| 0.8 | 14/11/2026 | Alineación con el documento de visión v1.5 (D13): el MVP sale solo para Android. Se quitan las menciones a iOS del stack, la vista física, el respaldo, la sección 9.9 y la iteración 6, y se elimina el riesgo de iOS. |
+| 1.0 | 14/11/2026 | Sin cambios de contenido respecto de la v0.8. **Documento aprobado.** |
+| 1.1 | 14/11/2026 | Todas las fórmulas se centralizan en el servicio puro `Formulas` (nuevo DR-7 y ADR-10, sección 6.3 reescrita). `Semaforo` y `DiagnosticoDisponible` se absorben en `Formulas`. `GastoFijo` deja de calcular su comprometido y `Periodo` deja de calcular los días restantes. Se actualizan los diagramas, la estructura de carpetas, los ejemplos de tests, la trazabilidad, la DoD, las convenciones y la iteración 1. |
+| 1.2 | 14/11/2026 | Las fórmulas pasan a módulos por tema en `domain/calculo/formulas/` (`comunes`, `fijos`, `dia`, `alertas`, `cierre`, `fechas`), compuestos en la fachada `Formulas`, sin herencia (nuevo ADR-11). `EstadoFijo` pasa a ser una unión discriminada y desaparecen los campos opcionales y los `!` (nuevo ADR-12), con una nota sobre su persistencia. Se actualizan DR-7, los diagramas, la estructura de carpetas, la sección 6.3, los ejemplos de tests, la trazabilidad, la DoD, las convenciones y la iteración 1. |
+| 1.3 | 14/11/2026 | Alineación con el plan de construcción v0.1: la sección 13 pasa a ocho iteraciones (0 a 7) como cortes verticales y remite a `plan-construccion.md`. M2 se habilita desde la iteración 1 y M3 completo pasa a la iteración 7 (secciones 9.8, 9.9 y 12). Nuevos escenarios E2E-09 (fin estimado) y E2E-10 (listas largas, O1). |
+| 1.4 | 14/11/2026 | Decisiones de la planificación: fecha simulada `?hoy=` solo en los builds de test y de desarrollo (nuevo ADR-13, sección 9.7); distribución como APK de producción firmado, con la clave fuera del repositorio (sección 8, D15); moneda ARS fija (sección 7.1, D14). Base funcional: visión v1.6. |
+| 1.5 | 14/11/2026 | Alineación con el plan de construcción v1.1 (DT-8): de la iteración 0 a la 6 se prueba solo en M1, y el teléfono (M3, M2 opcional) se usa recién en la iteración 7. El CI compila el APK de desarrollo desde la iteración 0 y las herramientas de Android se instalan en la iteración 7. Cambian las secciones 9.8, 9.9, 12 y 13. |
+| 1.6 | 14/11/2026 | Iteración 0: se fijan las versiones del stack (sección 3), con Node.js 24 LTS porque Angular 22 y Capacitor 8 ya no soportan Node 20. La regla de capas suma los elementos `app` (raíz de composición) y `testing`, y prohíbe los paquetes externos en `domain` y `application` (sección 4.2). Se agrega `presentation/shell/` a la estructura (sección 5). En la sección 8: el repositorio local queda creado, el flujo pasa a una rama por iteración (como el plan de construcción) y `Gasto Diario.xlsx` no se versiona. El umbral de cobertura está en `vitest.config.mts` (sección 9.8). Se borra de la sección 13 una tabla vieja de seis iteraciones que había quedado suelta. |
