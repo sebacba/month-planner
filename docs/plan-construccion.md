@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.4 |
+| **Versión** | 1.5 |
 | **Fecha** | 14/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.4 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.5 |
 | **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.6 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.1 (aprobado) |
 | **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.6 (aprobado) |
 
@@ -18,7 +18,7 @@ Copiá este prompt en una sesión nueva y reemplazá `{N}` por el número de la 
 ````markdown
 # Iteración {N} — Month Planner
 
-Actuá como analista de sistemas, technical leader y arquitecto senior. Vas a ejecutar la **iteración {N}** del plan de construcción del MVP de Month Planner.
+Actuá como un equipo formado por un desarrollador Angular y mobile senior, un analista de sistemas, un technical leader y un arquitecto senior. Vas a ejecutar la **iteración {N}** del plan de construcción del MVP de Month Planner.
 
 ## 1. Antes de hacer nada, leé todo de nuevo
 Leé completos estos documentos de `docs/`, aunque creas conocerlos:
@@ -960,3 +960,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.2 | 14/11/2026 | Ajustes al prompt de la sección 0: decisiones D1–D15, "preguntas resueltas" y "pendientes" en lugar de "preguntas abiertas", y aclaración para la iteración 0, que arranca sin repositorio. |
 | 1.3 | 14/11/2026 | Ejecución de la iteración 0: nueva DT-9 (versiones del stack, Node 24 LTS, solo Chromium y presupuesto del bundle), resultado de H0.1, preguntas resueltas 6 (`appId`) y 7 (`Gasto Diario.xlsx` no se versiona), pendiente nuevo sobre qué documento manda ante contradicciones, supuesto de versiones actualizado, estado de la iteración 0 y checklist marcado. Base técnica: arquitectura v1.6. |
 | 1.4 | 14/11/2026 | Se resuelve el pendiente sobre qué documento manda: ante una contradicción manda el documento de visión, y las diferencias se avisan y se deciden con el usuario (prompt de la sección 0, pregunta resuelta 8). La iteración 0 queda terminada: push hecho y CI en verde, incluido el APK de desarrollo. |
+| 1.5 | 14/11/2026 | Prompt de la sección 0: el rol pasa a ser un equipo formado por un desarrollador Angular y mobile senior, un analista de sistemas, un technical leader y un arquitecto senior. |
