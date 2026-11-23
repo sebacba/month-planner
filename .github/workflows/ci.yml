@@ -48,6 +48,9 @@ jobs:
       - name: Build web
         run: npm run build
 
+      - name: El build de producción no incluye la fecha simulada (ADR-13)
+        run: npm run verificar:build
+
       - name: Reporte de Playwright
         if: failure()
         uses: actions/upload-artifact@v4
