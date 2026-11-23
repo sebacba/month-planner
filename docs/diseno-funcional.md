@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Diseño funcional del MVP (pantallas, flujos y comportamiento) |
-| **Versión** | 1.1 |
-| **Fecha** | 14/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026) |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.6 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.4 (aprobado) |
+| **Versión** | 1.2 |
+| **Fecha** | 22/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de la v1.2 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.7 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.7 (aprobado) |
 | **Prototipo** | Artefacto "Month Planner", versión 9 |
 
 ---
@@ -153,10 +153,10 @@ stateDiagram-v2
 **Contenido, de arriba hacia abajo**
 1. **Encabezado:** "Período del dd/mm al dd/mm" (RN-45), "Día N" y el enlace **"Fin estimado dd/mm ✎"**, que abre P12.
 2. **Accesos directos:** **+ Ingreso** (secundario) y **+ Gasto** (primario).
-3. **Avisos y alertas**, en este orden (RN-41, RN-22, RN-42):
-   - "Pasó el fin estimado (dd/mm)…", si hoy es posterior al fin estimado. Al tocarlo se abre P12.
+3. **Avisos y alertas**, en este orden (F07, RN-41, RN-22, RN-42):
    - "Cargá tus ingresos del mes…", si el período no tiene ingresos. Al tocarlo se abre P04. Si ya hay ingresos y el disponible es negativo, en su lugar aparece la alerta "Disponible negativo" con su causa.
    - "Cargá tus gastos fijos del mes…", si el período no tiene fijos. Al tocarlo se va a Fijos.
+   - "Pasó el fin estimado (dd/mm)…", si hoy es posterior al fin estimado. Al tocarlo se abre P12.
 4. **Tarjeta principal** (se puede tocar; abre P03):
    - etiqueta "Hoy podés gastar" y píldora de semáforo (RN-21);
    - **monto principal** en el color del semáforo, que puede ser negativo (RN-22);
@@ -421,6 +421,7 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | Monto vacío o ≤ 0 (gasto, ingreso) | Ingresá un monto mayor a cero. |
 | Fecha fuera de rango | La fecha tiene que estar entre el dd/mm y el dd/mm. |
 | Ingreso sin concepto | Escribí un concepto, por ejemplo «Sueldo». |
+| Concepto de más de 40 caracteres (RN-39) | El concepto puede tener hasta 40 caracteres. El campo no deja escribir más, así que en la práctica no aparece. |
 | Fijo sin concepto | Escribí un concepto para el gasto fijo. |
 | Estimado inválido | Ingresá el monto estimado (puede ser cero). / Ingresá un monto estimado válido (puede ser cero). |
 | Real ≤ 0 | El monto real tiene que ser mayor a cero. |
@@ -488,3 +489,4 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | 0.1 | 13/11/2026 | Versión inicial a partir del prototipo (versión 9): lineamientos de interfaz, mapa de navegación, 14 pantallas con capturas, flujos, catálogo de mensajes, trazabilidad y observaciones. |
 | 1.0 | 14/11/2026 | Se actualizan las referencias a la visión v1.5 y a la arquitectura v1.0. Las observaciones O1 a O4 y la confirmación de eliminación siguen abiertas y se resuelven en el plan de construcción. **Documento aprobado.** |
 | 1.1 | 14/11/2026 | Decisiones de la planificación: sin ingresos, la tarjeta principal de Hoy se oculta (O3 resuelta); la eliminación se confirma con un diálogo nativo (P04, P05 y tabla 8.1). Se actualizan las referencias a la visión v1.6 y a la arquitectura v1.4. |
+| 1.2 | 22/11/2026 | Iteración 1: el orden de los avisos de P02 se alinea con la visión (F07): primero el de ingresos o la alerta de disponible negativo, después el de fijos y por último "Pasó el fin estimado". Se agrega el mensaje de RN-39 al catálogo (§6.2). Se actualizan las referencias a la visión v1.7 y a la arquitectura v1.7. |

@@ -26,6 +26,51 @@ const capas = [
 const local = (/** @type {string[]} */ ...types) => ({ to: { element: { types } } });
 const externo = { to: { module: { origin: ['external', 'core'] } } };
 
+/**
+ * Políticas de dependencia entre capas. Con `conTesting`, cada capa puede usar además las utilidades
+ * de `src/testing/` (builders, fakes y contratos): solo se aplica a los `*.spec.ts`.
+ */
+const politicas = (conTesting = false) => {
+  const extra = conTesting ? ['testing'] : [];
+  return [
+    { from: { element: { type: 'domain' } }, allow: local('domain', ...extra) },
+    {
+      from: { element: { type: 'application' } },
+      allow: local('domain', 'application', ...extra),
+    },
+    {
+      from: { element: { type: 'infrastructure' } },
+      allow: [local('domain', 'application', 'infrastructure', ...extra), externo],
+    },
+    {
+      from: { element: { type: 'presentation' } },
+      allow: [local('domain', 'application', 'presentation', ...extra), externo],
+    },
+    {
+      from: { element: { type: 'testing' } },
+      allow: [local('domain', 'application', 'infrastructure', 'testing'), externo],
+    },
+    {
+      from: { element: { type: 'app' } },
+      allow: [
+        local('domain', 'application', 'infrastructure', 'presentation', 'testing', 'app'),
+        externo,
+      ],
+    },
+  ];
+};
+
+const reglaDeCapas = (conTesting = false) => [
+  'error',
+  {
+    default: 'disallow',
+    checkAllOrigins: true,
+    message:
+      'Regla de capas (arquitectura §4.2): "{{ from.element.types.[0] }}" no puede depender de {{ to.module.source }}{{ to.element.types.[0] }}.',
+    policies: politicas(conTesting),
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -71,39 +116,13 @@ export default tseslint.config(
     },
     rules: {
       'boundaries/no-unknown-files': 'error',
-      'boundaries/dependencies': [
-        'error',
-        {
-          default: 'disallow',
-          checkAllOrigins: true,
-          message:
-            'Regla de capas (arquitectura §4.2): "{{ from.element.types.[0] }}" no puede depender de {{ to.module.source }}{{ to.element.types.[0] }}.',
-          policies: [
-            { from: { element: { type: 'domain' } }, allow: local('domain') },
-            { from: { element: { type: 'application' } }, allow: local('domain', 'application') },
-            {
-              from: { element: { type: 'infrastructure' } },
-              allow: [local('domain', 'application', 'infrastructure'), externo],
-            },
-            {
-              from: { element: { type: 'presentation' } },
-              allow: [local('domain', 'application', 'presentation'), externo],
-            },
-            {
-              from: { element: { type: 'testing' } },
-              allow: [local('domain', 'application', 'infrastructure', 'testing'), externo],
-            },
-            {
-              from: { element: { type: 'app' } },
-              allow: [
-                local('domain', 'application', 'infrastructure', 'presentation', 'testing', 'app'),
-                externo,
-              ],
-            },
-          ],
-        },
-      ],
+      'boundaries/dependencies': reglaDeCapas(),
     },
+  },
+  {
+    // Los specs de cualquier capa pueden usar src/testing/ (arquitectura §9.4).
+    files: ['src/**/*.spec.ts'],
+    rules: { 'boundaries/dependencies': reglaDeCapas(true) },
   },
   prettier,
 );

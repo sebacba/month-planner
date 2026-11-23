@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Documento** | Arquitectura de software del MVP |
-| **Versión** | 1.6 |
-| **Fecha** | 14/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026) |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.6 (aprobado) |
+| **Versión** | 1.7 |
+| **Fecha** | 22/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de la v1.7 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.7 (aprobado) |
 
 ---
 
@@ -53,7 +53,7 @@ Cubre todo lo funcional del MVP: F01 a F11 y las reglas RN-01 a RN-45. Lo que el
 | Calidad | ESLint (angular-eslint + `eslint-plugin-boundaries`), Prettier | `boundaries` impone las reglas de dependencia entre capas (sección 4.2). |
 | CI | GitHub Actions | lint → tests unitarios → cobertura → e2e → build. |
 
-**Versiones fijadas en la iteración 0 (14/11/2026):** Node.js 24.22.3 LTS · Angular 22.2 · TypeScript 6.0 · Ionic 9.0 · Capacitor 8.6 · Vitest 5.1 · Playwright 1.65 · ESLint 9 con angular-eslint 22.6 · eslint-plugin-boundaries 7.4. Angular 22 pide Node `^22.22.3 || ^24.15` y Capacitor 8 pide Node ≥ 22, por eso se actualizó Node. En Ionic 9, el punto de entrada `@ionic/angular` es el de componentes standalone (lo que antes era `@ionic/angular/standalone`).
+**Versiones fijadas en la iteración 0 (14/11/2026):** Node.js 24.22.3 LTS · Angular 22.2 · TypeScript 6.0 · Ionic 9.0 · Capacitor 8.6 · Vitest 5.1 · Playwright 1.65 · ESLint 9 con angular-eslint 22.6 · eslint-plugin-boundaries 7.4. Angular 22 pide Node `^22.22.3 || ^24.15` y Capacitor 8 pide Node ≥ 22, por eso se actualizó Node. En Ionic 9, el punto de entrada `@ionic/angular` es el de componentes standalone (lo que antes era `@ionic/angular/standalone`). En la iteración 1 se suman Dexie 4.4.7 y, para los tests, `fake-indexeddb` 6.2.8.
 
 ---
 
@@ -103,6 +103,8 @@ flowchart TB
 
 Lo controla `eslint-plugin-boundaries` (`eslint.config.mjs`), y una violación rompe el build. `domain` y `application` tampoco pueden importar paquetes externos. Así el dominio y los casos de uso **se testean sin Angular**.
 
+Los `*.spec.ts` de cualquier capa pueden usar además `src/testing/` (builders, fakes, matchers y suites de contrato). El resto de la regla no cambia: un spec del dominio tampoco puede importar Angular.
+
 ---
 
 ## 5. Estructura del proyecto
@@ -130,20 +132,23 @@ month-planner/
 │  │  │  │                 sugerir-conceptos.query.ts
 │  │  │  └─ dto/           panel-hoy.dto.ts · dia-historial.dto.ts · ...
 │  │  ├─ infrastructure/
-│  │  │  ├─ persistence/
+│  │  │  ├─ persistence/   periodo.registro.ts (registros planos y mapper, para memoria y Dexie)
 │  │  │  │  ├─ sqlite/     sqlite-periodo.repository.ts · migrations/ · mappers/
-│  │  │  │  ├─ indexeddb/  dexie-db.ts · dexie-periodo.repository.ts · ...
-│  │  │  │  └─ in-memory/  in-memory-periodo.repository.ts · ...
-│  │  │  └─ system/        reloj-sistema.ts · uuid-generator.ts
+│  │  │  │  ├─ indexeddb/  dexie-db.ts · dexie-periodo.repository.ts · dexie-unidad-de-trabajo.ts
+│  │  │  │  └─ in-memory/  in-memory-periodo.repository.ts · unidad-de-trabajo-en-memoria.ts
+│  │  │  └─ system/        reloj-sistema.ts · reloj-fijo.ts · reloj.provider.ts (?hoy=) · uuid-generator.ts
 │  │  ├─ presentation/
 │  │  │  ├─ shell/         tabs.page.ts (barra de pestañas)
 │  │  │  ├─ state/         periodo.store.ts · ui.store.ts
-│  │  │  ├─ features/      hoy/ · movimientos/ · fijos/ · historial/ · cierre/
-│  │  │  └─ ui/            monto-input/ · concepto-autocomplete/ · categoria-chips/ · semaforo-pill/
+│  │  │  ├─ features/      inicio/ · hoy/ · ingreso/ · movimientos/ · fijos/ · historial/ · cierre/
+│  │  │  └─ ui/            monto-input/ · concepto-autocomplete/ · categoria-chips/ · semaforo-pill
+│  │  │                    monto.pipe · fecha.pipe · hojas.service · mensajes.service
 │  │  ├─ app.config.ts     providers: Ionic, ruteo, puertos → adaptadores
 │  │  └─ app.routes.ts
-│  └─ testing/             builders/ (unPeriodo(), unFijo() …) · fakes/ (RelojFijo, IdSecuencial)
-│                          contracts/ (suite de contrato de repositorios)
+│  ├─ environments/        entorno.ts (producción: RelojSistema) · entorno.development.ts (?hoy=, ADR-13)
+│  └─ testing/             builders/ (unPeriodo(), unFijo() …) · fakes/ (IdSecuencial) · matchers.ts
+│                          contracts/ (suite de contrato de repositorios) · puertos-en-memoria.ts
+├─ scripts/                verificar-build-produccion.mjs (el build de producción no incluye ?hoy=)
 ├─ e2e/                    flujos Playwright
 └─ docs/
 ```
@@ -295,6 +300,7 @@ classDiagram
     +presupuestoDia(disponible, dias) number$
     +saldoDia(presupuesto, gastoDelDia) number$
     +disponiblePeriodo(terminos) number$
+    +progresoDia(gastoDelDia, presupuesto) number$
   }
   class FormulasAlertas {
     <<módulo · alertas.ts>>
@@ -309,6 +315,7 @@ classDiagram
   class FormulasFechas {
     <<módulo · fechas.ts>>
     +finEstimadoPorDefecto(inicio) FechaLocal$
+    +diaDelPeriodo(inicio, fecha) number$
   }
   class CalculadoraPresupuesto {
     <<domain service>>
@@ -318,6 +325,7 @@ classDiagram
   class DiaPresupuesto {
     <<value object>>
     +fecha
+    +diaDelPeriodo
     +arrastre
     +ingresos
     +fijosComprometidos
@@ -327,7 +335,10 @@ classDiagram
     +disponibleInicio
     +presupuesto
     +saldo
+    +disponiblePeriodo
+    +progreso
     +semaforo
+    +causa
   }
   class CalculadoraCierre {
     <<domain service>>
@@ -395,10 +406,10 @@ classDiagram
 |---|---|---|
 | **`Formulas`** *(fachada)* | **Única puerta a todas las fórmulas del producto** (sección 6.3). Compone los módulos de `formulas/` y no tiene fórmulas propias. | — |
 | `FormulasFijos` | Monto comprometido de un fijo, suma de comprometidos y totales del listado (estimado y real). | RN-12, RN-13, F03 |
-| `FormulasDia` | Días restantes, disponible al inicio del día, presupuesto, saldo y disponible del período. | RN-18 a RN-20 |
+| `FormulasDia` | Días restantes, disponible al inicio del día, presupuesto, saldo, disponible del período y barra de la tarjeta principal (lo gastado sobre el presupuesto del día, P02). | RN-18 a RN-20 |
 | `FormulasAlertas` | Semáforo y causa del disponible negativo. | RN-21, RN-22 |
 | `FormulasCierre` | Resultado del período y arrastre inicial del siguiente. | RN-25, RN-28 |
-| `FormulasFechas` | Fin estimado por defecto. | RN-42 |
+| `FormulasFechas` | Fin estimado por defecto y "Día N" del encabezado (P02). | RN-42 |
 | `FormulasComunes` | `suma` y las constantes del producto (umbral del semáforo). Los otros módulos lo importan. | RN-21 |
 | `CalculadoraPresupuesto` | `calcularDia` y `calcularRango`. Junta los términos de cada día desde el `Periodo` y arma el `DiaPresupuesto` llamando a `Formulas`. No hace cuentas propias. | RN-17 a RN-22 (vía `Formulas`) |
 | `CalculadoraCierre` | Resumen del período con desglose categoría → concepto. El resultado lo calcula `Formulas.resultadoPeriodo`. | RN-28, RN-40 |
@@ -426,10 +437,10 @@ El resto del código se reparte así:
 |---|---|---|
 | `comunes.ts` | `suma`, `UMBRAL_AMARILLO` | `comunes.spec.ts` |
 | `fijos.ts` | `comprometidoFijo`, `fijosComprometidos`, `totalesFijos` | `fijos.spec.ts` |
-| `dia.ts` | `diasRestantes`, `disponibleInicio`, `presupuestoDia`, `saldoDia`, `disponiblePeriodo` | `dia.spec.ts` |
+| `dia.ts` | `diasRestantes`, `disponibleInicio`, `presupuestoDia`, `saldoDia`, `disponiblePeriodo`, `progresoDia` | `dia.spec.ts` |
 | `alertas.ts` | `semaforo`, `causaDisponibleNegativo` | `alertas.spec.ts` |
 | `cierre.ts` | `resultadoPeriodo`, `arrastreInicial` | `cierre.spec.ts` |
-| `fechas.ts` | `finEstimadoPorDefecto` | `fechas.spec.ts` |
+| `fechas.ts` | `finEstimadoPorDefecto`, `diaDelPeriodo` | `fechas.spec.ts` |
 
 Las fórmulas son funciones **puras y sin estado**. Reciben valores primitivos (centavos como `number` y `FechaLocal`), no entidades, así que se testean con tablas de casos sin armar períodos.
 
@@ -573,13 +584,13 @@ Se registran con `InjectionToken`s en Angular, y en los tests se pasan directo p
 | `IniciarPeriodo` | – → `Periodo` | `GeneradorPeriodo`, plantilla y, si existe, el último período cerrado (arrastre). Se usa para «Iniciar período» y «Nuevo período» (RN-43, RN-44). |
 | `ReiniciarPeriodo` | – → `Periodo` | `Periodo.reiniciar` sobre el último cerrado; falla si hay un período abierto (RN-44) |
 | `CambiarFinEstimado` | fecha → `void` | `Periodo.cambiarFinEstimado` (RN-42) |
-| `EstadoAppQuery` | – → `'sin-periodos' \| 'abierto' \| 'post-cierre'` | Decide qué pantalla mostrar: inicio, app normal o bloqueo tras el cierre (RN-43, RN-44) |
+| `EstadoAppQuery` | – → `EstadoApp`: `sin-periodos` (con el inicio y el fin estimado propuestos, que muestra P01) \| `abierto` \| `post-cierre` (iteración 6) | Decide qué pantalla mostrar: inicio, app normal o bloqueo tras el cierre (RN-43, RN-44) |
 | `RegistrarGasto` / `EditarGasto` / `EliminarGasto` | DTO → `void` | `Periodo`, `CatalogoConceptos` (alta implícita) |
-| `RegistrarIngreso` | DTO → `void` | `Periodo`, catálogo de ingresos |
+| `RegistrarIngreso` | DTO (monto en centavos, concepto y fecha; sin fecha, hoy) → `Ingreso` | `Periodo`; el catálogo de ingresos se suma en la iteración 3. Sin período abierto falla con RN-43. |
 | `AgregarFijo` | DTO (+ `agregarAPlantilla`) → `void` | `Periodo`, `PlantillaFijos`, catálogo |
 | `PagarFijo` / `OmitirFijo` / `RevertirFijo` | id (+ real, fecha) → `void` | `Periodo` |
 | `CerrarPeriodo` | decisión y confirmaciones → `ResultadoCierre` | `Periodo.cerrar` con fecha de cierre = hoy. No crea el período siguiente: eso lo hace `IniciarPeriodo` cuando el usuario elige «Nuevo período». |
-| `PanelHoyQuery` | – → `PanelHoyDto` (incluye `avisos: ('cargar-ingresos' \| 'cargar-fijos')[]`) | `CalculadoraPresupuesto` (incluye la causa de RN-22, que sale de `Formulas`), avisos de carga inicial (RN-41) |
+| `PanelHoyQuery` | – → `PanelHoyDto` (nombre, fechas, `dia: DiaPresupuesto`, `avisos: ('cargar-ingresos' \| 'cargar-fijos')[]` y `mostrarTarjeta`, falso sin ingresos por O3) | `CalculadoraPresupuesto` (incluye la causa de RN-22, que sale de `Formulas`), avisos de carga inicial (RN-41) |
 | `HistorialQuery` | periodoId → `DiaHistorialDto[]` | `CalculadoraPresupuesto.calcularRango` |
 | `ResumenCierreQuery` | – → `ResumenCierreDto` | `CalculadoraCierre` |
 | `SugerirConceptosQuery` | tipo y texto → `SugerenciaDto[]` | `CatalogoConceptos`, conteo de usos, `SugeridorCategoria` |
@@ -624,7 +635,9 @@ classDiagram
   HoyPage *-- SemaforoPillComponent
 ```
 - **`PeriodoStore`** es la fachada de la UI. Invoca los casos de uso y expone *view models* con `computed()`. Las páginas no tienen lógica de negocio, y ni el store ni los componentes hacen cuentas: los totales y las cifras llegan calculados desde `Formulas` (sección 6.3).
-- Las páginas y hojas son componentes standalone con `ChangeDetectionStrategy.OnPush`. Las hojas abren con `ModalController` de Ionic y `breakpoints`.
+- Las páginas y hojas son componentes standalone con `ChangeDetectionStrategy.OnPush`. Las hojas abren con `ModalController` de Ionic y `breakpoints`, desde `HojasService`, con altura automática (clase `hoja-inferior`).
+- Ionic se configura con `provideIonicAngular({ useSetInputAPI: true })`, así los datos de una hoja (`componentProps`) llegan a sus *signal inputs* con `setInput`. Ionic reserva la propiedad `modal` en los componentes que abre como hoja: se usa otro nombre para el `ModalController`.
+- Los mensajes temporales (toasts) salen de `MensajesService`. En los tests de componentes, `HojasService` y `MensajesService` se reemplazan por fakes; las hojas reales se cubren con los e2e.
 - **Componentes de UI reutilizables:** `MontoInput` (teclado decimal y parseo en formato es-AR), `ConceptoAutocomplete` (RN-35 a RN-37, con debounce y opción "Usar «x»"), `CategoriaChips` (lista cerrada) y `SemaforoPill`.
 - `MontoPipe` y `FechaCortaPipe` concentran el formato (RN-24).
 
@@ -810,7 +823,8 @@ erDiagram
 ### 9.4 Herramientas de soporte (`src/testing/`)
 | Utilidad | Uso |
 |---|---|
-| `RelojFijo` | `new RelojFijo('2026-11-12')`, con `avanzar(n)` para simular días. |
+| `RelojFijo` | `new RelojFijo('2026-11-12')`, con `avanzar(n)` para simular días. Vive en `infrastructure/system/` porque también lo usa el build de desarrollo (`?hoy=`). |
+| `puertosEnMemoria(hoy)` | Repositorio y unidad de trabajo en memoria, `RelojFijo` e `IdSecuencial`, listos para casos de uso y componentes. |
 | `IdSecuencial` | IDs predecibles (`id-1`, `id-2`…). |
 | Builders | `unPeriodo().desde('2026-11-01').hasta('2026-11-30').conIngreso('2026-11-01', 300_000).conFijo(f => f.estimado(140_000)).build()` |
 | `InMemory*Repository` | Implementaciones de puertos para tests de casos de uso. |
@@ -913,28 +927,28 @@ describe('GastoFijo', () => {
 ### 9.6 Catálogo de pruebas y trazabilidad (RN → clase → test)
 | Regla | Clase responsable | Archivo de test | Casos mínimos |
 |---|---|---|---|
-| RN-01, RN-02 | `GeneradorPeriodo`, `IniciarPeriodo` | `generador-periodo.spec.ts`, `iniciar-periodo.spec.ts` | Inicio = hoy; no iniciar con otro período abierto; nuevo período el mismo día del cierre anterior |
-| RN-03, RN-04 | `Periodo` | `periodo.spec.ts` | Fecha anterior al inicio; fecha futura |
+| RN-01, RN-02 | `GeneradorPeriodo`, `IniciarPeriodo`, repositorios | `generador-periodo.spec.ts`, `iniciar-periodo.spec.ts`, `contracts/periodo-repository.contract.ts` | Inicio = hoy; no iniciar con otro período abierto; nuevo período el mismo día del cierre anterior |
+| RN-03, RN-04 | `Periodo`, `RegistrarIngreso`, hoja P04 | `periodo.spec.ts`, `registrar-ingreso.spec.ts`, `ingreso-form.component.spec.ts` | Fecha anterior al inicio; fecha futura |
 | RN-05, RN-06 | `Periodo` | `periodo.spec.ts` | Período cerrado rechaza cambios; transiciones abierto → cerrado → abierto (solo con reinicio) |
 | RN-42 | `FormulasFechas`, `GeneradorPeriodo`, `Periodo`, `CalculadoraPresupuesto` | `formulas/fechas.spec.ts`, `generador-periodo.spec.ts`, `periodo.spec.ts`, `calculadora-presupuesto.spec.ts` | Fin por defecto en `fechas.spec.ts` (01/11 → 30/11, 15/11 → 14/12, 31/01 → 27/02); cambio solo a hoy o después; el cambio recalcula el histórico; días restantes = 1 después del fin estimado |
-| RN-45 | `Periodo` | `periodo.spec.ts` | Abierto: "Período del 01/11 al 30/11" con el fin estimado; cambia al cambiar el fin estimado; cerrado: usa la fecha de cierre; formato dd/mm |
-| RN-43, RN-44 | `EstadoAppQuery`, `IniciarPeriodo`, `ReiniciarPeriodo` | `estado-app.query.spec.ts`, `reiniciar-periodo.spec.ts` | Sin períodos → «sin-periodos»; tras cerrar → «post-cierre»; Nuevo período con arrastre y plantilla; Reiniciar restaura movimientos y borra cierre, resultado y decisión; no se reinicia con otro abierto |
+| RN-45 | `Periodo`, `PanelHoyQuery`, P02 | `periodo.spec.ts`, `panel-hoy.query.spec.ts`, `hoy.page.spec.ts` | Abierto: "Período del 01/11 al 30/11" con el fin estimado; cambia al cambiar el fin estimado; cerrado: usa la fecha de cierre; formato dd/mm |
+| RN-43, RN-44 | `EstadoAppQuery`, `IniciarPeriodo`, `ReiniciarPeriodo`, guards, P01 | `estado-app.query.spec.ts`, `app.spec.ts`, `inicio.page.spec.ts`, `reiniciar-periodo.spec.ts` | Sin períodos → «sin-periodos»; tras cerrar → «post-cierre»; Nuevo período con arrastre y plantilla; Reiniciar restaura movimientos y borra cierre, resultado y decisión; no se reinicia con otro abierto |
 | RN-07, RN-08 | `PlantillaFijos`, `Periodo` | `plantilla-fijos.spec.ts` | Generación desde la plantilla (estado pendiente y fecha de alta = inicio); alta a mitad del período |
 | RN-09 a RN-11 | `GastoFijo`, `EstadoFijo` | `gasto-fijo.spec.ts` | Transiciones válidas e inválidas; al revertir desaparecen el real y la fecha de pago; valores por defecto del pago; validación de montos |
 | RN-12, RN-13 | `FormulasFijos` | `formulas/fijos.spec.ts` | Estimado, real antes y después del pago, omitido, alta posterior; suma de varios fijos |
-| RN-14, RN-15 | `Ingreso`, `GastoVariable` | `movimientos.spec.ts` | Monto > 0; vigencia desde la fecha |
+| RN-14, RN-15 | `Ingreso`, `GastoVariable`, `RegistrarIngreso` | `ingreso.spec.ts`, `gasto-variable.spec.ts`, `registrar-ingreso.spec.ts`, `calculadora-presupuesto.spec.ts` (iteración 2: `movimientos.spec.ts`) | Monto > 0; vigencia desde la fecha |
 | RN-16 | `SugeridorCategoria` | `sugeridor-categoria.spec.ts` | Último uso gana; desempate por `creadoEn`; concepto nuevo → Otros |
 | RN-18 a RN-20 | `FormulasDia` | `formulas/dia.spec.ts` | Días restantes (fin estimado, después del fin); disponible, presupuesto y saldo con tablas de casos; disponible del período |
 | RN-17 a RN-20 | `CalculadoraPresupuesto` | `calculadora-presupuesto.spec.ts` | **Golden §7**; recálculo tras editar; días sin gastos; último día (÷1) |
-| RN-21 | `FormulasAlertas` | `formulas/alertas.spec.ts` | Bordes 0 %, 20 %, negativos, presupuesto ≤ 0 |
+| RN-21 | `FormulasAlertas`, `SemaforoPill` | `formulas/alertas.spec.ts`, `semaforo-pill.component.spec.ts` | Bordes 0 %, 20 %, negativos, presupuesto ≤ 0; etiquetas "En ritmo", "Al límite" y "Te pasaste" |
 | RN-22 | `FormulasAlertas` | `formulas/alertas.spec.ts` | Causa "fijos > ingresos" frente a "ritmo de gasto"; sin causa si el disponible es ≥ 0 |
-| RN-41 | `PanelHoyQuery`, `PeriodoStore` | `panel-hoy.query.spec.ts`, `periodo.store.spec.ts` | Sin ingresos → aviso de ingresos y sin alerta de RN-22; sin fijos → aviso de fijos en Hoy y en Fijos; un fijo omitido alcanza para ocultarlo; los avisos desaparecen al cargar el primero; un período abierto con plantilla no muestra el aviso de fijos |
-| RN-24 | `MontoPipe`, `Monto` | `monto.pipe.spec.ts`, `monto.spec.ts` | Redondeo solo al mostrar; nunca "-$ 0" |
+| RN-41 | `PanelHoyQuery`, `PeriodoStore`, P02 | `panel-hoy.query.spec.ts`, `periodo.store.spec.ts`, `hoy.page.spec.ts` | Sin ingresos → aviso de ingresos y sin alerta de RN-22; sin fijos → aviso de fijos en Hoy y en Fijos; un fijo omitido alcanza para ocultarlo; los avisos desaparecen al cargar el primero; un período abierto con plantilla no muestra el aviso de fijos |
+| RN-24 | `MontoPipe`, `Monto`, `FormulasDia` | `monto.pipe.spec.ts`, `monto.spec.ts`, `formulas/dia.spec.ts` | Redondeo solo al mostrar, a pesos enteros; nunca "-$ 0"; precisión completa en el cálculo; hasta 2 decimales al cargar |
 | RN-25, RN-28 (fórmulas) | `FormulasCierre` | `formulas/cierre.spec.ts` | Resultado positivo, negativo y cero; arrastre con «arrastrar» y con «descartar» |
 | RN-25 a RN-28 | `Periodo.cerrar`, `CalculadoraCierre`, `CerrarPeriodo` | `cierre.spec.ts`, `cerrar-periodo.spec.ts` | Arrastre positivo y negativo; descarte; cierre sin la confirmación explícita; pendientes sin confirmar; fecha de cierre = hoy |
-| RN-29 a RN-31 | Entidades, `EliminarGasto`, store | `movimientos.spec.ts`, `periodo.store.spec.ts` | Concepto opcional en gastos variables; deshacer eliminación |
+| RN-29 a RN-31 | Entidades, `EliminarGasto`, store | `periodo.spec.ts` (concepto obligatorio en ingresos), `movimientos.spec.ts`, `periodo.store.spec.ts` | Concepto opcional en gastos variables; deshacer eliminación |
 | RN-32, RN-33 | `Categoria`, entidades | `categoria.spec.ts` | Lista cerrada; categoría obligatoria en gastos, prohibida en ingresos |
-| RN-34 a RN-39 | `Concepto`, `CatalogoConceptos` | `catalogo-conceptos.spec.ts` | Normalización (tildes, mayúsculas, espacios); orden de sugerencias; máximo 5; alta solo al guardar; catálogos separados; largo 1 a 40 |
+| RN-34 a RN-39 | `Concepto`, `CatalogoConceptos` | `concepto.spec.ts` y `periodo.spec.ts` (RN-39 desde la iteración 1), `catalogo-conceptos.spec.ts` | Normalización (tildes, mayúsculas, espacios); orden de sugerencias; máximo 5; alta solo al guardar; catálogos separados; largo 1 a 40 |
 | RN-40 | `CalculadoraCierre` | `calculadora-cierre.spec.ts` | Agrupación categoría → concepto |
 
 ### 9.7 Escenarios end-to-end (Playwright)
@@ -952,6 +966,8 @@ describe('GastoFijo', () => {
 | E2E-10 | En una pantalla baja (360 × 640), las listas largas de Movimientos y de Fijos se desplazan y ningún elemento queda comprimido ni cortado (O1). |
 
 Los builds de test y de desarrollo aceptan el parámetro `?hoy=AAAA-MM-DD`, que reemplaza el `Reloj` por un `RelojFijo`. Lo usan los e2e y las pruebas manuales que dependen del paso de los días (ADR-13). El build de producción **no lo incluye**: el proveedor del reloj se elige por *environment* (`fileReplacements`), así que ese código no llega al bundle final.
+
+La fecha simulada se recuerda en el `sessionStorage` de la pestaña, así sobrevive a la navegación y a recargar; `?hoy=` vacío vuelve a la fecha real. El CI corre `npm run verificar:build` después del build: falla si el bundle de producción contiene la marca del reloj simulado (`month-planner:reloj-simulado`).
 
 ### 9.8 Definición de terminado (DoD)
 - [ ] Tests escritos antes que el código y en verde.
@@ -1077,3 +1093,4 @@ El detalle de cada iteración (historias, criterios de aceptación, tests que se
 | 1.4 | 14/11/2026 | Decisiones de la planificación: fecha simulada `?hoy=` solo en los builds de test y de desarrollo (nuevo ADR-13, sección 9.7); distribución como APK de producción firmado, con la clave fuera del repositorio (sección 8, D15); moneda ARS fija (sección 7.1, D14). Base funcional: visión v1.6. |
 | 1.5 | 14/11/2026 | Alineación con el plan de construcción v1.1 (DT-8): de la iteración 0 a la 6 se prueba solo en M1, y el teléfono (M3, M2 opcional) se usa recién en la iteración 7. El CI compila el APK de desarrollo desde la iteración 0 y las herramientas de Android se instalan en la iteración 7. Cambian las secciones 9.8, 9.9, 12 y 13. |
 | 1.6 | 14/11/2026 | Iteración 0: se fijan las versiones del stack (sección 3), con Node.js 24 LTS porque Angular 22 y Capacitor 8 ya no soportan Node 20. La regla de capas suma los elementos `app` (raíz de composición) y `testing`, y prohíbe los paquetes externos en `domain` y `application` (sección 4.2). Se agrega `presentation/shell/` a la estructura (sección 5). En la sección 8: el repositorio local queda creado, el flujo pasa a una rama por iteración (como el plan de construcción) y `Gasto Diario.xlsx` no se versiona. El umbral de cobertura está en `vitest.config.mts` (sección 9.8). Se borra de la sección 13 una tabla vieja de seis iteraciones que había quedado suelta. |
+| 1.7 | 22/11/2026 | Iteración 1: fórmulas nuevas `FormulasDia.progresoDia` (barra de la tarjeta) y `FormulasFechas.diaDelPeriodo` ("Día N"); `DiaPresupuesto` suma `diaDelPeriodo`, `disponiblePeriodo`, `progreso` y `causa` (§6.1 a §6.3). `EstadoAppQuery` devuelve la propuesta de período para P01 y `RegistrarIngreso` devuelve el ingreso (§6.4). Hojas con `useSetInputAPI` y `HojasService` (§6.5). Estructura con `environments/`, el mapper `periodo.registro.ts`, Dexie y `scripts/` (§5). Los specs de cualquier capa pueden usar `src/testing/` (§4.2). Fecha simulada recordada en la pestaña y verificada en el CI (§9.7). `RelojFijo` pasa a `infrastructure/system/` (§9.4). Trazabilidad actualizada (§9.6). Versiones de Dexie y `fake-indexeddb` (§3). Base funcional: visión v1.7. |

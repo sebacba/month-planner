@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Visión, alcance del MVP y reglas de negocio |
-| **Versión** | 1.6 |
-| **Fecha** | 14/11/2026 |
-| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.6 surgidos de la revisión del prototipo y de la planificación |
+| **Versión** | 1.7 |
+| **Fecha** | 22/11/2026 |
+| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.7 surgidos de la revisión del prototipo y de la planificación |
 | **Fuente** | Relevamiento de la planilla `Gasto Diario.xlsx` y sus scripts (`scripts.txt`) |
 
 ---
@@ -295,7 +295,7 @@ Notación: `I(≤D)` = ingresos con fecha ≤ D · `V(<D)` = gastos variables co
 | **RN-22** | Si el disponible al inicio del día es < 0, el presupuesto del día es negativo. Se muestra el valor negativo y una alerta con la causa principal: <br>• "Tus gastos fijos superan tus ingresos", si `A + I(≤D) − F(D) < 0`; <br>• "Superaste el ritmo de gasto del período", en otro caso. |
 | **RN-41** | **Avisos de carga inicial.** <br>• Si el período no tiene ingresos, el panel Hoy muestra el aviso "Cargá tus ingresos del mes", que reemplaza a la alerta de RN-22. <br>• Si el período no tiene **ningún** gasto fijo (en cualquier estado, incluido `omitido`), se muestra el aviso "Cargá tus gastos fijos del mes" en el panel Hoy, debajo del anterior, y arriba del listado de la pantalla Fijos. <br>• Cada aviso desaparece apenas se carga el primer movimiento de su tipo. Un período que se abre con fijos copiados de la plantilla (RN-07) no muestra el aviso de fijos. |
 | **RN-23** | *Eliminada en la v1.1.* Los vencimientos y las alertas de fijos vencidos quedan fuera del MVP (sección 3.2). El ID no se reutiliza. |
-| **RN-24** | Los cálculos internos usan precisión completa. Para mostrar, los montos se redondean a 2 decimales (o a enteros, según la configuración de visualización). |
+| **RN-24** | Los cálculos internos usan precisión completa. Para mostrar, los montos se redondean al peso entero, sin centavos y con separador de miles (por ejemplo, `$ 29.296`). No hay una configuración de visualización. |
 
 ### 6.6 Cierre y arrastre
 | ID | Regla |
@@ -392,3 +392,4 @@ Todas las decisiones que estaban abiertas quedaron resueltas en la versión 1.0.
 | 1.4 | 13/11/2026 | Los períodos no se numeran: se nombran "Período del dd/mm al dd/mm", con el fin estimado si están abiertos o la fecha de cierre si están cerrados (nueva RN-45). Cambian F01 y el glosario. Se agrega la decisión D12. |
 | 1.5 | 14/11/2026 | El MVP sale solo para Android: se agrega la decisión D13, la restricción de plataforma en la sección 3.3 y la versión para iOS en la sección 3.2 (excluido). |
 | 1.6 | 14/11/2026 | Decisiones de la planificación: la moneda queda fija en ARS sin pantalla de configuración (D14) y la app se distribuye como APK de producción firmado, sin Google Play (D15). Cambian las secciones 3.2 y 3.3. |
+| 1.7 | 22/11/2026 | Iteración 1: RN-24 se redacta sin la "configuración de visualización", que no existe en el MVP; los montos se muestran siempre en pesos enteros (alineado con el diseño funcional §2.5). |
