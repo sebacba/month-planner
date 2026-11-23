@@ -1,0 +1,77 @@
+.encabezado {
+  margin-bottom: 16px;
+}
+
+.nombre {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  margin: 8px 0 6px;
+}
+
+.subtitulo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.fin-estimado {
+  color: var(--mp-brand);
+  font-weight: 600;
+}
+
+.accesos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.principal {
+  cursor: pointer;
+  margin: 16px 0;
+}
+
+.fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.monto-principal {
+  font-size: 3rem;
+  line-height: 1.1;
+  margin: 12px 0;
+  color: var(--color-semaforo);
+}
+
+.barra {
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-semaforo) 14%, transparent);
+}
+
+.relleno {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-semaforo);
+}
+
+.detalle {
+  margin: 12px 0;
+}
+
+.enlace {
+  color: var(--mp-brand);
+  font-weight: 600;
+}
+
+.resumen .fila {
+  padding: 10px 0;
+}
+
+.resumen .fila + .fila {
+  border-top: 1px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
+}

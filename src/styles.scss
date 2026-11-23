@@ -20,3 +20,154 @@ ion-title,
 .texto-secundario {
   color: var(--mp-muted);
 }
+
+/* Contenido de cada pantalla: una columna con márgenes laterales (diseño funcional §2.1). */
+.pagina {
+  padding: 16px 16px 32px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* Tarjetas y listas sobre la superficie clara. */
+.tarjeta {
+  background: var(--mp-surface);
+  border: 1px solid color-mix(in srgb, var(--mp-ok) 18%, transparent);
+  border-radius: 24px;
+  padding: 18px 18px 20px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--mp-ink) 8%, transparent);
+}
+
+/* ---------- Semáforo (RN-21): cada estado define su color ---------- */
+.ok {
+  --color-semaforo: var(--mp-ok);
+}
+
+.warn {
+  --color-semaforo: var(--mp-warn);
+}
+
+.bad {
+  --color-semaforo: var(--mp-bad);
+}
+
+/* ---------- Avisos (diseño funcional §2.4) ---------- */
+.aviso {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 18px;
+  text-align: left;
+  font: inherit;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.aviso ion-icon {
+  flex: none;
+  font-size: 1.4rem;
+}
+
+.aviso.informativo {
+  color: var(--mp-brand);
+  background: color-mix(in srgb, var(--mp-brand) 14%, var(--mp-surface));
+}
+
+/* Botón secundario: fondo verde suave con borde. */
+ion-button.secundario {
+  --background: color-mix(in srgb, var(--mp-ok) 12%, var(--mp-surface));
+  --color: var(--mp-ink);
+  --border-radius: 16px;
+  border: 1.5px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
+  border-radius: 16px;
+  margin: 0;
+}
+
+/* ---------- Hojas inferiores (diseño funcional §2.1) ---------- */
+ion-modal.hoja-inferior {
+  --height: auto;
+  --max-height: 92%;
+  --border-radius: 28px 28px 0 0;
+  --background: var(--mp-surface);
+  align-items: flex-end;
+}
+
+ion-modal.hoja-inferior .ion-page {
+  position: relative;
+  contain: content;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.hoja {
+  display: block;
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.titulo-hoja {
+  font-size: 1.75rem;
+  margin: 4px 0 16px;
+}
+
+/* ---------- Campos de formulario ---------- */
+.etiqueta {
+  display: block;
+  color: var(--mp-muted);
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 14px 0 6px;
+}
+
+.campo {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
+  background: color-mix(in srgb, var(--mp-ok) 12%, var(--mp-surface));
+  color: var(--mp-ink);
+  font: inherit;
+  font-size: 1.1rem;
+  outline: none;
+}
+
+.campo:focus {
+  border-color: var(--mp-brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mp-brand) 30%, transparent);
+}
+
+.campo.con-error {
+  border-color: var(--mp-bad);
+}
+
+.campo-monto {
+  font-family: var(--mp-font-display);
+  font-weight: 700;
+  font-size: 2rem;
+  min-height: 64px;
+}
+
+.error {
+  color: var(--mp-bad);
+  font-size: 0.9rem;
+  margin: 6px 2px 0;
+}
+
+.nota {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  margin: 16px 0;
+}
+
+ion-button {
+  --border-radius: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  min-height: 48px;
+}

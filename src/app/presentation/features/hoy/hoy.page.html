@@ -1,0 +1,90 @@
+<ion-content>
+  @if (panel(); as p) {
+    <div class="pagina">
+      <header class="encabezado">
+        <h1 class="display nombre">{{ p.nombre }}</h1>
+        <p class="subtitulo">
+          <span class="texto-secundario">Día {{ p.dia.diaDelPeriodo }}</span>
+          <span class="fin-estimado">Fin estimado {{ p.finEstimado | fecha }}</span>
+        </p>
+      </header>
+
+      <div class="accesos">
+        <ion-button class="secundario" fill="clear" (click)="nuevoIngreso()">+ Ingreso</ion-button>
+      </div>
+
+      @for (aviso of p.avisos; track aviso) {
+        @switch (aviso) {
+          @case ('cargar-ingresos') {
+            <button type="button" class="aviso informativo" (click)="nuevoIngreso()">
+              <ion-icon name="alert-circle-outline" aria-hidden="true" />
+              <span
+                ><strong>Cargá tus ingresos del mes.</strong> Con eso calculamos cuánto podés gastar
+                por día.</span
+              >
+            </button>
+          }
+        }
+      }
+
+      @if (p.mostrarTarjeta) {
+        <section
+          class="tarjeta principal"
+          role="button"
+          tabindex="0"
+          aria-label="Hoy podés gastar: ver cómo se calcula"
+          (click)="verDesglose()"
+          (keydown.enter)="verDesglose()"
+        >
+          <div class="fila">
+            <span class="texto-secundario">Hoy podés gastar</span>
+            <app-semaforo-pill [estado]="p.dia.semaforo" />
+          </div>
+          <p
+            class="display monto monto-principal"
+            data-testid="puedo-gastar"
+            [class]="p.dia.semaforo"
+          >
+            {{ p.dia.saldo | monto }}
+          </p>
+          <div
+            class="barra"
+            role="progressbar"
+            aria-label="Gastado hoy sobre el presupuesto de hoy"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [class]="p.dia.semaforo"
+            [attr.aria-valuenow]="porcentaje()"
+          >
+            <div class="relleno" [style.width.%]="porcentaje()"></div>
+          </div>
+          <p class="fila detalle">
+            <span class="texto-secundario">Presupuesto de hoy</span>
+            <strong class="monto" data-testid="presupuesto-hoy">{{
+              p.dia.presupuesto | monto
+            }}</strong>
+          </p>
+          <span class="enlace">Ver cómo se calcula ›</span>
+        </section>
+      }
+
+      <section class="tarjeta resumen">
+        <div class="fila">
+          <span>Disponible del período</span>
+          <strong class="monto" data-testid="disponible-periodo">{{
+            p.dia.disponiblePeriodo | monto
+          }}</strong>
+        </div>
+        <div class="fila">
+          <span>Días restantes</span>
+          <span data-testid="dias-restantes">
+            <strong class="monto">{{ p.dia.diasRestantes }}</strong>
+            <small class="texto-secundario">
+              (hasta el {{ p.finEstimado | fecha }}, incluye hoy)</small
+            >
+          </span>
+        </div>
+      </section>
+    </div>
+  }
+</ion-content>

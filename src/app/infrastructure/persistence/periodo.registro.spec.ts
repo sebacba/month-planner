@@ -1,0 +1,75 @@
+import { unPeriodo } from '../../../testing/builders/periodo.builder';
+import { instantanea } from '../../../testing/contracts/periodo-repository.contract';
+import { aRegistro, desdeRegistro, RegistroGastoFijo } from './periodo.registro';
+
+const conLuzPagada = () =>
+  unPeriodo()
+    .id('p')
+    .conFijo((f) => f.id('luz').estimado(10_000).pagado(8_000, '2026-11-03'))
+    .build();
+
+describe('Registro de período (mapper de persistencia)', () => {
+  it('ida y vuelta sin perder datos', () => {
+    const p = unPeriodo()
+      .id('p')
+      .conArrastre(-50)
+      .conIngreso('2026-11-01', 100)
+      .conFijo((f) => f.omitido())
+      .conGasto('2026-11-02', 20, 'Uber')
+      .conGasto('2026-11-02', 30)
+      .cerradoEl('2026-11-05')
+      .build();
+    expect(instantanea(desdeRegistro(aRegistro(p)))).toEqual(instantanea(p));
+  });
+
+  it('guarda montos en centavos y fechas en ISO, sin datos calculados (RN-17)', () => {
+    const r = aRegistro(conLuzPagada());
+    expect(r.periodo).toEqual({
+      id: 'p',
+      inicio: '2026-11-01',
+      finEstimado: '2026-11-30',
+      estado: 'abierto',
+      fechaCierre: null,
+      arrastreCent: 0,
+    });
+    expect(r.fijos[0]).toEqual({
+      id: 'luz',
+      periodoId: 'p',
+      orden: 0,
+      concepto: 'Fijo',
+      estimadoCent: 1_000_000,
+      estado: 'pagado',
+      realCent: 800_000,
+      fechaPago: '2026-11-03',
+      fechaAlta: '2026-11-01',
+    });
+  });
+
+  it('ADR-12: rechaza un fijo pagado sin fecha de pago o sin monto real', () => {
+    const r = aRegistro(conLuzPagada());
+    const roto = (cambio: Partial<RegistroGastoFijo>) => ({
+      ...r,
+      fijos: r.fijos.map((f) => ({ ...f, ...cambio })),
+    });
+    expect(() => desdeRegistro(roto({ fechaPago: null }))).toThrow(/pagado/);
+    expect(() => desdeRegistro(roto({ realCent: null }))).toThrow(/pagado/);
+  });
+
+  it('rechaza un período cerrado sin fecha de cierre', () => {
+    const r = aRegistro(unPeriodo().build());
+    expect(() => desdeRegistro({ ...r, periodo: { ...r.periodo, estado: 'cerrado' } })).toThrow(
+      /cerrado/,
+    );
+  });
+
+  it('recupera los movimientos en el orden en que se cargaron', () => {
+    const r = aRegistro(
+      unPeriodo().id('p').conIngreso('2026-11-03', 1).conIngreso('2026-11-01', 2).build(),
+    );
+    const desordenado = { ...r, ingresos: [...r.ingresos].reverse() };
+    expect(desdeRegistro(desordenado).ingresos.map((i) => i.id)).toEqual([
+      'ingreso-1',
+      'ingreso-2',
+    ]);
+  });
+});

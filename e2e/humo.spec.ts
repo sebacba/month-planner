@@ -7,13 +7,14 @@ const PESTANAS = [
   { nombre: 'Hoy', ruta: 'hoy' },
 ];
 
-/** Durante la transición conviven dos páginas: se busca el título dentro de la página de destino. */
-const tituloDe = (page: Page, ruta: string) => page.locator(`app-${ruta}-page ion-title`);
+/** Durante la transición conviven dos páginas: se busca dentro de la página de destino. */
+const pagina = (page: Page, ruta: string) => page.locator(`app-${ruta}-page`);
 
 test('se navega entre las cuatro pestañas', async ({ page }) => {
+  // Sin período abierto la app queda en el primer uso (RN-43): se inicia uno para ver las pestañas.
   await page.goto('/');
+  await page.getByText('Iniciar período').click();
   await expect(page).toHaveURL(/\/hoy$/);
-  await expect(tituloDe(page, 'hoy')).toBeVisible();
   await expect(page.locator('ion-tab-button')).toHaveText([
     'Hoy',
     'Movimientos',
@@ -24,7 +25,6 @@ test('se navega entre las cuatro pestañas', async ({ page }) => {
   for (const { nombre, ruta } of PESTANAS) {
     await page.locator('ion-tab-button', { hasText: nombre }).click();
     await expect(page).toHaveURL(new RegExp(`/${ruta}$`));
-    await expect(tituloDe(page, ruta)).toBeVisible();
-    await expect(tituloDe(page, ruta)).toHaveText(nombre);
+    await expect(pagina(page, ruta)).toBeVisible();
   }
 });
