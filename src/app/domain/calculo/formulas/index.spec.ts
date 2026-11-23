@@ -1,0 +1,25 @@
+import { FormulasAlertas } from './alertas';
+import { suma } from './comunes';
+import { FormulasDia } from './dia';
+import { FormulasFechas } from './fechas';
+import { FormulasFijos } from './fijos';
+import { Formulas } from './index';
+
+// La fachada compone los módulos sin agregar lógica (arquitectura §6.3, ADR-11).
+describe('Formulas (fachada)', () => {
+  it('expone las fórmulas de cada módulo, sin reemplazarlas', () => {
+    expect(Formulas.suma).toBe(suma);
+    expect(Formulas.comprometidoFijo).toBe(FormulasFijos.comprometidoFijo);
+    expect(Formulas.fijosComprometidos).toBe(FormulasFijos.fijosComprometidos);
+    expect(Formulas.diasRestantes).toBe(FormulasDia.diasRestantes);
+    expect(Formulas.disponibleInicio).toBe(FormulasDia.disponibleInicio);
+    expect(Formulas.presupuestoDia).toBe(FormulasDia.presupuestoDia);
+    expect(Formulas.saldoDia).toBe(FormulasDia.saldoDia);
+    expect(Formulas.disponiblePeriodo).toBe(FormulasDia.disponiblePeriodo);
+    expect(Formulas.progresoDia).toBe(FormulasDia.progresoDia);
+    expect(Formulas.semaforo).toBe(FormulasAlertas.semaforo);
+    expect(Formulas.causaDisponibleNegativo).toBe(FormulasAlertas.causaDisponibleNegativo);
+    expect(Formulas.finEstimadoPorDefecto).toBe(FormulasFechas.finEstimadoPorDefecto);
+    expect(Formulas.diaDelPeriodo).toBe(FormulasFechas.diaDelPeriodo);
+  });
+});
