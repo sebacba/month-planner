@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.6 |
-| **Fecha** | 22/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.6 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.7 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.2 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.7 (aprobado) |
+| **Versión** | 1.7 |
+| **Fecha** | 23/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.7 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.8 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.3 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.8 (aprobado) |
 
 ---
 
@@ -22,7 +22,7 @@ Actuá como un equipo formado por un desarrollador Angular y mobile senior, un a
 
 ## 1. Antes de hacer nada, leé todo de nuevo
 Leé completos estos documentos de `docs/`, aunque creas conocerlos:
-1. `vision-y-alcance-mvp.md`: fuente de verdad del producto (F01–F11, RN-01 a RN-45, decisiones D1–D15).
+1. `vision-y-alcance-mvp.md`: fuente de verdad del producto (F01–F11, RN-01 a RN-45, decisiones D1–D16).
 2. `diseno-funcional.md`: pantallas P01–P14, flujos, catálogo de mensajes y observaciones O1–O4. Si contradice al documento de visión, **manda el de visión**. Los documentos tienen que estar alineados: si encontrás algo que no concuerda, avisame antes de seguir y lo decidimos.
 3. `arquitectura.md`: stack, capas, clases, fórmulas (`domain/calculo/formulas/`), persistencia, estrategia test first, etapas de prueba M1–M3, convenciones y ADRs.
 4. `plan-construccion.md`: el paquete de la iteración {N} (historias, criterios de aceptación, tests a escribir primero, guía de prueba y checklist), las decisiones técnicas, las preguntas resueltas, los pendientes y el estado de las iteraciones anteriores.
@@ -112,8 +112,8 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | It. | Rama | Versión funcional al terminar | Pruebas manuales | Estado |
 |---|---|---|---|---|
 | 0 | `main` | Proyecto por defecto con las 4 pestañas vacías, en la PC | M1 | ✅ Terminada |
-| 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | 🔍 En revisión del usuario |
-| 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ⏳ Pendiente |
+| 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ✅ Terminada |
+| 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | 🔍 En revisión del usuario |
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ⏳ Pendiente |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ⏳ Pendiente |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
@@ -161,12 +161,21 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | DT-6 | **Datos de prueba entre iteraciones:** si una iteración cambia el esquema de Dexie, incluye una migración (`version(n).upgrade`). Si no es posible, la guía de prueba avisa que hay que borrar los datos del sitio. | Hasta la iteración 7 los datos son de prueba, pero conviene no perderlos sin aviso. | ✅ Aplicada |
 | DT-7 | **Fecha simulada solo en los builds de desarrollo**, con el parámetro `?hoy=AAAA-MM-DD`, que reemplaza el `Reloj` por un `RelojFijo`. No existe en el build de producción (se descarta en la compilación). | Varias reglas dependen del paso de los días (presupuesto, historial, fin estimado, cierre) y no se pueden probar a mano sin esperar días reales. La arquitectura ya prevé el mismo mecanismo para los e2e (sección 9.7). | ✅ Aprobada (arquitectura v1.4, ADR-13) |
 | DT-8 | **Hasta la iteración 6, las pruebas manuales son solo en el navegador de la PC con emulación mobile (M1).** El teléfono se usa recién en la iteración 7, que es la final: ahí se instalan las herramientas de Android y se prueba la app nativa (M3). | Decisión del usuario. Las herramientas de Android y el teléfono no hacen falta mientras se construye. Para no descubrir tarde problemas del build de Android, el CI compila el APK de desarrollo desde la iteración 0. | ✅ Aplicada (arquitectura v1.5, sección 9.9) |
-| DT-9 | **Versiones del stack y Node.js 24 LTS** (iteración 0): Node 24.22.3, Angular 22.2, Ionic 9.0, Capacitor 8.6, Vitest 5.1, Playwright 1.65, ESLint 9 y eslint-plugin-boundaries 7.4. Solo se instala Chromium para Playwright. El presupuesto de tamaño del bundle inicial sube a 800 kB (aviso) y 1,5 MB (error). | Angular 22 y Capacitor 8 no soportan Node 20. Node 24 es LTS hasta 2028 y tiene más rodaje que la 26. Los perfiles mobile de Playwright usan Chromium. Ionic ocupa unos 550 kB y la app se carga desde el teléfono, sin red. | ✅ Aplicada (arquitectura v1.6, sección 3) |
+| DT-9 | **Versiones del stack y Node.js 24 LTS** (iteración 0): Node 24.22.3, Angular 22.2, Ionic 9.0, Capacitor 8.6, Vitest 5.1, Playwright 1.65, ESLint 9 y eslint-plugin-boundaries 7.4. Solo se instala Chromium para Playwright. El presupuesto de tamaño del bundle inicial sube a 800 kB (aviso) y 1,5 MB (error); en la iteración 2 el aviso pasa a 1 MB, por decisión del usuario. | Angular 22 y Capacitor 8 no soportan Node 20. Node 24 es LTS hasta 2028 y tiene más rodaje que la 26. Los perfiles mobile de Playwright usan Chromium. Ionic ocupa unos 550 kB y la app se carga desde el teléfono, sin red. | ✅ Aplicada (arquitectura v1.6, sección 3) |
 | DT-10 | **Persistencia web con Dexie (esquema versión 1):** tablas `periodos`, `ingresos`, `gastosFijos` y `gastosVariables` como en la arquitectura §7.1, con un campo `orden` para recuperar los movimientos en el orden en que se cargaron. Un mismo *mapper* plano (`periodo.registro.ts`) sirve al repositorio en memoria y a Dexie. IndexedDB no tiene índices únicos parciales: RN-02 se verifica dentro de la transacción de `guardar`. | Mismo contrato para todas las implementaciones y un solo lugar donde se arma el agregado (y se rechaza un fijo pagado sin fecha de pago, ADR-12). | ✅ Aplicada (iteración 1) |
 | DT-11 | **Detalles de la fecha simulada (DT-7):** `?hoy=` se recuerda en el `sessionStorage` de la pestaña, para navegar y recargar sin repetir el parámetro; `?hoy=` vacío vuelve a la fecha real. Con la fecha simulada, `ahora()` usa la hora real. `npm run verificar:build` (también en el CI) falla si el bundle de producción contiene el reloj simulado. | Sin recordar la fecha, el parámetro se pierde al cambiar de pestaña. La verificación cubre el riesgo de la sección 14. | ✅ Aplicada (iteración 1) |
 | DT-12 | **Hojas inferiores con `HojasService` y `provideIonicAngular({ useSetInputAPI: true })`.** Ionic reserva la propiedad `modal` en los componentes que abre como hoja. | Sin `useSetInputAPI`, Ionic pisa los *signal inputs* con valores comunes y la hoja no se abre; lo detectaron los e2e. | ✅ Aplicada (iteración 1) |
 | DT-13 | **Los `*.spec.ts` de cualquier capa pueden usar `src/testing/`** (builders, fakes, matchers y contratos). Para el resto del código, la regla de capas no cambia. | La arquitectura (§9.4) pone los builders en `src/testing/`, y sin esta excepción los specs del dominio no podían usarlos. | ✅ Aplicada (arquitectura v1.7, §4.2) |
 | DT-14 | **Alcance mínimo de la iteración 1 que anticipa piezas posteriores:** `Concepto` solo limpia espacios y valida el largo (RN-39); la normalización (RN-34) llega en la 3. `GastoVariable` y `GastoFijo` todavía no tienen categoría (iteraciones 2 y 4). P03 muestra todas las líneas del diseño, con el arrastre y los fijos en $ 0 mientras no existan. RN-17 se verifica con dos períodos armados con el builder; `editarGasto` llega en la 2. | No adelantar funcionalidad y que la UI ya tenga la forma definitiva. | ✅ Aplicada (iteración 1) |
+| DT-15 | **Categorías como unión de literales con los nombres de F06 tal cual** ("Educación", con tilde), y `aCategoria` para validar los datos que llegan de la UI o de la base (RN-32 si no existe, RN-33 si falta). | Es una lista cerrada que solo cambia con una versión nueva; guardar el nombre visible evita una tabla de traducción. | ✅ Aplicada (iteración 2, arquitectura v1.8) |
+| DT-16 | **Dexie, esquema versión 2:** los gastos variables guardan la categoría y la migración pone "Otros" a los que no la tienen. | DT-6: no perder datos de prueba. En la iteración 1 no se podían cargar gastos, así que en la práctica no hay ninguno sin categoría. | ✅ Aplicada (iteración 2) |
+| DT-17 | **Confirmación de eliminación con `ion-alert`** (`ConfirmarEliminacionService`): "¿Eliminar este movimiento?", con **Cancelar** y **Eliminar**. | En Android se ve como el diálogo del sistema y no suma dependencias. Si en la iteración 7 hace falta el diálogo nativo, se cambia por `@capacitor/dialog` sin tocar el resto. | ✅ Aplicada (iteración 2) |
+| DT-18 | **«Deshacer» con comandos `RestaurarGasto` y `RestaurarIngreso`**, que devuelven el movimiento a su lugar original. El mensaje dura 6 segundos, como en el prototipo, y el store devuelve la función que deshace. | RN-31: deshacer de inmediato, sin perder el orden de carga. | ✅ Aplicada (iteración 2) |
+| DT-19 | **"Te pasaste $X" sale de `FormulasDia.excedidoDia`** y los totales de Movimientos, del servicio de dominio `ResumenMovimientos` (con `Formulas.suma`). | DR-7: ninguna cuenta fuera de `formulas/`; los componentes solo muestran. | ✅ Aplicada (iteración 2, arquitectura v1.8) |
+| DT-20 | **Los casos de `movimientos.spec.ts` se reparten** en `gasto-variable.spec.ts`, `periodo.spec.ts` y `registrar-gasto.spec.ts`. | La convención es un spec al lado de cada archivo de producción, y no hay un archivo `movimientos.ts`. | ✅ Aplicada (iteración 2, arquitectura v1.8 §9.6) |
+| DT-21 | **Una misma hoja para el alta y la edición** (P04 con `ingreso`, P05 con `gasto`) y `formulario-movimiento.ts` con lo común: errores por campo y el flujo confirmar → eliminar → cerrar → «Deshacer». | Menos código repetido entre ingresos y gastos; la iteración 3 cambia el campo Concepto en un solo lugar por hoja. | ✅ Aplicada (iteración 2) |
+| DT-22 | **e2e con ayudas comunes** (`e2e/ayudas.ts`) y localizadores dentro de la página activa (`app-movimientos-page`). | Ionic deja las otras pestañas en el DOM, ocultas: sin acotar, un mismo gasto aparece dos veces (lo detectaron los e2e). | ✅ Aplicada (iteración 2) |
+| DT-23 | **Mensajes temporales encima de la barra de pestañas y «Deshacer» inmediato.** `MensajesService` ancla el toast a la barra (`positionAnchor`, id `barra-pestanas`) cuando está en pantalla; en P01, sin barra, queda abajo. «Deshacer» responde en el `handler` del botón, sin esperar `onDidDismiss`. | En la prueba en Chrome el toast tapaba las pestañas y el movimiento tardaba unos 1,6 s en volver, porque se esperaba la animación de salida. | ✅ Aplicada (iteración 2, arquitectura v1.8 §6.5) |
 
 ---
 
@@ -364,10 +373,10 @@ Gastos variables en la UI, fijos en la UI, autocompletado, aviso de fijos (llega
 - [x] H1.5 Persistencia con Dexie y suite de contrato
 - [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
 - [x] Trazabilidad RN → test y documentación actualizadas
-- [ ] Revisión del usuario: ok
+- [x] Revisión del usuario: ok
 - [x] Prueba manual M1: ok (23/11/2026)
-- [ ] Commit, push y PR (usuario) con el CI en verde
-- [ ] Merge a `main` (usuario)
+- [x] Commit, push y PR (usuario) con el CI en verde (PR #1)
+- [x] Merge a `main` (usuario) (commit `c44f917`)
 
 ---
 
@@ -402,8 +411,8 @@ Gastos variables en la UI, fijos en la UI, autocompletado, aviso de fijos (llega
   - Tocar un gasto de hoy abre P05 en modo edición.
 
 **H2.3 — Alerta de disponible negativo (P02)**
-- *Reglas:* RN-22 (causa "ritmo de gasto"; la causa por fijos se ve en la iteración 4) y RN-41 (la alerta reemplaza al aviso de ingresos).
-- *Criterio de aceptación:* con ingresos cargados y un disponible menor a 0, se muestra "Disponible negativo. Superaste el ritmo de gasto del período." y el monto negativo.
+- *Reglas:* RN-22 (visión v1.8; causa "ritmo de gasto"; la causa por fijos se ve en la iteración 4) y RN-41 (la alerta reemplaza al aviso de ingresos).
+- *Criterio de aceptación:* con ingresos cargados, apenas el disponible del período queda por debajo de 0 (con el gasto de hoy incluido), se muestra "Disponible negativo. Superaste el ritmo de gasto del período." y el monto negativo, en ese mismo momento.
 
 **H2.4 — Movimientos, edición y eliminación (P06, P04 y P05 en edición)**
 - *Reglas:* RN-17, RN-29 a RN-31.
@@ -423,7 +432,7 @@ Gastos variables en la UI, fijos en la UI, autocompletado, aviso de fijos (llega
 | Archivo | Casos principales |
 |---|---|
 | `categoria.spec.ts` | RN-32, RN-33: lista cerrada; categoría obligatoria en gastos y prohibida en ingresos |
-| `movimientos.spec.ts` | RN-15 (fecha por defecto hoy, monto > 0), RN-29 (concepto opcional en gastos) |
+| ~~`movimientos.spec.ts`~~ → `gasto-variable.spec.ts`, `periodo.spec.ts`, `registrar-gasto.spec.ts` (DT-20) | RN-15 (fecha por defecto hoy, monto > 0), RN-29 (concepto opcional en gastos) |
 | `periodo.spec.ts` (amplía) | Editar y eliminar movimientos; restaurar lo eliminado; período cerrado rechaza los cambios |
 | `registrar-gasto.spec.ts`, `editar-gasto.spec.ts`, `eliminar-gasto.spec.ts` | Orquestación con repositorios en memoria; RN-17 |
 | `panel-hoy.query.spec.ts` (amplía) | Gastos de hoy, últimos 7 días, alerta RN-22 por ritmo de gasto |
@@ -442,7 +451,7 @@ Autocompletado de conceptos y categoría sugerida (iteración 3), fijos (iteraci
    2. Ver la lista de hoy, la barra y "Gastaste".
    3. Superar el presupuesto y ver "Te pasaste" en rojo.
    4. Con la fecha simulada, pasar al día siguiente: el presupuesto bajó y el cuadrado de ayer está rojo.
-   5. Gastar más que el disponible y ver la alerta de disponible negativo.
+   5. Gastar más que el disponible y ver la alerta de disponible negativo en ese mismo momento (RN-22, visión v1.8).
 2. **Movimientos:**
    1. Editar un gasto de ayer y ver que se recalcula hoy.
    2. Eliminar un gasto, tocar "Deshacer" y ver que vuelve.
@@ -450,18 +459,30 @@ Autocompletado de conceptos y categoría sugerida (iteración 3), fijos (iteraci
 3. **Listas largas:** cargar unos 20 gastos y ver que la lista se desplaza bien en el perfil de 360 × 640.
 4. **Carga rápida:** cargar un gasto en menos de 5 segundos. En el teléfono se vuelve a medir en la iteración 7.
 
+### Resultado de la ejecución (23/11/2026)
+- **Tests:** 510 unitarios y de componentes (51 archivos) y 14 escenarios e2e en los dos perfiles (28 ejecuciones). Cobertura: dominio 100 % de líneas y ramas, aplicación 100 %, infraestructura 100 % de líneas, presentación 96,7 % de líneas.
+- **Rojo → verde por historia (suite completa):** H2.1: 46 nuevos en rojo, 346 anteriores en verde → 400 en verde. H2.2: 17 en rojo → 418. H2.3: 6 en rojo → 429. H2.4: 69 en rojo → 507. Observaciones de la prueba en Chrome (DT-23): 2 en rojo → 510. Para ver el rojo con los tests anteriores pasando se usaron esqueletos que compilan sin implementar nada (el compilador de Angular frena toda la suite si falta un tipo).
+- **Decisiones:** RN-22 cambia en la visión v1.8 (D16, pregunta resuelta 13); Hoy sin ingresos (pregunta resuelta 14); DT-15 a DT-23; el aviso del bundle sube a 1 MB (DT-9).
+- **Fuera de lo previsto:**
+  - "Tocar un gasto de hoy abre P05 en modo edición" (criterio de H2.2) se hizo en H2.4, junto con la edición.
+  - Los e2e de E2E-06 se escribieron después de implementar H2.4. E2E-10 (O1) pasó sin cambios en el código: `ion-content` ya desplaza la lista; queda como test de regresión.
+  - El enlace "Historial ›" de "Últimos días" sigue para la iteración 5 (H5.3).
+  - El bundle inicial pesa 803,54 kB y superaba el aviso de 800 kB (DT-9). Por decisión del usuario, el aviso sube a 1 MB y el error queda en 1,5 MB.
+  - La prueba en Chrome del asistente encontró dos problemas de UX, ya corregidos (DT-23): «Deshacer» tardaba unos 1,6 s y el mensaje tapaba la barra de pestañas. Cada uno tiene su test unitario y su e2e.
+- **Errores que encontraron los e2e:** Ionic deja las otras pestañas en el DOM, ocultas, y los localizadores encontraban el mismo gasto dos veces (DT-22).
+
 ### Checklist de la iteración 2
-- [ ] Rama `iteracion-2-gastos-y-movimientos` creada desde `main`
-- [ ] Tests de cada historia escritos y vistos en rojo
-- [ ] H2.1 Cargar un gasto (P05)
-- [ ] H2.2 Gastos de hoy y últimos días
-- [ ] H2.3 Alerta de disponible negativo
-- [ ] H2.4 Movimientos, edición y eliminación con "Deshacer"
-- [ ] H2.5 Listas largas (O1) en Movimientos
-- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
-- [ ] Trazabilidad RN → test y documentación actualizadas
+- [x] Rama `iteracion-2-gastos-y-movimientos` creada desde `main`
+- [x] Tests de cada historia escritos y vistos en rojo
+- [x] H2.1 Cargar un gasto (P05)
+- [x] H2.2 Gastos de hoy y últimos días
+- [x] H2.3 Alerta de disponible negativo
+- [x] H2.4 Movimientos, edición y eliminación con "Deshacer"
+- [x] H2.5 Listas largas (O1) en Movimientos
+- [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [x] Trazabilidad RN → test y documentación actualizadas
 - [ ] Revisión del usuario: ok
-- [ ] Prueba manual M1: ok
+- [x] Prueba manual M1: ok (28/11/2026)
 - [ ] Commit, push y PR (usuario) con el CI en verde
 - [ ] Merge a `main` (usuario)
 
@@ -909,12 +930,13 @@ Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por
 
 | Pendiente | Iteración | Cómo se resuelve |
 |---|---|---|
-| O1 — Listas que se comprimían | 2 y 4 | Escenario E2E-10 en pantalla baja (360 × 640), en Movimientos y en Fijos. |
+| O1 — Listas que se comprimían | ✅ 2 (Movimientos) · 4 (Fijos) | Escenario E2E-10 en pantalla baja (360 × 640). Hecho en la iteración 2 para Movimientos; en la 4 se amplía a Fijos. |
 | O2 — Formato de montos al escribir | ✅ 1 (ingresos) · 4 (fijos) | `MontoInput` formatea con separador de miles mientras se escribe. Hecho en la iteración 1 para los ingresos; en la 4 se usa en los fijos. |
 | O3 — Tarjeta principal sin ingresos | ✅ Resuelto (iteración 1) | Se oculta hasta que haya ingresos (diseño funcional v1.1). |
 | O4 — Título largo del período | 1 (M1, pantalla angosta) y 7 (M3) | Revisión con el perfil de 360 × 640 y después en el teléfono; si hace falta, se ajusta el tamaño o el corte de línea. En la iteración 1 ocupa dos líneas en 360 px, igual que en el prototipo; aprobado en la prueba manual M1 (23/11/2026). Falta validarlo en el teléfono (M3). |
-| Confirmación de eliminación | 2 | Diálogo nativo con "Cancelar" y "Eliminar", y "Deshacer" en el mensaje (diseño funcional v1.1). |
+| Confirmación de eliminación | ✅ Resuelto (iteración 2) | `ion-alert` con "Cancelar" y "Eliminar", y "Deshacer" en el mensaje (DT-17). Se revisa en el teléfono en la iteración 7. |
 | Qué documento manda ante contradicciones de comportamiento | ✅ Resuelto (v1.4) | Manda el documento de visión. Se corrigió el prompt de la sección 0 (pregunta resuelta 8). |
+| Presupuesto de tamaño del bundle inicial (DT-9) | ✅ Resuelto (iteración 2) | El aviso sube a 1 MB y el error queda en 1,5 MB (decisión del usuario). El bundle inicial pesa 803,54 kB. |
 | `npm audit`: 7 vulnerabilidades moderadas en herramientas de desarrollo (`typescript-eslint`, vía `angular-eslint`) | Cuando salga una versión corregida, a más tardar en la 7 | Vienen de la iteración 0 y no llegan a la app: `npm audit --omit=dev` no encuentra ninguna. Se actualizan `angular-eslint` y `typescript-eslint` cuando haya una versión compatible con la corrección, con la suite y el lint en verde. |
 
 ---
@@ -962,6 +984,8 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 10 | RN-24 menciona una "configuración de visualización" que no existe en el MVP (iteración 1) | Los montos se muestran siempre en pesos enteros, sin configuración | Visión v1.7 (RN-24) |
 | 11 | RN-42 aplicada al pie de la letra da 31/03 → 29/04 y, en un año no bisiesto, 28/01 a 31/01 → 27/02 (iteración 1) | Se aplica tal cual está escrita | `formulas/fechas.spec.ts` |
 | 12 | Mensaje para un concepto de más de 40 caracteres (RN-39), que no estaba en el catálogo (iteración 1) | El campo no deja escribir más de 40 y el dominio responde "El concepto puede tener hasta 40 caracteres." | Diseño funcional v1.2 (§6.2) |
+| 13 | RN-22 disparaba la alerta con el disponible al inicio del día, así que un gasto excesivo recién la mostraba al día siguiente; H2.3 y la guía esperaban verla en el momento (iteración 2) | La alerta aparece en el mismo momento en que el disponible del período queda negativo, con el gasto de hoy incluido. El presupuesto del día no cambia | Visión v1.8 (RN-22, F07, D16); diseño funcional v1.3 (P02, §6.1); `formulas/alertas.ts` |
+| 14 | Qué se ve en Hoy sin ingresos, ahora que hay gastos (iteración 2) | Los gastos de hoy se ven siempre, para poder corregirlos; los "Últimos días" se ocultan junto con la tarjeta principal | Diseño funcional v1.3 (P02) |
 
 ---
 
@@ -978,3 +1002,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.4 | 14/11/2026 | Se resuelve el pendiente sobre qué documento manda: ante una contradicción manda el documento de visión, y las diferencias se avisan y se deciden con el usuario (prompt de la sección 0, pregunta resuelta 8). La iteración 0 queda terminada: push hecho y CI en verde, incluido el APK de desarrollo. |
 | 1.5 | 14/11/2026 | Prompt de la sección 0: el rol pasa a ser un equipo formado por un desarrollador Angular y mobile senior, un analista de sistemas, un technical leader y un arquitecto senior. |
 | 1.6 | 22/11/2026 | Ejecución de la iteración 1: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-10 a DT-14 y preguntas resueltas 9 a 12 (orden de los avisos, RN-24 en pesos enteros, RN-42 literal y mensaje de RN-39). H5.2 sigue el orden de avisos de la visión. Prueba manual M1 aprobada (23/11/2026). Pendientes: O2 y O3 resueltos, O4 aprobado en M1 y uno nuevo sobre `npm audit` en las herramientas de desarrollo. Bases: visión v1.7, diseño funcional v1.2 y arquitectura v1.7. |
+| 1.7 | 23/11/2026 | La iteración 1 queda terminada (PR #1 mergeado, commit `c44f917`) y se marcan sus ítems del usuario. Ejecución de la iteración 2: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-15 a DT-23 (la 23, por la prueba en Chrome: mensajes encima de las pestañas y «Deshacer» inmediato) y preguntas resueltas 13 (RN-22 en el momento) y 14 (Hoy sin ingresos). H2.3 y la guía de prueba siguen la RN-22 de la visión v1.8, y los casos de `movimientos.spec.ts` se reparten (DT-20). Pendientes: O1 resuelto en Movimientos, confirmación de eliminación resuelta y presupuesto del bundle resuelto (aviso en 1 MB, DT-9). El prompt de la sección 0 menciona D1–D16. Prueba manual M1 aprobada (28/11/2026). Bases: visión v1.8, diseño funcional v1.3 y arquitectura v1.8. |
