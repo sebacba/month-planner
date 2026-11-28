@@ -20,6 +20,10 @@ describe('Ingreso', () => {
     expect(i.monto.centavos).toBe(30_000_000);
   });
 
+  it('RN-33: los ingresos no tienen categoría', () => {
+    expect('categoria' in crear(pesos(1))).toBe(false);
+  });
+
   it.each([0, -1])('RN-14: el monto tiene que ser mayor a cero (%s)', (valor) => {
     expect(() => crear(pesos(valor))).toThrowRegla('RN-14');
     expect(() => crear(pesos(valor))).toThrow('Ingresá un monto mayor a cero.');

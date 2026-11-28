@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import { addIcons } from 'ionicons';
+import { ID_BARRA_PESTANAS } from '../ui/mensajes.service';
 import { barChartOutline, repeatOutline, swapVerticalOutline, todayOutline } from 'ionicons/icons';
 
 interface Pestana {
@@ -16,7 +17,7 @@ interface Pestana {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-tabs>
-      <ion-tab-bar slot="bottom">
+      <ion-tab-bar slot="bottom" [id]="idBarra">
         @for (pestana of pestanas; track pestana.ruta) {
           <ion-tab-button [tab]="pestana.ruta">
             <ion-icon [name]="pestana.icono" aria-hidden="true" />
@@ -28,6 +29,7 @@ interface Pestana {
   `,
 })
 export class TabsPage {
+  protected readonly idBarra = ID_BARRA_PESTANAS;
   protected readonly pestanas: readonly Pestana[] = [
     { ruta: 'hoy', nombre: 'Hoy', icono: 'today-outline' },
     { ruta: 'movimientos', nombre: 'Movimientos', icono: 'swap-vertical-outline' },

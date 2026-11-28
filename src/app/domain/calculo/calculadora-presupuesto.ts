@@ -16,6 +16,8 @@ export interface DiaPresupuesto {
   readonly disponibleInicio: number;
   readonly presupuesto: number;
   readonly saldo: number;
+  /** "Te pasaste $X": lo gastado por encima del presupuesto del día (0 si no se pasó). */
+  readonly excedido: number;
   readonly disponiblePeriodo: number;
   readonly progreso: number;
   readonly semaforo: Semaforo;
@@ -57,6 +59,7 @@ export const CalculadoraPresupuesto = {
       disponibleInicio,
       presupuesto,
       saldo,
+      excedido: Formulas.excedidoDia(saldo),
       disponiblePeriodo: Formulas.disponiblePeriodo(t),
       progreso: Formulas.progresoDia(t.gastoDelDia, presupuesto),
       semaforo: Formulas.semaforo(saldo, presupuesto),

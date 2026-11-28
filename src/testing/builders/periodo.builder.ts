@@ -1,3 +1,4 @@
+import { Categoria } from '../../app/domain/catalogo/categoria';
 import { Concepto } from '../../app/domain/catalogo/concepto';
 import { GastoFijo } from '../../app/domain/periodo/gasto-fijo';
 import { GastoVariable } from '../../app/domain/periodo/gasto-variable';
@@ -58,13 +59,19 @@ export class PeriodoBuilder {
     return this;
   }
 
-  conGasto(iso: string, valor: number, concepto: string | null = null): this {
+  conGasto(
+    iso: string,
+    valor: number,
+    concepto: string | null = null,
+    categoria: Categoria = 'Otros',
+  ): this {
     const numero = this.gastos.length + 1;
     this.gastos.push(
       GastoVariable.crear({
         id: `gasto-${numero}`,
         fecha: fecha(iso),
         concepto: concepto === null ? null : Concepto.crear(concepto),
+        categoria,
         monto: pesos(valor),
         creadoEn: numero,
       }),

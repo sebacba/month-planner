@@ -45,6 +45,28 @@ describe('Registro de período (mapper de persistencia)', () => {
     });
   });
 
+  it('RN-33: guarda la categoría del gasto variable', () => {
+    const r = aRegistro(
+      unPeriodo().id('p').conGasto('2026-11-02', 20, 'Uber', 'Transporte').build(),
+    );
+    expect(r.gastos[0]).toEqual({
+      id: 'gasto-1',
+      periodoId: 'p',
+      orden: 0,
+      fecha: '2026-11-02',
+      concepto: 'Uber',
+      categoria: 'Transporte',
+      montoCent: 2_000,
+      creadoEn: 1,
+    });
+  });
+
+  it('RN-32: rechaza un gasto guardado con una categoría que no existe', () => {
+    const r = aRegistro(unPeriodo().id('p').conGasto('2026-11-02', 20).build());
+    const roto = { ...r, gastos: r.gastos.map((g) => ({ ...g, categoria: 'Mascotas' })) };
+    expect(() => desdeRegistro(roto)).toThrowRegla('RN-32');
+  });
+
   it('ADR-12: rechaza un fijo pagado sin fecha de pago o sin monto real', () => {
     const r = aRegistro(conLuzPagada());
     const roto = (cambio: Partial<RegistroGastoFijo>) => ({

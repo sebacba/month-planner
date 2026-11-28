@@ -63,6 +63,115 @@ describe('PanelHoyQuery', () => {
     expect(panel?.dia.presupuesto).toBeCloseToPesos(5_035.71, 2);
   });
 
+  describe('RN-22: alerta de disponible negativo', () => {
+    it('sin causa mientras el disponible del período es ≥ 0', async () => {
+      const panel = await consultar('2026-11-14', unPeriodo().conIngreso('2026-11-01', 10_000));
+      expect(panel?.alerta).toBeNull();
+    });
+
+    it('aparece en el mismo momento en que el gasto de hoy deja el período en negativo', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        unPeriodo().conIngreso('2026-11-01', 10_000).conGasto('2026-11-14', 12_000),
+      );
+      expect(panel?.dia.disponibleInicio).toBeGreaterThan(0);
+      expect(panel?.alerta).toBe('ritmo-de-gasto');
+    });
+
+    it('sigue al día siguiente, con el presupuesto negativo', async () => {
+      const panel = await consultar(
+        '2026-11-15',
+        unPeriodo().conIngreso('2026-11-01', 10_000).conGasto('2026-11-14', 12_000),
+      );
+      expect(panel?.dia.presupuesto).toBeLessThan(0);
+      expect(panel?.alerta).toBe('ritmo-de-gasto');
+    });
+
+    it('informa la causa "fijos superan ingresos"', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        unPeriodo()
+          .conIngreso('2026-11-01', 10_000)
+          .conFijo((f) => f.estimado(15_000)),
+      );
+      expect(panel?.alerta).toBe('fijos-superan-ingresos');
+    });
+
+    it('RN-41: sin ingresos, el aviso de ingresos va en lugar de la alerta', async () => {
+      const panel = await consultar('2026-11-14', unPeriodo().conGasto('2026-11-14', 1_000));
+      expect(panel?.dia.disponiblePeriodo).toBeLessThan(0);
+      expect(panel?.avisos).toEqual(['cargar-ingresos']);
+      expect(panel?.alerta).toBeNull();
+    });
+  });
+
+  describe('gastos de hoy (P02)', () => {
+    it('lista solo los de hoy, del más nuevo al más viejo', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        unPeriodo()
+          .conGasto('2026-11-13', 1_000, 'Ayer')
+          .conGasto('2026-11-14', 2_000, 'Uber', 'Transporte')
+          .conGasto('2026-11-14', 3_000, null, 'Salud'),
+      );
+      expect(panel?.gastosHoy).toEqual([
+        {
+          id: 'gasto-3',
+          fecha: expect.objectContaining({ iso: '2026-11-14' }),
+          concepto: null,
+          categoria: 'Salud',
+          monto: 300_000,
+        },
+        {
+          id: 'gasto-2',
+          fecha: expect.objectContaining({ iso: '2026-11-14' }),
+          concepto: 'Uber',
+          categoria: 'Transporte',
+          monto: 200_000,
+        },
+      ]);
+      expect(panel?.dia.gastoDelDia).toBe(500_000);
+    });
+
+    it('sin gastos hoy, la lista está vacía', async () => {
+      expect((await consultar('2026-11-14'))?.gastosHoy).toEqual([]);
+    });
+  });
+
+  describe('últimos días (P02)', () => {
+    it('RN-21: hasta 7 días con el semáforo de cada uno, terminando hoy', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        unPeriodo()
+          .desde('2026-11-01')
+          .hasta('2026-11-30')
+          .conIngreso('2026-11-01', 300_000)
+          .conGasto('2026-11-13', 50_000),
+      );
+      const dias = panel?.ultimosDias ?? [];
+      expect(dias.map((d) => d.fecha.iso)).toEqual([
+        '2026-11-08',
+        '2026-11-09',
+        '2026-11-10',
+        '2026-11-11',
+        '2026-11-12',
+        '2026-11-13',
+        '2026-11-14',
+      ]);
+      expect(dias.map((d) => d.semaforo)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok', 'bad', 'ok']);
+      expect(dias.map((d) => d.esHoy)).toEqual([false, false, false, false, false, false, true]);
+    });
+
+    it('al empezar el período hay menos de 7 días', async () => {
+      const panel = await consultar('2026-11-03', unPeriodo().desde('2026-11-01'));
+      expect(panel?.ultimosDias.map((d) => d.fecha.iso)).toEqual([
+        '2026-11-01',
+        '2026-11-02',
+        '2026-11-03',
+      ]);
+    });
+  });
+
   it('RN-42: después del fin estimado, todo el disponible queda para hoy', async () => {
     const panel = await consultar(
       '2026-12-02',

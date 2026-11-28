@@ -11,7 +11,16 @@
 
       <div class="accesos">
         <ion-button class="secundario" fill="clear" (click)="nuevoIngreso()">+ Ingreso</ion-button>
+        <ion-button (click)="nuevoGasto()">+ Gasto</ion-button>
       </div>
+
+      <!-- F07: la alerta de RN-22 ocupa el lugar del aviso de ingresos, antes del de fijos. -->
+      @if (p.alerta; as causa) {
+        <div class="aviso alerta" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true" />
+          <span><strong>Disponible negativo.</strong> {{ causas[causa] }}</span>
+        </div>
+      }
 
       @for (aviso of p.avisos; track aviso) {
         @switch (aviso) {
@@ -59,10 +68,19 @@
             <div class="relleno" [style.width.%]="porcentaje()"></div>
           </div>
           <p class="fila detalle">
-            <span class="texto-secundario">Presupuesto de hoy</span>
-            <strong class="monto" data-testid="presupuesto-hoy">{{
-              p.dia.presupuesto | monto
-            }}</strong>
+            <span class="texto-secundario" data-testid="gastado-hoy">
+              @if (p.dia.excedido > 0) {
+                Te pasaste <strong class="monto">{{ p.dia.excedido | monto }}</strong>
+              } @else {
+                Gastaste <strong class="monto">{{ p.dia.gastoDelDia | monto }}</strong>
+              }
+            </span>
+            <span class="texto-secundario"
+              >Presupuesto de hoy
+              <strong class="monto" data-testid="presupuesto-hoy">{{
+                p.dia.presupuesto | monto
+              }}</strong></span
+            >
           </p>
           <span class="enlace">Ver cómo se calcula ›</span>
         </section>
@@ -83,6 +101,44 @@
               (hasta el {{ p.finEstimado | fecha }}, incluye hoy)</small
             >
           </span>
+        </div>
+      </section>
+
+      @if (p.mostrarTarjeta) {
+        <section class="tarjeta ultimos" aria-labelledby="ultimos-titulo">
+          <h2 class="titulo-seccion" id="ultimos-titulo">Últimos días</h2>
+          <ol class="semana">
+            @for (d of p.ultimosDias; track d.fecha.iso) {
+              <li class="dia-semana">
+                <span
+                  class="cuadrado"
+                  data-testid="ultimo-dia"
+                  [class]="d.semaforo"
+                  [attr.aria-current]="d.esHoy ? 'date' : null"
+                  [attr.aria-label]="(d.fecha | fecha: 'con-dia') + ': ' + etiquetas[d.semaforo]"
+                >
+                  {{ d.fecha.dia }}
+                </span>
+                <small class="texto-secundario" aria-hidden="true">{{
+                  (d.fecha | fecha: 'con-dia').slice(0, 3)
+                }}</small>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+
+      <section class="gastos-hoy" aria-labelledby="gastos-hoy-titulo">
+        <h2 class="encabezado-lista">
+          <span id="gastos-hoy-titulo">Gastos de hoy</span>
+          <span class="monto" data-testid="total-gastos-hoy">{{ p.dia.gastoDelDia | monto }}</span>
+        </h2>
+        <div class="lista">
+          @for (g of p.gastosHoy; track g.id) {
+            <app-gasto-item [gasto]="g" (elegir)="editarGasto($event)" />
+          } @empty {
+            <p class="vacio texto-secundario">Todavía no cargaste gastos hoy. Usá «+ Gasto».</p>
+          }
         </div>
       </section>
     </div>

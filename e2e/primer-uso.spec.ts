@@ -1,29 +1,5 @@
-import { expect, Page, test } from '@playwright/test';
-
-/** Los montos llevan un espacio duro entre "$" y el número. */
-const monto = (texto: string) => new RegExp(texto.replace('$ ', '\\$\\s').replace(/\./g, '\\.'));
-
-const iniciarPeriodo = async (page: Page, hoy: string) => {
-  await page.goto(`/?hoy=${hoy}`);
-  await expect(page).toHaveURL(/\/inicio/);
-  await page.getByText('Iniciar período').click();
-  await expect(page).toHaveURL(/\/hoy$/);
-};
-
-/** P04: al abrir la hoja, el foco va solo al monto. Se espera eso antes de escribir, como el usuario. */
-const montoEnfocado = async (page: Page) => {
-  const campo = page.locator('ion-modal').getByLabel('Monto');
-  await expect(campo).toBeFocused();
-  return campo;
-};
-
-const cargarIngreso = async (page: Page, montoEscrito: string, concepto: string) => {
-  const hoja = page.locator('ion-modal');
-  if (montoEscrito !== '') await (await montoEnfocado(page)).pressSequentially(montoEscrito);
-  await hoja.getByLabel('Concepto').fill(concepto);
-  await hoja.getByText('Guardar ingreso').click();
-  await expect(hoja).toHaveCount(0);
-};
+import { expect, test } from '@playwright/test';
+import { cargarIngreso, iniciarPeriodo, monto, montoEnfocado } from './ayudas';
 
 test('E2E-07: en el primer uso solo se ve «Iniciar período» y no se puede navegar', async ({
   page,

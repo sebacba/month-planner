@@ -17,6 +17,7 @@ describe('Formulas (fachada)', () => {
     expect(Formulas.saldoDia).toBe(FormulasDia.saldoDia);
     expect(Formulas.disponiblePeriodo).toBe(FormulasDia.disponiblePeriodo);
     expect(Formulas.progresoDia).toBe(FormulasDia.progresoDia);
+    expect(Formulas.excedidoDia).toBe(FormulasDia.excedidoDia);
     expect(Formulas.semaforo).toBe(FormulasAlertas.semaforo);
     expect(Formulas.causaDisponibleNegativo).toBe(FormulasAlertas.causaDisponibleNegativo);
     expect(Formulas.finEstimadoPorDefecto).toBe(FormulasFechas.finEstimadoPorDefecto);

@@ -31,6 +31,9 @@ export const FormulasDia = {
   /** RN-20: A + I(≤hoy) − F(hoy) − V(≤hoy). */
   disponiblePeriodo: (t: TerminosDia): number => FormulasDia.disponibleInicio(t) - t.gastoDelDia,
 
+  /** RN-19, RN-20: "Te pasaste $X" en la tarjeta (P02): lo que el saldo del día quedó por debajo de cero. */
+  excedidoDia: (saldo: number): number => Math.max(0, -saldo),
+
   /**
    * Barra de la tarjeta principal (P02): lo gastado en el día sobre su presupuesto, entre 0 y 1.
    * Si el presupuesto es ≤ 0, la barra está llena.

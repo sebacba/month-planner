@@ -59,6 +59,15 @@ describe('FormulasDia', () => {
     },
   );
 
+  it.each`
+    saldo     | esperado
+    ${1_000}  | ${0}
+    ${0}      | ${0}
+    ${-2_000} | ${2_000}
+  `('RN-19, RN-20: "Te pasaste" con saldo $saldo → $esperado', ({ saldo, esperado }) => {
+    expect(FormulasDia.excedidoDia(saldo)).toBe(esperado);
+  });
+
   it('RN-20: el disponible del período descuenta también el gasto de hoy', () => {
     const t = terminos({
       arrastre: 1_000,

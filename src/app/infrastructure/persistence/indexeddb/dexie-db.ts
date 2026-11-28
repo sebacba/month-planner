@@ -1,3 +1,4 @@
+import { CATEGORIA_POR_DEFECTO } from '../../../domain/catalogo/categoria';
 import Dexie, { DexieOptions, Table } from 'dexie';
 import {
   RegistroGastoFijo,
@@ -25,6 +26,15 @@ export class MonthPlannerDb extends Dexie {
       gastosFijos: 'id, periodoId',
       gastosVariables: 'id, periodoId, [periodoId+fecha]',
     });
+    // Iteración 2: los gastos variables tienen categoría (RN-33). Los guardados sin ella pasan a "Otros".
+    this.version(2).upgrade((tx) =>
+      tx
+        .table<Partial<RegistroGastoVariable>>('gastosVariables')
+        .toCollection()
+        .modify((gasto) => {
+          gasto.categoria ??= CATEGORIA_POR_DEFECTO;
+        }),
+    );
   }
 
   /** Todas las tablas, para las transacciones que abarcan el agregado completo. */

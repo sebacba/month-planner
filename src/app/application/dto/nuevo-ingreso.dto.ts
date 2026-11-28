@@ -6,3 +6,6 @@ export interface NuevoIngresoDto {
   /** Fecha ISO `AAAA-MM-DD`. Si no se indica, es hoy. */
   fecha?: string;
 }
+
+/** Corrección de un ingreso ya cargado (P04 en edición): la fecha se indica siempre. */
+export type EdicionIngresoDto = NuevoIngresoDto & { fecha: string };

@@ -171,3 +171,66 @@ ion-button {
   letter-spacing: 0;
   min-height: 48px;
 }
+
+/* ---------- Listas de movimientos (P02, P06) ---------- */
+.encabezado-lista {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 4px 8px;
+  color: var(--mp-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.encabezado-lista .monto {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.lista {
+  background: var(--mp-surface);
+  border: 1px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.vacio {
+  margin: 0;
+  padding: 18px 14px;
+  text-align: center;
+}
+
+/* Alerta (diseño funcional §2.4): banda carmesí, sin acción al tocarla. */
+.aviso.alerta {
+  color: var(--mp-bad);
+  background: color-mix(in srgb, var(--mp-bad) 14%, var(--mp-surface));
+  cursor: default;
+}
+
+/* ---------- Acciones al pie de las hojas (P04, P05) ---------- */
+.acciones-hoja {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.acciones-hoja .boton-principal {
+  flex: 1;
+}
+
+/* Botón destructivo (diseño funcional §2.4): fondo rosado, texto carmesí. */
+ion-button.destructivo {
+  --background: color-mix(in srgb, var(--mp-bad) 14%, var(--mp-surface));
+  --background-activated: color-mix(in srgb, var(--mp-bad) 22%, var(--mp-surface));
+  --color: var(--mp-bad);
+  --box-shadow: none;
+}
+
+/* Botón "Eliminar" del diálogo de confirmación (RN-31). */
+ion-alert .boton-destructivo {
+  color: var(--mp-bad) !important;
+}

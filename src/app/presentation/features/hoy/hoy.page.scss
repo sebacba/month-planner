@@ -75,3 +75,55 @@
 .resumen .fila + .fila {
   border-top: 1px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
 }
+
+/* ---------- Últimos días (P02) ---------- */
+.ultimos {
+  margin: 16px 0;
+  padding-bottom: 14px;
+}
+
+.titulo-seccion {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dia-semana {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+}
+
+.cuadrado {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 36px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--color-semaforo);
+  color: var(--mp-surface);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.cuadrado[aria-current='date'] {
+  outline: 2px solid var(--mp-ink);
+  outline-offset: 2px;
+}
+
+/* ---------- Gastos de hoy (P02) ---------- */
+.gastos-hoy {
+  margin: 20px 0 0;
+}

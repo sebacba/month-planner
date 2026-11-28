@@ -36,7 +36,12 @@ describe('FormulasAlertas', () => {
     ${'fijos mayores a los ingresos'}          | ${terminos({ ingresos: 100_000, fijos: 150_000 })}                       | ${'fijos-superan-ingresos'}
     ${'arrastre negativo que deja sin margen'} | ${terminos({ arrastre: -60_000, ingresos: 100_000, fijos: 50_000 })}     | ${'fijos-superan-ingresos'}
     ${'gastos de días anteriores'}             | ${terminos({ ingresos: 100_000, fijos: 50_000, gastosPrevios: 60_000 })} | ${'ritmo-de-gasto'}
-  `('RN-22: causa del disponible negativo, $caso → $esperado', ({ t, esperado }) => {
-    expect(FormulasAlertas.causaDisponibleNegativo(t)).toBe(esperado);
-  });
+    ${'el gasto de hoy lo deja negativo'}      | ${terminos({ ingresos: 100_000, fijos: 50_000, gastoDelDia: 60_000 })}   | ${'ritmo-de-gasto'}
+    ${'el gasto de hoy lo deja en cero'}       | ${terminos({ ingresos: 100_000, fijos: 50_000, gastoDelDia: 50_000 })}   | ${null}
+  `(
+    'RN-22 (v1.8): causa del disponible del período negativo, $caso → $esperado',
+    ({ t, esperado }) => {
+      expect(FormulasAlertas.causaDisponibleNegativo(t)).toBe(esperado);
+    },
+  );
 });

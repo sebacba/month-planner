@@ -47,6 +47,13 @@ describe('CalculadoraPresupuesto — ejemplo del documento de visión §7 (golde
     ).toBeCloseToPesos(139_000);
   });
 
+  it('"Te pasaste": lo gastado por encima del presupuesto del día', () => {
+    expect(CalculadoraPresupuesto.calcularDia(periodo, fecha('2026-11-01')).excedido).toBe(0);
+    expect(
+      CalculadoraPresupuesto.calcularDia(periodo, fecha('2026-11-02')).excedido,
+    ).toBeCloseToPesos(1_965.52, 2);
+  });
+
   it('"Día N": el número de día dentro del período', () => {
     expect(CalculadoraPresupuesto.calcularDia(periodo, fecha('2026-11-01')).diaDelPeriodo).toBe(1);
     expect(CalculadoraPresupuesto.calcularDia(periodo, fecha('2026-11-03')).diaDelPeriodo).toBe(3);
