@@ -15,9 +15,12 @@ export const FormulasAlertas = {
     return 'ok';
   },
 
-  /** RN-22: null si el disponible al inicio del día es ≥ 0. */
+  /**
+   * RN-22 (visión v1.8): causa de la alerta, que aparece apenas el disponible del período
+   * (con los gastos del día incluidos) es < 0. `null` si es ≥ 0.
+   */
   causaDisponibleNegativo(t: TerminosDia): CausaDisponibleNegativo | null {
-    if (FormulasDia.disponibleInicio(t) >= 0) return null;
+    if (FormulasDia.disponiblePeriodo(t) >= 0) return null;
     return t.arrastre + t.ingresos - t.fijos < 0 ? 'fijos-superan-ingresos' : 'ritmo-de-gasto';
   },
 };

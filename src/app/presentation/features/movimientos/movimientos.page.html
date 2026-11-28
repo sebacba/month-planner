@@ -1,0 +1,78 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Movimientos</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  @if (movimientos(); as m) {
+    <div class="pagina">
+      <div class="selector" role="group" aria-label="Tipo de movimiento">
+        <button
+          type="button"
+          [attr.aria-pressed]="vista() === 'gastos'"
+          (click)="vista.set('gastos')"
+        >
+          Gastos
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="vista() === 'ingresos'"
+          (click)="vista.set('ingresos')"
+        >
+          Ingresos
+        </button>
+      </div>
+
+      @if (vista() === 'gastos') {
+        <h2 class="encabezado-lista">
+          <span>Gastado en el período</span>
+          <span class="monto" data-testid="total-gastos">{{ m.totalGastos | monto }}</span>
+        </h2>
+        @for (dia of m.diasGastos; track dia.fecha.iso) {
+          <section class="dia" data-testid="dia-gastos">
+            <h3 class="encabezado-lista">
+              <span>{{ dia.fecha | fecha: 'con-dia-largo' }}</span>
+              <span class="monto">{{ dia.total | monto }}</span>
+            </h3>
+            <div class="lista">
+              @for (g of dia.gastos; track g.id) {
+                <app-gasto-item [gasto]="g" (elegir)="editarGasto($event)" />
+              }
+            </div>
+          </section>
+        } @empty {
+          <div class="lista">
+            <p class="vacio texto-secundario">Todavía no hay gastos en este período.</p>
+          </div>
+        }
+      } @else {
+        <ion-button expand="block" class="agregar" (click)="nuevoIngreso()">
+          Agregar ingreso
+        </ion-button>
+        <h2 class="encabezado-lista">
+          <span>Ingresos del período</span>
+          <span class="monto" data-testid="total-ingresos">{{ m.totalIngresos | monto }}</span>
+        </h2>
+        <div class="lista">
+          @for (i of m.ingresos; track i.id) {
+            <button
+              type="button"
+              class="fila-ingreso"
+              data-testid="ingreso-item"
+              (click)="editarIngreso(i)"
+            >
+              <span class="inicial" aria-hidden="true">$</span>
+              <span class="textos">
+                <span class="titulo">{{ i.concepto }}</span>
+                <small class="texto-secundario">{{ i.fecha | fecha: 'con-dia-largo' }}</small>
+              </span>
+              <strong class="monto">{{ i.monto | monto }}</strong>
+            </button>
+          } @empty {
+            <p class="vacio texto-secundario">Todavía no cargaste ingresos.</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</ion-content>

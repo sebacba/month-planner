@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Visión, alcance del MVP y reglas de negocio |
-| **Versión** | 1.7 |
-| **Fecha** | 22/11/2026 |
-| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.7 surgidos de la revisión del prototipo y de la planificación |
+| **Versión** | 1.8 |
+| **Fecha** | 23/11/2026 |
+| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.8 surgidos de la revisión del prototipo, de la planificación y de la construcción |
 | **Fuente** | Relevamiento de la planilla `Gasto Diario.xlsx` y sus scripts (`scripts.txt`) |
 
 ---
@@ -204,7 +204,7 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 - Indicador principal: **Puedo gastar hoy** (RN-20), con semáforo (RN-21).
 - Indicadores secundarios: gastado hoy, presupuesto de hoy, disponible del período y días restantes. El panel no detalla los gastos fijos; eso queda en la pantalla Fijos.
 - Alertas y avisos, en este orden (RN-41):
-  1. **"Cargá tus ingresos del mes"**, si el período no tiene ingresos. Si ya los tiene, ocupa su lugar la alerta de disponible negativo (RN-22) cuando corresponde.
+  1. **"Cargá tus ingresos del mes"**, si el período no tiene ingresos. Si ya los tiene, ocupa su lugar la alerta de disponible negativo (RN-22) cuando corresponde: aparece apenas el disponible del período queda por debajo de cero.
   2. **"Cargá tus gastos fijos del mes"**, si el período no tiene ningún gasto fijo. Al tocarlo se va a la pantalla Fijos.
   3. **"Pasó el fin estimado"**, si hoy es posterior al fin estimado. Al tocarlo se puede cambiar la fecha (RN-42).
 - Accesos directos arriba de todo: **Nuevo ingreso** y **Nuevo gasto**. No hay botón flotante.
@@ -292,7 +292,7 @@ Notación: `I(≤D)` = ingresos con fecha ≤ D · `V(<D)` = gastos variables co
 | **RN-19** | **Disponible al inicio del día D** = `A + I(≤D) − F(D) − V(<D)` <br> **Presupuesto del día D** = `Disponible al inicio del día D / Días restantes(D)` <br> **Saldo del día D** = `Presupuesto del día D − V(D)` <br> *Política del MVP: el excedente o déficit de un día se redistribuye automáticamente en los días restantes, porque el presupuesto del día siguiente se recalcula sobre el disponible real.* |
 | **RN-20** | **Puedo gastar hoy** = `Presupuesto del día(hoy) − V(hoy)` = Saldo del día(hoy). <br> **Disponible del período (hoy)** = `A + I(≤hoy) − F(hoy) − V(≤hoy)`. |
 | **RN-21** | **Semáforo** del saldo del día y de "Puedo gastar hoy": <br>• **rojo** si el saldo es < 0; <br>• **amarillo** si el saldo es ≥ 0 y es menor al 20 % del presupuesto del día, o si el presupuesto del día es ≤ 0; <br>• **verde** en cualquier otro caso (saldo ≥ 20 % del presupuesto del día). |
-| **RN-22** | Si el disponible al inicio del día es < 0, el presupuesto del día es negativo. Se muestra el valor negativo y una alerta con la causa principal: <br>• "Tus gastos fijos superan tus ingresos", si `A + I(≤D) − F(D) < 0`; <br>• "Superaste el ritmo de gasto del período", en otro caso. |
+| **RN-22** | **Disponible negativo.** <br>• Si el disponible al inicio del día es < 0, el presupuesto del día es negativo y se muestra el valor negativo. <br>• Apenas el **disponible del período** del día D (`A + I(≤D) − F(D) − V(≤D)`, con los gastos del día incluidos) es < 0, se muestra una alerta en ese mismo momento, sin esperar al día siguiente. La alerta indica la causa principal: <br>&nbsp;&nbsp;– "Tus gastos fijos superan tus ingresos", si `A + I(≤D) − F(D) < 0`; <br>&nbsp;&nbsp;– "Superaste el ritmo de gasto del período", en otro caso. |
 | **RN-41** | **Avisos de carga inicial.** <br>• Si el período no tiene ingresos, el panel Hoy muestra el aviso "Cargá tus ingresos del mes", que reemplaza a la alerta de RN-22. <br>• Si el período no tiene **ningún** gasto fijo (en cualquier estado, incluido `omitido`), se muestra el aviso "Cargá tus gastos fijos del mes" en el panel Hoy, debajo del anterior, y arriba del listado de la pantalla Fijos. <br>• Cada aviso desaparece apenas se carga el primer movimiento de su tipo. Un período que se abre con fijos copiados de la plantilla (RN-07) no muestra el aviso de fijos. |
 | **RN-23** | *Eliminada en la v1.1.* Los vencimientos y las alertas de fijos vencidos quedan fuera del MVP (sección 3.2). El ID no se reutiliza. |
 | **RN-24** | Los cálculos internos usan precisión completa. Para mostrar, los montos se redondean al peso entero, sin centavos y con separador de miles (por ejemplo, `$ 29.296`). No hay una configuración de visualización. |
@@ -374,6 +374,7 @@ Todas las decisiones que estaban abiertas quedaron resueltas en la versión 1.0.
 | D13 | ¿En qué plataformas sale el MVP? | Android e iOS · solo Android | ✅ **Resuelta (v1.5):** solo Android. El teléfono de prueba es Android y desde Windows no se puede compilar para iOS. iOS queda para una versión posterior (sección 3.2). |
 | D14 | ¿Se puede configurar la moneda? | Configurable una sola vez · fija en ARS | ✅ **Resuelta (v1.6):** fija en ARS, sin pantalla de configuración (sección 3.3). |
 | D15 | ¿Cómo se distribuye la app en Android? | APK de desarrollo · APK de producción firmado · Google Play | ✅ **Resuelta (v1.6):** APK de producción firmado con una clave propia, instalado a mano en el teléfono. Google Play queda fuera del MVP (sección 3.2). |
+| D16 | ¿Cuándo aparece la alerta de disponible negativo? | Desde el día siguiente, cuando el disponible al inicio del día es negativo · en el mismo momento en que el disponible del período queda negativo | ✅ **Resuelta (v1.8):** en el mismo momento. La alerta mira el disponible del período, con los gastos del día incluidos (RN-22). |
 
 ---
 
@@ -393,3 +394,4 @@ Todas las decisiones que estaban abiertas quedaron resueltas en la versión 1.0.
 | 1.5 | 14/11/2026 | El MVP sale solo para Android: se agrega la decisión D13, la restricción de plataforma en la sección 3.3 y la versión para iOS en la sección 3.2 (excluido). |
 | 1.6 | 14/11/2026 | Decisiones de la planificación: la moneda queda fija en ARS sin pantalla de configuración (D14) y la app se distribuye como APK de producción firmado, sin Google Play (D15). Cambian las secciones 3.2 y 3.3. |
 | 1.7 | 22/11/2026 | Iteración 1: RN-24 se redacta sin la "configuración de visualización", que no existe en el MVP; los montos se muestran siempre en pesos enteros (alineado con el diseño funcional §2.5). |
+| 1.8 | 23/11/2026 | Iteración 2: la alerta de disponible negativo (RN-22) aparece en el mismo momento en que el disponible del período queda por debajo de cero, con los gastos del día incluidos, en lugar de esperar al día siguiente. El presupuesto del día sigue saliendo del disponible al inicio del día. Cambian RN-22 y F07; se agrega la decisión D16. **Aprobada por el usuario.** |

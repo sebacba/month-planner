@@ -2,21 +2,40 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@a
 import { IonButton, IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline } from 'ionicons/icons';
+import { GastoDto } from '../../../application/dto/gasto.dto';
+import { CausaDisponibleNegativo } from '../../../domain/calculo/formulas';
 import { PeriodoStore } from '../../state/periodo.store';
 import { FechaPipe } from '../../ui/fecha.pipe';
+import { GastoItemComponent } from '../../ui/gasto-item.component';
 import { HojasService } from '../../ui/hojas.service';
 import { MontoPipe } from '../../ui/monto.pipe';
-import { SemaforoPillComponent } from '../../ui/semaforo-pill.component';
+import { ETIQUETAS_SEMAFORO, SemaforoPillComponent } from '../../ui/semaforo-pill.component';
+import { GastoFormComponent } from '../gasto/gasto-form.component';
 import { IngresoFormComponent } from '../ingreso/ingreso-form.component';
 import { DesgloseSheetComponent } from './desglose-sheet.component';
 
+/** Texto de la alerta de RN-22 según su causa (diseño funcional §6.1). */
+const CAUSAS: Readonly<Record<CausaDisponibleNegativo, string>> = {
+  'fijos-superan-ingresos': 'Tus gastos fijos superan tus ingresos.',
+  'ritmo-de-gasto': 'Superaste el ritmo de gasto del período.',
+};
+
 /**
- * P02 — Hoy (F07), versión de la iteración 1: encabezado, «+ Ingreso», aviso de ingresos (RN-41),
- * tarjeta principal (oculta sin ingresos, O3), disponible del período y días restantes.
+ * P02 — Hoy (F07): encabezado, «+ Ingreso» y «+ Gasto», alerta de disponible negativo (RN-22)
+ * o aviso de ingresos (RN-41), tarjeta principal y últimos días (ocultos sin ingresos, O3),
+ * disponible del período, días restantes y gastos de hoy.
  */
 @Component({
   selector: 'app-hoy-page',
-  imports: [IonContent, IonButton, IonIcon, MontoPipe, FechaPipe, SemaforoPillComponent],
+  imports: [
+    IonContent,
+    IonButton,
+    IonIcon,
+    MontoPipe,
+    FechaPipe,
+    SemaforoPillComponent,
+    GastoItemComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hoy.page.html',
   styleUrl: './hoy.page.scss',
@@ -26,6 +45,8 @@ export class HoyPage implements OnInit {
   private readonly hojas = inject(HojasService);
 
   protected readonly panel = this.store.panel;
+  protected readonly etiquetas = ETIQUETAS_SEMAFORO;
+  protected readonly causas = CAUSAS;
   /** Ancho de la barra: lo gastado sobre el presupuesto de hoy, que ya viene calculado (0 a 1). */
   protected readonly porcentaje = computed(() =>
     Math.round((this.panel()?.dia.progreso ?? 0) * 100),
@@ -50,6 +71,28 @@ export class HoyPage implements OnInit {
     const guardado = await this.hojas.abrir(IngresoFormComponent, {
       inicio: panel.inicio,
       hoy: panel.hoy,
+    });
+    if (guardado) await this.store.recargarPanel();
+  }
+
+  protected async nuevoGasto(): Promise<void> {
+    const panel = this.panel();
+    if (panel === null) return;
+    const guardado = await this.hojas.abrir(GastoFormComponent, {
+      inicio: panel.inicio,
+      hoy: panel.hoy,
+    });
+    if (guardado) await this.store.recargarPanel();
+  }
+
+  /** P05 en edición, desde la lista de gastos de hoy. */
+  protected async editarGasto(gasto: GastoDto): Promise<void> {
+    const panel = this.panel();
+    if (panel === null) return;
+    const guardado = await this.hojas.abrir(GastoFormComponent, {
+      inicio: panel.inicio,
+      hoy: panel.hoy,
+      gasto,
     });
     if (guardado) await this.store.recargarPanel();
   }

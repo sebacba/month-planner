@@ -1,20 +1,29 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
   linkedSignal,
   signal,
 } from '@angular/core';
 import { IonButton, ModalController } from '@ionic/angular';
+import { IngresoDto } from '../../../application/dto/ingreso.dto';
 import { FechaLocal } from '../../../domain/shared/fecha-local';
-import { ReglaNegocioError } from '../../../domain/shared/regla-negocio.error';
 import { PeriodoStore } from '../../state/periodo.store';
+import { ConfirmarEliminacionService } from '../../ui/confirmar-eliminacion.service';
+import {
+  eliminarConDeshacer,
+  ErroresDelFormulario,
+  esFechaCompleta,
+  mensajeDeRango,
+  textoDelEvento,
+} from '../../ui/formulario-movimiento';
 import { MensajesService } from '../../ui/mensajes.service';
 import { MontoInputComponent } from '../../ui/monto-input/monto-input.component';
 import { MontoPipe } from '../../ui/monto.pipe';
 
-type Campo = 'monto' | 'concepto' | 'fecha' | 'general';
+type Campo = 'monto' | 'concepto' | 'fecha';
 
 /** Campo del formulario donde se muestra el error de cada regla. */
 const CAMPO_DE_LA_REGLA: Readonly<Record<string, Campo>> = {
@@ -25,10 +34,9 @@ const CAMPO_DE_LA_REGLA: Readonly<Record<string, Campo>> = {
   'RN-04': 'fecha',
 };
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
 /**
- * P04 — Nuevo ingreso (hoja inferior). El concepto es texto libre hasta la iteración 3 (autocompletado).
+ * P04 — Nuevo ingreso / Editar ingreso (hoja inferior).
+ * El concepto es texto libre hasta la iteración 3 (autocompletado).
  * Las validaciones son las del dominio; la hoja solo ubica cada mensaje debajo de su campo.
  */
 @Component({
@@ -37,14 +45,14 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="hoja" novalidate (submit)="$event.preventDefault()">
-      <h2 class="display titulo-hoja">Nuevo ingreso</h2>
+      <h2 class="display titulo-hoja">{{ editando() ? 'Editar ingreso' : 'Nuevo ingreso' }}</h2>
 
       <app-monto-input
         etiqueta="Monto"
-        [enfocar]="true"
+        [enfocar]="!editando()"
         [conError]="!!errores().monto"
         [(valor)]="monto"
-        (valorChange)="limpiar('monto')"
+        (valorChange)="form.limpiar('monto')"
       />
       @if (errores().monto; as error) {
         <p class="error" role="alert">{{ error }}</p>
@@ -59,9 +67,10 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
         autocomplete="off"
         autocapitalize="sentences"
         enterkeyhint="next"
+        placeholder="Por ejemplo Sueldo"
         [class.con-error]="!!errores().concepto"
         [value]="concepto()"
-        (input)="concepto.set(texto($event)); limpiar('concepto')"
+        (input)="concepto.set(texto($event)); form.limpiar('concepto')"
       />
       @if (errores().concepto; as error) {
         <p class="error" role="alert">{{ error }}</p>
@@ -76,7 +85,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
         [min]="inicio().iso"
         [max]="hoy().iso"
         [value]="fecha()"
-        (input)="fecha.set(texto($event)); limpiar('fecha')"
+        (input)="fecha.set(texto($event)); form.limpiar('fecha')"
       />
       @if (errores().fecha; as error) {
         <p class="error" role="alert">{{ error }}</p>
@@ -89,15 +98,23 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
         <p class="error" role="alert">{{ error }}</p>
       }
 
-      <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
-        Guardar ingreso
-      </ion-button>
+      <div class="acciones-hoja">
+        @if (editando()) {
+          <ion-button class="destructivo" [disabled]="guardando()" (click)="eliminar()">
+            Eliminar
+          </ion-button>
+        }
+        <ion-button class="boton-principal" [disabled]="guardando()" (click)="guardar()">
+          {{ editando() ? 'Guardar cambios' : 'Guardar ingreso' }}
+        </ion-button>
+      </div>
     </form>
   `,
 })
 export class IngresoFormComponent {
   private readonly store = inject(PeriodoStore);
   private readonly mensajes = inject(MensajesService);
+  private readonly confirmacion = inject(ConfirmarEliminacionService);
   // "modal" es una propiedad reservada por Ionic en los componentes que abre como hoja.
   private readonly modales = inject(ModalController);
   private readonly formatoMonto = new MontoPipe();
@@ -105,53 +122,55 @@ export class IngresoFormComponent {
   /** Rango permitido para la fecha (RN-03, RN-04). */
   readonly inicio = input.required<FechaLocal>();
   readonly hoy = input.required<FechaLocal>();
+  /** Ingreso a editar (P04 en edición), o `null` para uno nuevo. */
+  readonly ingreso = input<IngresoDto | null>(null);
 
-  protected readonly monto = signal<number | null>(null);
-  protected readonly concepto = signal('');
-  protected readonly fecha = linkedSignal(() => this.hoy().iso);
-  protected readonly errores = signal<Partial<Record<Campo, string>>>({});
+  protected readonly editando = computed(() => this.ingreso() !== null);
+  protected readonly monto = linkedSignal<number | null>(() => this.ingreso()?.monto ?? null);
+  protected readonly concepto = linkedSignal(() => this.ingreso()?.concepto ?? '');
+  protected readonly fecha = linkedSignal(() => (this.ingreso()?.fecha ?? this.hoy()).iso);
+  protected readonly form = new ErroresDelFormulario<Campo>(CAMPO_DE_LA_REGLA);
+  protected readonly errores = this.form.errores;
   protected readonly guardando = signal(false);
-
-  protected texto(evento: Event): string {
-    return (evento.target as HTMLInputElement).value;
-  }
-
-  protected limpiar(campo: Campo): void {
-    if (this.errores()[campo] === undefined) return;
-    this.errores.update((errores) => {
-      const resto = { ...errores };
-      delete resto[campo];
-      return resto;
-    });
-  }
+  protected readonly texto = textoDelEvento;
 
   protected async guardar(): Promise<void> {
     const fecha = this.fecha();
-    if (!ISO.test(fecha)) {
+    if (!esFechaCompleta(fecha)) {
       // Fecha vacía o incompleta: el selector no permite otra cosa.
-      this.errores.set({ fecha: this.mensajeDeRango() });
+      this.form.marcar('fecha', mensajeDeRango(this.inicio(), this.hoy()));
       return;
     }
+    const datos = { monto: this.monto() ?? 0, concepto: this.concepto(), fecha };
+    const ingreso = this.ingreso();
     this.guardando.set(true);
     try {
-      const ingreso = await this.store.registrarIngreso({
-        monto: this.monto() ?? 0,
-        concepto: this.concepto(),
-        fecha,
-      });
-      void this.mensajes.mostrar(
-        `Ingreso de ${this.formatoMonto.transform(ingreso.monto.centavos)} guardado`,
-      );
+      if (ingreso === null) {
+        const nuevo = await this.store.registrarIngreso(datos);
+        void this.mensajes.mostrar(
+          `Ingreso de ${this.formatoMonto.transform(nuevo.monto.centavos)} guardado`,
+        );
+      } else {
+        await this.store.editarIngreso(ingreso.id, datos);
+        void this.mensajes.mostrar('Ingreso actualizado');
+      }
       await this.modales.dismiss(true);
     } catch (error) {
-      if (!(error instanceof ReglaNegocioError)) throw error;
-      this.errores.set({ [CAMPO_DE_LA_REGLA[error.codigo] ?? 'general']: error.message });
+      this.form.mostrar(error);
     } finally {
       this.guardando.set(false);
     }
   }
 
-  private mensajeDeRango(): string {
-    return `La fecha tiene que estar entre el ${this.inicio().ddmm()} y el ${this.hoy().ddmm()}.`;
+  /** RN-31: confirmación, eliminación y «Deshacer». */
+  protected async eliminar(): Promise<void> {
+    const ingreso = this.ingreso();
+    if (ingreso === null) return;
+    await eliminarConDeshacer({
+      confirmar: () => this.confirmacion.confirmar(),
+      eliminar: () => this.store.eliminarIngreso(ingreso.id),
+      cerrarHoja: () => this.modales.dismiss(true),
+      ofrecerDeshacer: () => this.mensajes.mostrarConDeshacer('Ingreso eliminado'),
+    });
   }
 }

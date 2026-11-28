@@ -16,6 +16,7 @@ export const instantanea = (p: Periodo) => ({
     g.id,
     g.fecha.iso,
     g.concepto?.texto ?? null,
+    g.categoria,
     g.monto.centavos,
     g.creadoEn,
   ]),
@@ -32,8 +33,8 @@ const periodoCompleto = () =>
     .conFijo((f) => f.concepto('Alquiler').estimado(140_000))
     .conFijo((f) => f.concepto('Luz').estimado(10_000).pagado(8_000, '2026-11-03'))
     .conFijo((f) => f.concepto('Gimnasio').estimado(0).omitido())
-    .conGasto('2026-11-01', 4_000, 'Uber')
-    .conGasto('2026-11-02', 7_000)
+    .conGasto('2026-11-01', 4_000, 'Uber', 'Transporte')
+    .conGasto('2026-11-02', 7_000, null, 'Educación')
     .build();
 
 /**

@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Diseño funcional del MVP (pantallas, flujos y comportamiento) |
-| **Versión** | 1.2 |
-| **Fecha** | 22/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de la v1.2 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.7 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.7 (aprobado) |
+| **Versión** | 1.3 |
+| **Fecha** | 23/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.2 y v1.3 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.8 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.8 (aprobado) |
 | **Prototipo** | Artefacto "Month Planner", versión 9 |
 
 ---
@@ -154,7 +154,7 @@ stateDiagram-v2
 1. **Encabezado:** "Período del dd/mm al dd/mm" (RN-45), "Día N" y el enlace **"Fin estimado dd/mm ✎"**, que abre P12.
 2. **Accesos directos:** **+ Ingreso** (secundario) y **+ Gasto** (primario).
 3. **Avisos y alertas**, en este orden (F07, RN-41, RN-22, RN-42):
-   - "Cargá tus ingresos del mes…", si el período no tiene ingresos. Al tocarlo se abre P04. Si ya hay ingresos y el disponible es negativo, en su lugar aparece la alerta "Disponible negativo" con su causa.
+   - "Cargá tus ingresos del mes…", si el período no tiene ingresos. Al tocarlo se abre P04. Si ya hay ingresos y el disponible del período es negativo, en su lugar aparece la alerta "Disponible negativo" con su causa. La alerta aparece en el mismo momento en que se carga el gasto que deja el período sin plata (RN-22, visión v1.8).
    - "Cargá tus gastos fijos del mes…", si el período no tiene fijos. Al tocarlo se va a Fijos.
    - "Pasó el fin estimado (dd/mm)…", si hoy es posterior al fin estimado. Al tocarlo se abre P12.
 4. **Tarjeta principal** (se puede tocar; abre P03):
@@ -169,8 +169,8 @@ stateDiagram-v2
 8. **Cerrar período** (secundario): abre P13.
 
 **Estados vacíos**
-- Sin ingresos: **la tarjeta principal no se muestra** (O3). Se ven el encabezado, los accesos directos y el aviso "Cargá tus ingresos del mes". La tarjeta aparece con el primer ingreso.
-- Sin gastos hoy: "Todavía no cargaste gastos hoy. Usá «＋ Gasto»."
+- Sin ingresos: **la tarjeta principal y los "Últimos días" no se muestran** (O3). Se ven el encabezado, los accesos directos, el aviso "Cargá tus ingresos del mes", el disponible del período, los días restantes y los gastos de hoy, para poder corregirlos. La tarjeta y los últimos días aparecen con el primer ingreso.
+- Sin gastos hoy: "Todavía no cargaste gastos hoy. Usá «+ Gasto»."
 
 ---
 
@@ -409,8 +409,8 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 |---|---|---|---|
 | Período sin ingresos | Informativo | **Cargá tus ingresos del mes.** Con eso calculamos cuánto podés gastar por día. | Abre P04 |
 | Período sin fijos | Informativo | **Cargá tus gastos fijos del mes.** Alquiler, servicios, tarjeta: se descuentan antes de calcular cuánto podés gastar por día. | Hoy: va a Fijos · Fijos: abre P09 |
-| Disponible < 0 por los fijos | Alerta | **Disponible negativo.** Tus gastos fijos superan tus ingresos. | — |
-| Disponible < 0 por el ritmo de gasto | Alerta | **Disponible negativo.** Superaste el ritmo de gasto del período. | — |
+| Disponible del período < 0 por los fijos | Alerta | **Disponible negativo.** Tus gastos fijos superan tus ingresos. | — |
+| Disponible del período < 0 por el ritmo de gasto (aparece en el momento, con el gasto de hoy incluido) | Alerta | **Disponible negativo.** Superaste el ritmo de gasto del período. | — |
 | Hoy > fin estimado | Atención | **Pasó el fin estimado (dd/mm).** Todo el disponible queda para hoy. Cerrá el período o cambiá la fecha. | Abre P12 |
 | Al cerrar | Alerta | **Cuidado: cerrar no es un paso de todos los días.** … | — |
 | Al cerrar con fijos sin real | Atención | **N fijos no tienen monto real** (lista). Podés cargarlo o cerrar con el estimado. | — |
@@ -490,3 +490,4 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | 1.0 | 14/11/2026 | Se actualizan las referencias a la visión v1.5 y a la arquitectura v1.0. Las observaciones O1 a O4 y la confirmación de eliminación siguen abiertas y se resuelven en el plan de construcción. **Documento aprobado.** |
 | 1.1 | 14/11/2026 | Decisiones de la planificación: sin ingresos, la tarjeta principal de Hoy se oculta (O3 resuelta); la eliminación se confirma con un diálogo nativo (P04, P05 y tabla 8.1). Se actualizan las referencias a la visión v1.6 y a la arquitectura v1.4. |
 | 1.2 | 22/11/2026 | Iteración 1: el orden de los avisos de P02 se alinea con la visión (F07): primero el de ingresos o la alerta de disponible negativo, después el de fijos y por último "Pasó el fin estimado". Se agrega el mensaje de RN-39 al catálogo (§6.2). Se actualizan las referencias a la visión v1.7 y a la arquitectura v1.7. |
+| 1.3 | 23/11/2026 | Iteración 2: la alerta "Disponible negativo" mira el disponible del período y aparece en el mismo momento (P02, §6.1; visión v1.8, RN-22). Sin ingresos, Hoy oculta la tarjeta y los "Últimos días", y muestra igual los gastos de hoy para poder corregirlos (P02, decisión del usuario). El estado vacío de los gastos de hoy usa el mismo "+" que el botón «+ Gasto». Se actualizan las referencias a la visión v1.8 y a la arquitectura v1.8. |

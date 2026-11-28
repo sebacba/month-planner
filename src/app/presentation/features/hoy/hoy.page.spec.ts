@@ -6,6 +6,7 @@ import { puertosEnMemoria } from '../../../../testing/puertos-en-memoria';
 import { PeriodoStore } from '../../state/periodo.store';
 import { proveerPuertos } from '../../state/puertos';
 import { HojasService } from '../../ui/hojas.service';
+import { GastoFormComponent } from '../gasto/gasto-form.component';
 import { IngresoFormComponent } from '../ingreso/ingreso-form.component';
 import { DesgloseSheetComponent } from './desglose-sheet.component';
 import { HoyPage } from './hoy.page';
@@ -49,9 +50,18 @@ describe('P02 — Hoy', () => {
       ).toBeInTheDocument();
     });
 
-    it('O3: no muestra la tarjeta principal', async () => {
+    it('O3: no muestra la tarjeta principal ni los últimos días', async () => {
       await renderizar();
       expect(screen.queryByText('Hoy podés gastar')).toBeNull();
+      expect(screen.queryByText('Últimos días')).toBeNull();
+    });
+
+    it('muestra igual los gastos de hoy, para poder corregirlos', async () => {
+      await renderizar(
+        unPeriodo().desde('2026-11-01').hasta('2026-11-30').conGasto('2026-11-14', 500, 'Café'),
+      );
+      expect(screen.getByText('Gastos de hoy')).toBeInTheDocument();
+      expect(screen.getByText('Café')).toBeInTheDocument();
     });
 
     it('muestra el disponible del período y los días restantes', async () => {
@@ -78,6 +88,15 @@ describe('P02 — Hoy', () => {
       expect(hojas.abrir).toHaveBeenCalledWith(IngresoFormComponent, expect.anything());
     });
 
+    it('F07: "+ Gasto" abre la carga de un gasto (P05)', async () => {
+      const { hojas } = await renderizar();
+      fireEvent.click(screen.getByText('+ Gasto'));
+      expect(hojas.abrir).toHaveBeenCalledWith(GastoFormComponent, {
+        inicio: expect.objectContaining({ iso: '2026-11-01' }),
+        hoy: expect.objectContaining({ iso: '2026-11-14' }),
+      });
+    });
+
     it('RN-41: al cargar el primer ingreso, el aviso desaparece y aparece la tarjeta', async () => {
       const { hojas, store } = await renderizar();
       hojas.abrir.mockImplementation(async () => {
@@ -88,6 +107,73 @@ describe('P02 — Hoy', () => {
       expect(await screen.findByText('Hoy podés gastar')).toBeInTheDocument();
       expect(screen.queryByText('Cargá tus ingresos del mes.')).toBeNull();
       expect(screen.getByTestId('puedo-gastar')).toHaveTextContent('$ 10.000');
+    });
+  });
+
+  describe('RN-22: alerta de disponible negativo', () => {
+    it('aparece apenas el gasto de hoy deja el período en negativo', async () => {
+      await renderizar(conSueldo().conGasto('2026-11-14', 200_000));
+      const alerta = screen.getByRole('alert');
+      expect(alerta).toHaveTextContent(
+        'Disponible negativo. Superaste el ritmo de gasto del período.',
+      );
+      expect(screen.getByTestId('puedo-gastar')).toHaveTextContent('-$ 190.000');
+    });
+
+    it('muestra la causa "fijos superan ingresos"', async () => {
+      await renderizar(conSueldo().conFijo((f) => f.estimado(200_000)));
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Disponible negativo. Tus gastos fijos superan tus ingresos.',
+      );
+    });
+
+    it('con el disponible en positivo no hay alerta', async () => {
+      await renderizar(conSueldo().conGasto('2026-11-14', 12_000));
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('RN-41: sin ingresos se ve el aviso de ingresos y no la alerta', async () => {
+      await renderizar(
+        unPeriodo().desde('2026-11-01').hasta('2026-11-30').conGasto('2026-11-14', 1),
+      );
+      expect(screen.getByText('Cargá tus ingresos del mes.')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  });
+
+  describe('gastos de hoy', () => {
+    it('sin gastos, muestra el estado vacío', async () => {
+      await renderizar(conSueldo());
+      expect(screen.getByText('Gastos de hoy')).toBeInTheDocument();
+      expect(
+        screen.getByText('Todavía no cargaste gastos hoy. Usá «+ Gasto».'),
+      ).toBeInTheDocument();
+    });
+
+    it('lista los gastos de hoy con el total del día; sin concepto, muestra la categoría', async () => {
+      await renderizar(
+        conSueldo()
+          .conGasto('2026-11-13', 9_000, 'Ayer')
+          .conGasto('2026-11-14', 4_000, 'Uber', 'Transporte')
+          .conGasto('2026-11-14', 1_500, null, 'Salud'),
+      );
+      expect(screen.getByTestId('total-gastos-hoy')).toHaveTextContent('$ 5.500');
+      const filas = screen.getAllByTestId('gasto-item');
+      expect(filas).toHaveLength(2);
+      expect(filas[0]).toHaveTextContent('Salud');
+      expect(filas[0]).toHaveTextContent('Sin concepto');
+      expect(filas[1]).toHaveTextContent('Uber');
+      expect(screen.queryByText('Ayer')).toBeNull();
+    });
+
+    it('tocar un gasto de hoy abre P05 en modo edición', async () => {
+      const { hojas } = await renderizar(conSueldo().conGasto('2026-11-14', 4_000, 'Uber'));
+      fireEvent.click(screen.getByText('Uber'));
+      expect(hojas.abrir).toHaveBeenCalledWith(GastoFormComponent, {
+        inicio: expect.objectContaining({ iso: '2026-11-01' }),
+        hoy: expect.objectContaining({ iso: '2026-11-14' }),
+        gasto: expect.objectContaining({ id: 'gasto-1', concepto: 'Uber' }),
+      });
     });
   });
 
@@ -109,6 +195,49 @@ describe('P02 — Hoy', () => {
     it('la barra muestra lo gastado sobre el presupuesto de hoy', async () => {
       await renderizar(conSueldo());
       expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    });
+
+    it('RN-20: sin gastos hoy, la tarjeta dice "Gastaste $ 0"', async () => {
+      await renderizar(conSueldo());
+      expect(screen.getByTestId('gastado-hoy')).toHaveTextContent(/^Gastaste \$\s0$/);
+    });
+
+    it('RN-20: con gastos, "Gastaste" suma lo de hoy y la barra avanza', async () => {
+      await renderizar(conSueldo().conGasto('2026-11-14', 4_000, 'Uber', 'Transporte'));
+      expect(screen.getByTestId('gastado-hoy')).toHaveTextContent(/^Gastaste \$\s4\.000$/);
+      expect(screen.getByTestId('puedo-gastar')).toHaveTextContent('$ 6.000');
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
+    });
+
+    it('RN-21: si el gasto supera el presupuesto, dice "Te pasaste" y el monto va en rojo', async () => {
+      await renderizar(conSueldo().conGasto('2026-11-14', 12_000));
+      expect(screen.getByTestId('gastado-hoy')).toHaveTextContent(/^Te pasaste \$\s2\.000$/);
+      expect(screen.getByTestId('puedo-gastar')).toHaveTextContent('-$ 2.000');
+      expect(screen.getByTestId('puedo-gastar')).toHaveClass('bad');
+    });
+
+    it('RN-21: muestra los últimos días con su semáforo y marca hoy', async () => {
+      await renderizar(
+        unPeriodo()
+          .desde('2026-11-01')
+          .hasta('2026-11-30')
+          .conIngreso('2026-11-01', 300_000)
+          .conGasto('2026-11-13', 50_000),
+      );
+      const dias = screen.getAllByTestId('ultimo-dia');
+      expect(dias.map((d) => d.textContent?.trim())).toEqual([
+        '8',
+        '9',
+        '10',
+        '11',
+        '12',
+        '13',
+        '14',
+      ]);
+      expect(dias[5]).toHaveClass('bad');
+      expect(dias[6]).toHaveClass('ok');
+      expect(dias[6]).toHaveAttribute('aria-current', 'date');
+      expect(dias[5]).not.toHaveAttribute('aria-current');
     });
 
     it('"Ver cómo se calcula" abre el desglose con los valores del día', async () => {

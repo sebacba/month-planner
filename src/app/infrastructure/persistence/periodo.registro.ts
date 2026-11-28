@@ -1,3 +1,4 @@
+import { aCategoria } from '../../domain/catalogo/categoria';
 import { Concepto } from '../../domain/catalogo/concepto';
 import { EstadoFijo } from '../../domain/periodo/estado-fijo';
 import { GastoFijo } from '../../domain/periodo/gasto-fijo';
@@ -46,6 +47,7 @@ export interface RegistroGastoFijo extends RegistroHijo {
 export interface RegistroGastoVariable extends RegistroHijo {
   fecha: string;
   concepto: string | null;
+  categoria: string;
   montoCent: number;
   creadoEn: number;
 }
@@ -87,6 +89,7 @@ export const aRegistro = (p: Periodo): RegistroPeriodoCompleto => {
       ...hijo(g.id, orden),
       fecha: g.fecha.iso,
       concepto: g.concepto?.texto ?? null,
+      categoria: g.categoria,
       montoCent: g.monto.centavos,
       creadoEn: g.creadoEn,
     })),
@@ -148,6 +151,7 @@ export const desdeRegistro = (r: RegistroPeriodoCompleto): Periodo =>
         id: g.id,
         fecha: FechaLocal.de(g.fecha),
         concepto: g.concepto === null ? null : Concepto.crear(g.concepto),
+        categoria: aCategoria(g.categoria),
         monto: Monto.deCentavos(g.montoCent),
         creadoEn: g.creadoEn,
       }),
