@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.7 |
-| **Fecha** | 23/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.7 |
+| **Versión** | 1.8 |
+| **Fecha** | 29/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.8 |
 | **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.8 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.3 (aprobado) |
 | **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.8 (aprobado) |
 
@@ -113,7 +113,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 |---|---|---|---|---|
 | 0 | `main` | Proyecto por defecto con las 4 pestañas vacías, en la PC | M1 | ✅ Terminada |
 | 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ✅ Terminada |
-| 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | 🔍 En revisión del usuario |
+| 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ✅ Terminada |
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ⏳ Pendiente |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ⏳ Pendiente |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
@@ -481,10 +481,10 @@ Autocompletado de conceptos y categoría sugerida (iteración 3), fijos (iteraci
 - [x] H2.5 Listas largas (O1) en Movimientos
 - [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
 - [x] Trazabilidad RN → test y documentación actualizadas
-- [ ] Revisión del usuario: ok
+- [x] Revisión del usuario: ok
 - [x] Prueba manual M1: ok (28/11/2026)
-- [ ] Commit, push y PR (usuario) con el CI en verde
-- [ ] Merge a `main` (usuario)
+- [x] Commit, push y PR (usuario) con el CI en verde (PR #2)
+- [x] Merge a `main` (usuario) (commit `b75a692`)
 
 ---
 
@@ -1003,3 +1003,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.5 | 14/11/2026 | Prompt de la sección 0: el rol pasa a ser un equipo formado por un desarrollador Angular y mobile senior, un analista de sistemas, un technical leader y un arquitecto senior. |
 | 1.6 | 22/11/2026 | Ejecución de la iteración 1: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-10 a DT-14 y preguntas resueltas 9 a 12 (orden de los avisos, RN-24 en pesos enteros, RN-42 literal y mensaje de RN-39). H5.2 sigue el orden de avisos de la visión. Prueba manual M1 aprobada (23/11/2026). Pendientes: O2 y O3 resueltos, O4 aprobado en M1 y uno nuevo sobre `npm audit` en las herramientas de desarrollo. Bases: visión v1.7, diseño funcional v1.2 y arquitectura v1.7. |
 | 1.7 | 23/11/2026 | La iteración 1 queda terminada (PR #1 mergeado, commit `c44f917`) y se marcan sus ítems del usuario. Ejecución de la iteración 2: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-15 a DT-23 (la 23, por la prueba en Chrome: mensajes encima de las pestañas y «Deshacer» inmediato) y preguntas resueltas 13 (RN-22 en el momento) y 14 (Hoy sin ingresos). H2.3 y la guía de prueba siguen la RN-22 de la visión v1.8, y los casos de `movimientos.spec.ts` se reparten (DT-20). Pendientes: O1 resuelto en Movimientos, confirmación de eliminación resuelta y presupuesto del bundle resuelto (aviso en 1 MB, DT-9). El prompt de la sección 0 menciona D1–D16. Prueba manual M1 aprobada (28/11/2026). Bases: visión v1.8, diseño funcional v1.3 y arquitectura v1.8. |
+| 1.8 | 29/11/2026 | La iteración 2 queda terminada (PR #2 mergeado, commit `b75a692`) y se marcan sus ítems del usuario. |
