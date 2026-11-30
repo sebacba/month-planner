@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.7 |
-| **Fecha** | 23/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.7 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.8 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.3 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.8 (aprobado) |
+| **Versión** | 1.9 |
+| **Fecha** | 29/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.9 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.9 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.4 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.9 (aprobado) |
 
 ---
 
@@ -113,8 +113,8 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 |---|---|---|---|---|
 | 0 | `main` | Proyecto por defecto con las 4 pestañas vacías, en la PC | M1 | ✅ Terminada |
 | 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ✅ Terminada |
-| 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | 🔍 En revisión del usuario |
-| 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ⏳ Pendiente |
+| 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ✅ Terminada |
+| 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | 🔍 En revisión del usuario |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ⏳ Pendiente |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
 | 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
@@ -176,6 +176,15 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | DT-21 | **Una misma hoja para el alta y la edición** (P04 con `ingreso`, P05 con `gasto`) y `formulario-movimiento.ts` con lo común: errores por campo y el flujo confirmar → eliminar → cerrar → «Deshacer». | Menos código repetido entre ingresos y gastos; la iteración 3 cambia el campo Concepto en un solo lugar por hoja. | ✅ Aplicada (iteración 2) |
 | DT-22 | **e2e con ayudas comunes** (`e2e/ayudas.ts`) y localizadores dentro de la página activa (`app-movimientos-page`). | Ionic deja las otras pestañas en el DOM, ocultas: sin acotar, un mismo gasto aparece dos veces (lo detectaron los e2e). | ✅ Aplicada (iteración 2) |
 | DT-23 | **Mensajes temporales encima de la barra de pestañas y «Deshacer» inmediato.** `MensajesService` ancla el toast a la barra (`positionAnchor`, id `barra-pestanas`) cuando está en pantalla; en P01, sin barra, queda abajo. «Deshacer» responde en el `handler` del botón, sin esperar `onDidDismiss`. | En la prueba en Chrome el toast tapaba las pestañas y el movimiento tardaba unos 1,6 s en volver, porque se esperaba la animación de salida. | ✅ Aplicada (iteración 2, arquitectura v1.8 §6.5) |
+| DT-24 | **Las cuentas del autocompletado van a `formulas/conceptos.ts`** (T1): `contarUsos`, `sugerencias` (contiene, primero los que empiezan, usos y alfabético) y `MAXIMO_SUGERENCIAS` = 5, compuestas en la fachada `Formulas`. `CatalogoConceptos` solo selecciona y llama a la fórmula. La normalización (`normalizarTexto`) y la limpieza de espacios (`limpiarTexto`) están en `domain/shared/texto-normalizado.ts`, con `normalize('NFD')` nativo y la ñ conservada. | DoD y DR-7: contar usos y ordenar por usos con un límite producen la cifra y el orden que ve el usuario. Sin dependencias nuevas. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.3) |
+| DT-25 | **Los usos y la última categoría se calculan sobre los movimientos de todos los períodos** (T2), con el método nuevo `PeriodoRepository.todos()` y su caso en la suite de contrato. La tabla de conceptos no guarda usos ni categoría. | RN-17: no se guardan datos derivados. Con `todos()` ahora, la sugerencia no se pierde al empezar un período nuevo y no hay que rehacerlo en la iteración 6 (pregunta resuelta 16). | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.4) |
+| DT-26 | **Dexie, esquema versión 3** (T3): tabla `conceptos` con la clave `[tipo+normalizado]` y un índice por `tipo`, sumada a `tablas`. La migración recorre los ingresos (catálogo de ingresos) y, en este orden, los gastos variables y los fijos (catálogo de gastos). En cada tabla sigue el orden de carga (`orden` y, en los gastos variables, `creadoEn`) y deja la escritura del primero; si un gasto variable y un fijo tienen el mismo concepto, **gana el gasto variable**. | DT-6: los conceptos de las iteraciones 1 y 2 aparecen como sugerencias (H3.5). Sin `conceptos` en `tablas`, la unidad de trabajo no abarcaría el catálogo. El empate entre tablas no estaba definido; se eligió el gasto variable porque los fijos todavía no tienen UI. | ✅ Aplicada (iteración 3, arquitectura v1.9 §7.2) |
+| DT-27 | **`CatalogoRepository.guardar` solo agrega:** guarda los conceptos nuevos y nunca borra ni cambia la escritura de los que ya están, aunque reciba un catálogo viejo. Lo fija la suite de contrato. | RN-38 (los conceptos no se borran ni se modifican), protegido en la persistencia y no solo en el dominio. Como contrapartida, guardar el catálogo cuando el concepto ya existía es una lectura de más en Dexie, sin efecto. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.4) |
+| DT-28 | **El caso de uso resuelve el concepto con el catálogo** (T4), dentro de la misma unidad de trabajo: si equivale a uno existente, se usa su escritura (`escrituraDelCatalogo`), y después de las validaciones se agrega el nuevo (`agregarAlCatalogo`, en `concepto-del-catalogo.ts`). Vale para registrar y editar, en ingresos y gastos. El autocompletado es **una sola consulta**, `SugerirConceptosQuery`, que devuelve `SugerenciasDto { sugerencias, conceptoNuevo }`, con la categoría en cada sugerencia de gasto, en lugar de un `sugerirCategoria` aparte. | RN-37: el período y el catálogo se guardan juntos o no se guarda nada; si falla la validación, el concepto no se agrega. Una consulta por tecla en lugar de dos. Alinea la arquitectura §6.4 con el diagrama §6.6, que mostraba la categoría como una llamada aparte. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.4 y §6.6) |
+| DT-29 | **Autocompletado propio, `ConceptoAutocomplete`** (T5), porque Ionic no trae uno: campo `combobox` y lista `listbox`/`option`, elección en `pointerdown` con `preventDefault`, debounce de 150 ms con `setTimeout`, descarte de las respuestas viejas y la misma etiqueta "Concepto", placeholder y `maxlength` que antes. Vive en `ui/` e inyecta `PeriodoStore`. | Sin `preventDefault`, el blur del campo cierra la lista antes de que llegue el toque. Mantener la etiqueta evita romper los tests y los e2e de las iteraciones 1 y 2. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.5) |
+| DT-30 | **La lista de sugerencias va en el flujo, debajo del campo**, como en el prototipo: corre hacia abajo las categorías mientras está abierta. | Diseño funcional P05 y prototipo (07). En 360 × 640 se ven las 6 opciones enteras (lo verifica un e2e). Riesgo: si la lista está abierta y se toca un chip, el blur la cierra y el chip se corre entre el `mousedown` y el `mouseup`; se revisa en la prueba manual. | ✅ Aplicada (iteración 3) |
+| DT-31 | **La lista no tiene `aria-label`.** El campo es el `combobox` con `aria-expanded` y `aria-controls`, y la lista se asocia por `aria-controls`. | Con `aria-label="Concepto"`, `getByLabel('Concepto')` también encontraba la lista y rompía el modo estricto de Playwright en los e2e de las iteraciones 1 y 2. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.5) |
+| DT-32 | **`SugeridorCategoria` desempata comparando `creadoEn` fuera de `formulas/`.** | Es elegir un gasto por orden de carga, no una cuenta ni una cifra que se muestra, como el orden de `ResumenMovimientos` (arquitectura v1.9 §6.3, "Selección frente a cuenta"). Si se lo interpretara como una comparación numérica, habría que moverlo a `formulas/` con su test. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.2) |
 
 ---
 
@@ -481,10 +490,10 @@ Autocompletado de conceptos y categoría sugerida (iteración 3), fijos (iteraci
 - [x] H2.5 Listas largas (O1) en Movimientos
 - [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
 - [x] Trazabilidad RN → test y documentación actualizadas
-- [ ] Revisión del usuario: ok
+- [x] Revisión del usuario: ok
 - [x] Prueba manual M1: ok (28/11/2026)
-- [ ] Commit, push y PR (usuario) con el CI en verde
-- [ ] Merge a `main` (usuario)
+- [x] Commit, push y PR (usuario) con el CI en verde (PR #2)
+- [x] Merge a `main` (usuario) (commit `b75a692`)
 
 ---
 
@@ -535,12 +544,18 @@ Autocompletado de conceptos y categoría sugerida (iteración 3), fijos (iteraci
 | Archivo | Casos principales |
 |---|---|
 | `concepto.spec.ts` | RN-34 (tildes, mayúsculas, espacios), RN-39 (largo 1 a 40) |
+| `texto-normalizado.spec.ts` *(agregado)* | RN-34: limpieza, minúsculas, tildes y diéresis; la ñ se conserva |
+| `formulas/conceptos.spec.ts` *(agregado, DT-24)* | RN-35, RN-36: contiene, orden, máximo 5, conteo de usos, 0 usos |
 | `catalogo-conceptos.spec.ts` | RN-35 a RN-38: contiene, orden, máximo 5, alta sin duplicados, catálogos separados |
 | `sugeridor-categoria.spec.ts` | RN-16: el último uso gana, desempate por `creadoEn`, concepto nuevo → Otros |
+| `sugerir-conceptos.query.spec.ts` *(agregado)* | Usos en todos los períodos (los fijos cuentan), categoría sugerida, concepto nuevo, sin texto |
 | `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts` (amplían) | Alta implícita al guardar (RN-37) |
-| `contracts/catalogo-repository.contract.ts` | Clave `(tipo, normalizado)`, sin duplicados equivalentes |
-| `concepto-autocomplete.spec.ts` | Sugerencias, "Usar «x»", cancelar no agrega |
-| `migraciones-dexie.spec.ts` | Los conceptos existentes pasan al catálogo |
+| `editar-gasto.spec.ts`, `editar-ingreso.spec.ts` (amplían) *(agregado)* | Alta implícita también al editar (pregunta resuelta 18) |
+| `contracts/catalogo-repository.contract.ts` | Clave `(tipo, normalizado)`, sin duplicados equivalentes; guardar solo agrega (DT-27) |
+| `contracts/periodo-repository.contract.ts` (amplía) *(agregado)* | `todos()` (DT-25) |
+| ~~`concepto-autocomplete.spec.ts`~~ → `concepto-autocomplete.component.spec.ts` | Sugerencias, "Usar «x»", cancelar no agrega |
+| `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `periodo.store.spec.ts` (amplían) *(agregado)* | Uso del autocompletado, categoría sugerida (pregunta resuelta 19), cancelar no agrega |
+| ~~`migraciones-dexie.spec.ts`~~ → `dexie-db.spec.ts` (amplía; las migraciones se prueban al lado de `dexie-db.ts`, como en DT-20) | Los conceptos existentes pasan al catálogo |
 | `e2e/concepto-existente.spec.ts` | **E2E-02** |
 | `e2e/concepto-nuevo.spec.ts` | **E2E-03** |
 
@@ -555,20 +570,46 @@ Autocompletado en los fijos (iteración 4) y unificación de conceptos (fuera de
    4. Repetir y guardar: ahora sí se sugiere.
    5. Escribir " UBER " y ver que se usa "Uber" sin duplicarlo.
    6. En un ingreso, ver que solo se sugieren conceptos de ingresos.
+   7. **Migración (H3.5):** sin borrar los datos del sitio, los conceptos que se cargaron en las iteraciones 1 y 2 aparecen como sugerencias.
 2. **Pantalla baja:** con el perfil de 360 × 640, la lista de sugerencias se ve completa. Con el teclado del teléfono se revisa en la iteración 7.
+3. **Puntos a mirar (DT-30):**
+   1. Con la lista abierta, las categorías bajan; al cerrarla, vuelven a su lugar sin saltos raros.
+   2. Con la lista abierta, tocar un chip de categoría: tiene que quedar elegido ese chip y no otro (el blur cierra la lista y corre los chips).
+   3. En 360 × 640, con la lista abierta, se ven las opciones enteras y se puede llegar al resto de la hoja (categorías, fecha y botón de guardar).
+
+### Resultado de la ejecución (29/11/2026)
+- **Modo de trabajo:** la iteración se ejecutó en modo orquestado, con una sesión por tarea: plan, rama e infraestructura, tests en rojo, código en verde, corrida final y documentación, y prueba manual. Por eso los tests se escribieron todos juntos, para las cinco historias, y el rojo y el verde se vieron una vez para toda la iteración, no por historia.
+- **Tests:** 692 unitarios y de componentes (59 archivos) y 21 escenarios e2e en los dos perfiles (42 ejecuciones). Cobertura: dominio 100 % (23 archivos: 308/308 líneas, 121/121 ramas, 133/133 funciones, 343/343 sentencias), aplicación 100 %, infraestructura 100 % de líneas (91,2 % de ramas), presentación 97,1 % de líneas. Global: 98,1 % de líneas y 94,1 % de ramas.
+- **Rojo → verde (suite completa):** con los esqueletos que compilan, 692 tests: 142 en rojo y 550 en verde, y 14 e2e en rojo (los 7 nuevos en los dos perfiles) con los 28 anteriores en verde. El único test anterior que cambió de expectativa es `dexie-db.spec.ts` › versión 2 (`verno` 2 → 3). Con el dominio, la aplicación y la infraestructura implementados: 664 en verde y 28 en rojo, todos de presentación. Después: 692/692 y 40 e2e en verde, con E2E-03 en rojo en los dos perfiles por una expectativa equivocada (pregunta resuelta 23). Corregida esa línea: 42/42.
+- **Corrida final** (los pasos del CI, en orden): lint con capas sin violaciones, formato OK, 692/692, 42/42 e2e (2,4 min), build OK y `verificar:build` sin reloj simulado (29 archivos .js). El bundle inicial pesa 807,95 kB (191,74 kB transferidos), por debajo del aviso de 1 MB. Ninguna fórmula fuera de `formulas/` (revisado a mano: DT-24, DT-32) y ningún `eslint-disable` de los esqueletos.
+- **Decisiones:** preguntas resueltas 15 a 23 y DT-24 a DT-32. La visión v1.9 y el diseño funcional v1.4 aclaran las reglas, sin cambios de comportamiento.
+- **Fuera de lo previsto:**
+  - `PeriodoRepository.todos()` (DT-25), un caso de uso compartido `concepto-del-catalogo.ts`, el builder `catalogo.builder.ts` y `texto-normalizado.spec.ts`, que no estaban en la lista de archivos.
+  - La edición también agrega al catálogo (pregunta resuelta 18), así que se ampliaron `editar-gasto.spec.ts` y `editar-ingreso.spec.ts`.
+  - Los e2e suman cinco casos al lado de E2E-02 y E2E-03: " UBER " sin duplicar, solo ingresos en P04, la pantalla baja con la lista completa, cancelar no agrega y guardar sin tocar «Usar».
+  - El spec de migraciones es `dexie-db.spec.ts` y el del autocompletado, `concepto-autocomplete.component.spec.ts` (se corrigen en la tabla de tests).
+  - `catalogo.registro.ts` y `concepto-del-catalogo.ts` no tienen spec propio: quedan cubiertos por las suites de contrato y por los specs de los comandos (pendiente nuevo).
+- **Errores que encontraron los tests:**
+  - Con `aria-label="Concepto"` en la lista, los e2e de las iteraciones 1 y 2 encontraban dos elementos con `getByLabel('Concepto')` (DT-31).
+  - E2E-03 esperaba que "piz" no ofreciera «Usar», cuando la visión dice lo contrario: el test estaba mal y se corrigió (pregunta resuelta 23).
+  - La migración no definía qué escritura gana si un gasto variable y un fijo tienen el mismo concepto (DT-26).
+- **Prueba manual M1 (29/11/2026):** la hizo el asistente en Chrome, en un iframe del mismo origen de 412 × 915 (tipo Pixel 7) y de 360 × 640, con el mouse. Pasaron los 11 pasos de la guía, sin errores ni advertencias en la consola. No hubo errores que corregir. Observaciones, aceptadas por el usuario:
+  - Esc con la lista abierta cierra toda la hoja, no solo la lista. Es coherente con el diseño («Esc cierra hojas») y solo afecta al escritorio.
+  - Si se escribe un concepto existente y se guarda sin elegir la sugerencia, la categoría queda en Otros: la categoría se precompleta solo al elegir una sugerencia o «Usar», como dice la RN-16 v1.9.
+  - Quedan sin probar el toque real sobre los chips y la pantalla baja con 5 sugerencias (sección 12).
 
 ### Checklist de la iteración 3
-- [ ] Rama `iteracion-3-conceptos` creada desde `main`
-- [ ] Tests de cada historia escritos y vistos en rojo
-- [ ] H3.1 Concepto normalizado
-- [ ] H3.2 Catálogos de conceptos
-- [ ] H3.3 Autocompletado en ingresos y gastos
-- [ ] H3.4 Categoría sugerida
-- [ ] H3.5 Migración de los datos de prueba
-- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
-- [ ] Trazabilidad RN → test y documentación actualizadas
+- [x] Rama `iteracion-3-conceptos` creada desde `main`
+- [x] Tests de cada historia escritos y vistos en rojo
+- [x] H3.1 Concepto normalizado
+- [x] H3.2 Catálogos de conceptos
+- [x] H3.3 Autocompletado en ingresos y gastos
+- [x] H3.4 Categoría sugerida
+- [x] H3.5 Migración de los datos de prueba
+- [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [x] Trazabilidad RN → test y documentación actualizadas
 - [ ] Revisión del usuario: ok
-- [ ] Prueba manual M1: ok
+- [x] Prueba manual M1: ok (29/11/2026)
 - [ ] Commit, push y PR (usuario) con el CI en verde
 - [ ] Merge a `main` (usuario)
 
@@ -938,6 +979,10 @@ Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por
 | Qué documento manda ante contradicciones de comportamiento | ✅ Resuelto (v1.4) | Manda el documento de visión. Se corrigió el prompt de la sección 0 (pregunta resuelta 8). |
 | Presupuesto de tamaño del bundle inicial (DT-9) | ✅ Resuelto (iteración 2) | El aviso sube a 1 MB y el error queda en 1,5 MB (decisión del usuario). El bundle inicial pesa 803,54 kB. |
 | `npm audit`: 7 vulnerabilidades moderadas en herramientas de desarrollo (`typescript-eslint`, vía `angular-eslint`) | Cuando salga una versión corregida, a más tardar en la 7 | Vienen de la iteración 0 y no llegan a la app: `npm audit --omit=dev` no encuentra ninguna. Se actualizan `angular-eslint` y `typescript-eslint` cuando haya una versión compatible con la corrección, con la suite y el lint en verde. |
+| Spec propio de `catalogo.registro.ts` (y de `concepto-del-catalogo.ts`), según la convención de un spec al lado de cada archivo (arquitectura §5) | A más tardar en la 7, junto con los *mappers* de SQLite | Hoy se cubren con las suites de contrato de los catálogos y con los specs de los comandos, igual que `unidad-de-trabajo-en-memoria.ts`. Se agrega el spec o se deja anotada la excepción, con el ok del usuario. |
+| Más de 5 conceptos que empiezan con el texto y el equivalente exacto queda afuera de la lista (iteración 3) | Sin iteración asignada: se decide con el usuario | Con pocos usos, el concepto equivalente puede no entrar entre las 5 sugerencias, y tampoco aparece «Usar «texto»» porque el texto no es nuevo. Guardar igual usa la escritura del catálogo (RN-37), así que no se duplica. Ninguna regla dice si el equivalente exacto tiene que estar siempre en la lista. |
+| Toque real sobre los chips de categoría con la lista de sugerencias abierta (DT-30, iteración 3) | 7 (M3) | La prueba manual M1 de la iteración 3 se hizo con el mouse (mousedown y mouseup inmediatos) y en 8 de 8 toques quedó elegido el chip correcto, también en 360 × 640, donde la lista corre los chips. Falta la secuencia táctil del teléfono (touchstart, touchend, blur y click): se repite el paso en el teléfono. |
+| Pantalla baja (360 × 640) con 5 sugerencias más «Usar «texto»» (iteración 3) | A más tardar en la 7 | En la prueba manual M1 el catálogo de gastos tenía 3 conceptos, así que la lista más larga fue de 3 filas. El e2e de pantalla baja verifica las 6 opciones enteras, pero falta verlo a mano con un catálogo de al menos 5 conceptos que empiecen igual. |
 
 ---
 
@@ -986,6 +1031,15 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 12 | Mensaje para un concepto de más de 40 caracteres (RN-39), que no estaba en el catálogo (iteración 1) | El campo no deja escribir más de 40 y el dominio responde "El concepto puede tener hasta 40 caracteres." | Diseño funcional v1.2 (§6.2) |
 | 13 | RN-22 disparaba la alerta con el disponible al inicio del día, así que un gasto excesivo recién la mostraba al día siguiente; H2.3 y la guía esperaban verla en el momento (iteración 2) | La alerta aparece en el mismo momento en que el disponible del período queda negativo, con el gasto de hoy incluido. El presupuesto del día no cambia | Visión v1.8 (RN-22, F07, D16); diseño funcional v1.3 (P02, §6.1); `formulas/alertas.ts` |
 | 14 | Qué se ve en Hoy sin ingresos, ahora que hay gastos (iteración 2) | Los gastos de hoy se ven siempre, para poder corregirlos; los "Últimos días" se ocultan junto con la tarjeta principal | Diseño funcional v1.3 (P02) |
+| 15 | ¿La ñ cuenta como tilde en RN-34? Con `normalize('NFD')` a secas, "Año" = "Ano" (iteración 3) | No: solo se ignoran á, é, í, ó, ú y ü; la ñ se conserva | Visión v1.9 (RN-34); `texto-normalizado.ts` (DT-24) |
+| 16 | ¿De qué períodos salen los usos (RN-36) y la última categoría (RN-16)? (iteración 3) | De todos los períodos, abierto y cerrados, para que la sugerencia no se pierda en cada período nuevo | Visión v1.9 (RN-16, RN-36); `PeriodoRepository.todos()` (DT-25) |
+| 17 | ¿Qué es "la última categoría usada" en RN-16? (iteración 3) | La del gasto con la fecha más reciente y, si empatan, la del último cargado (`creadoEn`) | Visión v1.9 (RN-16); `SugeridorCategoria` (DT-32) |
+| 18 | ¿Editar un movimiento con un concepto nuevo también lo agrega al catálogo? RN-37 dice "al guardar" (iteración 3) | Sí, igual que el alta | Visión v1.9 (RN-37); diseño funcional v1.4 (P05); `EditarGasto` y `EditarIngreso` (DT-28) |
+| 19 | Al elegir un concepto, ¿se pisa la categoría que el usuario ya había elegido? (iteración 3) | Sí: una sugerencia propone su última categoría y «Usar «x»», "Otros". Borrar el concepto no cambia la categoría | Visión v1.9 (RN-16); diseño funcional v1.4 (P05) |
+| 20 | Guardar con el texto escrito, sin tocar «Usar «x»» (iteración 3) | Equivale a usarlo; si el texto equivale a un concepto existente, se usa ese (RN-37) | Visión v1.9 (RN-37); diseño funcional v1.4 (P05) |
+| 21 | ¿Los fijos cuentan como usos en el catálogo de gastos (RN-35)? (iteración 3) | Sí, desde ya. No aportan categoría a RN-16: la categoría de los fijos se decide en la iteración 4 | Visión v1.9 (RN-36); `SugerirConceptosQuery` |
+| 22 | ¿Se muestra "0 usos" en un concepto que ya no usa ningún movimiento (RN-38)? (iteración 3) | Sí, por coherencia con "cada sugerencia muestra su cantidad de usos" | Visión v1.9 (RN-38); diseño funcional v1.4 (P05) |
+| 23 | E2E-03, `e2e/concepto-nuevo.spec.ts`, línea 52: después de guardar "Pizza", escribir "piz" esperaba que no apareciera «Usar» (iteración 3) | El test estaba mal: "piz" no equivale a "Pizza" (RN-34), así que se ofrece «Usar «piz»», como dicen la visión (F11), el diseño (P05) y el prototipo. La línea pasa a esperar «Usar «piz»» visible (aprobado por el usuario) | `e2e/concepto-nuevo.spec.ts`; diseño funcional v1.4 (P05, ejemplo de "piz") |
 
 ---
 
@@ -1003,3 +1057,5 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.5 | 14/11/2026 | Prompt de la sección 0: el rol pasa a ser un equipo formado por un desarrollador Angular y mobile senior, un analista de sistemas, un technical leader y un arquitecto senior. |
 | 1.6 | 22/11/2026 | Ejecución de la iteración 1: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-10 a DT-14 y preguntas resueltas 9 a 12 (orden de los avisos, RN-24 en pesos enteros, RN-42 literal y mensaje de RN-39). H5.2 sigue el orden de avisos de la visión. Prueba manual M1 aprobada (23/11/2026). Pendientes: O2 y O3 resueltos, O4 aprobado en M1 y uno nuevo sobre `npm audit` en las herramientas de desarrollo. Bases: visión v1.7, diseño funcional v1.2 y arquitectura v1.7. |
 | 1.7 | 23/11/2026 | La iteración 1 queda terminada (PR #1 mergeado, commit `c44f917`) y se marcan sus ítems del usuario. Ejecución de la iteración 2: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-15 a DT-23 (la 23, por la prueba en Chrome: mensajes encima de las pestañas y «Deshacer» inmediato) y preguntas resueltas 13 (RN-22 en el momento) y 14 (Hoy sin ingresos). H2.3 y la guía de prueba siguen la RN-22 de la visión v1.8, y los casos de `movimientos.spec.ts` se reparten (DT-20). Pendientes: O1 resuelto en Movimientos, confirmación de eliminación resuelta y presupuesto del bundle resuelto (aviso en 1 MB, DT-9). El prompt de la sección 0 menciona D1–D16. Prueba manual M1 aprobada (28/11/2026). Bases: visión v1.8, diseño funcional v1.3 y arquitectura v1.8. |
+| 1.8 | 29/11/2026 | La iteración 2 queda terminada (PR #2 mergeado, commit `b75a692`) y se marcan sus ítems del usuario. |
+| 1.9 | 29/11/2026 | Ejecución de la iteración 3, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-24 a DT-32 (fórmulas de conceptos, usos de todos los períodos, Dexie versión 3 con su migración, `guardar` del catálogo que solo agrega, el caso de uso resuelve el concepto, autocompletado propio, lista en el flujo, sin `aria-label` y `creadoEn` como selección) y preguntas resueltas 15 a 23 (decisiones de negocio de la iteración, "0 usos" y la corrección del E2E-03). La tabla de tests de la iteración 3 corrige los nombres de los specs (`dexie-db.spec.ts`, `concepto-autocomplete.component.spec.ts`) y suma los agregados; la guía de prueba suma la migración y los puntos a mirar de la lista. Pendientes nuevos: spec propio de `catalogo.registro.ts` y el equivalente exacto afuera de las 5 sugerencias. Prueba manual M1 aprobada (29/11/2026), hecha por el asistente en Chrome, sin errores; se anotan sus observaciones (Esc cierra la hoja y guardar sin elegir la sugerencia deja Otros, RN-16) y dos pendientes que quedan sin probar: el toque real sobre los chips con la lista abierta (iteración 7) y la pantalla baja con 5 sugerencias más «Usar». Bases: visión v1.9, diseño funcional v1.4 y arquitectura v1.9. |

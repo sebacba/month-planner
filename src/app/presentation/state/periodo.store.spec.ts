@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { unCatalogo } from '../../../testing/builders/catalogo.builder';
 import { unPeriodo } from '../../../testing/builders/periodo.builder';
 import { puertosEnMemoria } from '../../../testing/puertos-en-memoria';
 import { PeriodoStore } from './periodo.store';
@@ -109,5 +110,48 @@ describe('PeriodoStore', () => {
       codigo: 'RN-14',
     });
     expect(store.panel()?.avisos).toEqual(['cargar-ingresos']);
+  });
+
+  describe('Conceptos (H3.3)', () => {
+    it('RN-35, RN-36, RN-16: sugiere los conceptos de gastos con sus usos y la categoría sugerida', async () => {
+      const { store } = await preparar();
+      await store.registrarGasto({ monto: 100, concepto: 'Uber', categoria: 'Transporte' });
+      expect(await store.sugerirConceptos('gasto', 'ub')).toEqual({
+        sugerencias: [{ texto: 'Uber', usos: 1, categoria: 'Transporte' }],
+        conceptoNuevo: true,
+      });
+    });
+
+    it('RN-35, RN-37: el concepto de un ingreso se sugiere solo en los ingresos', async () => {
+      const { store } = await preparar();
+      await store.registrarIngreso({ monto: 100, concepto: 'Sueldo' });
+      expect((await store.sugerirConceptos('ingreso', 'su')).sugerencias).toEqual([
+        { texto: 'Sueldo', usos: 1 },
+      ]);
+      expect((await store.sugerirConceptos('gasto', 'su')).sugerencias).toEqual([]);
+    });
+
+    it('RN-34, RN-37: un texto equivalente a un concepto existente no es nuevo', async () => {
+      const { store, puertos } = await preparar();
+      await puertos.catalogos.guardar(unCatalogo('gasto', 'Uber'));
+      expect(await store.sugerirConceptos('gasto', ' UBER ')).toEqual({
+        sugerencias: [{ texto: 'Uber', usos: 0, categoria: 'Otros' }],
+        conceptoNuevo: false,
+      });
+    });
+
+    it('RN-37 (decisión 4): editar un gasto con un concepto nuevo lo agrega al catálogo', async () => {
+      const { store } = await preparar();
+      const gasto = await store.registrarGasto({ monto: 100, categoria: 'Otros' });
+      await store.editarGasto(gasto.id, {
+        monto: 100,
+        concepto: 'Pizza',
+        categoria: 'Salidas',
+        fecha: '2026-11-14',
+      });
+      expect((await store.sugerirConceptos('gasto', 'piz')).sugerencias).toEqual([
+        { texto: 'Pizza', usos: 1, categoria: 'Salidas' },
+      ]);
+    });
   });
 });

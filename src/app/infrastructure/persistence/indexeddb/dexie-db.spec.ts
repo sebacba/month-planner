@@ -2,17 +2,76 @@ import Dexie from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { MonthPlannerDb } from './dexie-db';
 
+const NOMBRE = 'month-planner-migracion';
+
+/** Tablas de las versiones 1 y 2 (la versión 2 no cambió los índices, solo migró datos). */
+const TABLAS_V1 = {
+  periodos: 'id, estado',
+  ingresos: 'id, periodoId, [periodoId+fecha]',
+  gastosFijos: 'id, periodoId',
+  gastosVariables: 'id, periodoId, [periodoId+fecha]',
+};
+
 /** Abre la base con el esquema de la iteración 1 (versión 1), sin la categoría en los gastos. */
 const baseVersion1 = (indexedDB: IDBFactory) => {
-  const db = new Dexie('month-planner-migracion', { indexedDB, IDBKeyRange });
-  db.version(1).stores({
-    periodos: 'id, estado',
-    ingresos: 'id, periodoId, [periodoId+fecha]',
-    gastosFijos: 'id, periodoId',
-    gastosVariables: 'id, periodoId, [periodoId+fecha]',
-  });
+  const db = new Dexie(NOMBRE, { indexedDB, IDBKeyRange });
+  db.version(1).stores(TABLAS_V1);
   return db;
 };
+
+/** Abre la base con el esquema de la iteración 2 (versión 2), todavía sin la tabla `conceptos`. */
+const baseVersion2 = (indexedDB: IDBFactory) => {
+  const db = new Dexie(NOMBRE, { indexedDB, IDBKeyRange });
+  db.version(2).stores(TABLAS_V1);
+  return db;
+};
+
+const abrirNueva = (indexedDB: IDBFactory) =>
+  new MonthPlannerDb(NOMBRE, { indexedDB, IDBKeyRange });
+
+/** Conceptos del catálogo después de migrar, como `tipo:texto`, ordenados. */
+const conceptosMigrados = async (db: MonthPlannerDb) =>
+  (await db.table<{ tipo: string; normalizado: string; texto: string }>('conceptos').toArray())
+    .map((c) => `${c.tipo}:${c.texto}`)
+    .sort((a, b) => a.localeCompare(b, 'es'));
+
+const ingreso = (id: string, orden: number, concepto: string, periodoId = 'p') => ({
+  id,
+  periodoId,
+  orden,
+  fecha: '2026-11-01',
+  concepto,
+  montoCent: 100,
+});
+
+const gasto = (
+  id: string,
+  orden: number,
+  concepto: string | null,
+  creadoEn = orden,
+  periodoId = 'p',
+) => ({
+  id,
+  periodoId,
+  orden,
+  fecha: '2026-11-02',
+  concepto,
+  categoria: 'Otros',
+  montoCent: 100,
+  creadoEn,
+});
+
+const fijo = (id: string, orden: number, concepto: string) => ({
+  id,
+  periodoId: 'p',
+  orden,
+  concepto,
+  estimadoCent: 100,
+  estado: 'pendiente',
+  realCent: null,
+  fechaPago: null,
+  fechaAlta: '2026-11-01',
+});
 
 describe('Migraciones de Dexie (DT-6)', () => {
   it('versión 2: los gastos guardados sin categoría pasan a "Otros" (RN-33)', async () => {
@@ -41,9 +100,132 @@ describe('Migraciones de Dexie (DT-6)', () => {
     ]);
     vieja.close();
 
-    const nueva = new MonthPlannerDb('month-planner-migracion', { indexedDB, IDBKeyRange });
+    const nueva = abrirNueva(indexedDB);
     const gastos = await nueva.gastosVariables.orderBy('id').toArray();
-    expect(nueva.verno).toBe(2);
+    // Iteración 3: la base ya abre en la versión 3, después de pasar por la 2.
+    expect(nueva.verno).toBe(3);
     expect(gastos.map((g) => g.categoria)).toEqual(['Otros', 'Salud']);
+  });
+
+  describe('versión 3: catálogo de conceptos (H3.5)', () => {
+    it('la base abre en la versión 3, con la tabla conceptos en las transacciones del agregado (T4)', async () => {
+      const db = abrirNueva(new IDBFactory());
+      await db.open();
+      expect(db.verno).toBe(3);
+      expect(db.tables.map((t) => t.name)).toContain('conceptos');
+      expect(db.tablas.map((t) => t.name)).toContain('conceptos');
+    });
+
+    it('la clave de la tabla conceptos es [tipo+normalizado] (arquitectura §7.1)', async () => {
+      const db = abrirNueva(new IDBFactory());
+      await db.open();
+      expect(db.table('conceptos').schema.primKey.keyPath).toEqual(['tipo', 'normalizado']);
+    });
+
+    it('RN-35: los conceptos de los ingresos pasan al catálogo de ingresos; los de los gastos variables y fijos, al de gastos', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion2(indexedDB);
+      await vieja.table('ingresos').bulkAdd([ingreso('i-1', 0, 'Sueldo')]);
+      await vieja.table('gastosVariables').bulkAdd([gasto('g-1', 0, 'Uber')]);
+      await vieja.table('gastosFijos').bulkAdd([fijo('f-1', 0, 'Alquiler')]);
+      vieja.close();
+
+      expect(await conceptosMigrados(abrirNueva(indexedDB))).toEqual([
+        'gasto:Alquiler',
+        'gasto:Uber',
+        'ingreso:Sueldo',
+      ]);
+    });
+
+    it('RN-29: los gastos sin concepto no agregan nada', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion2(indexedDB);
+      await vieja.table('gastosVariables').bulkAdd([gasto('g-1', 0, null)]);
+      vieja.close();
+
+      expect(await conceptosMigrados(abrirNueva(indexedDB))).toEqual([]);
+    });
+
+    it('RN-34, RN-37 (T3): sin duplicados equivalentes; queda la escritura del primero que se cargó', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion2(indexedDB);
+      await vieja
+        .table('ingresos')
+        .bulkAdd([
+          ingreso('i-2', 1, 'SUELDO'),
+          ingreso('i-1', 0, 'Sueldo'),
+          ingreso('i-3', 2, 'Súeldo'),
+        ]);
+      await vieja
+        .table('gastosVariables')
+        .bulkAdd([
+          gasto('g-1', 1, 'Uber', 20),
+          gasto('g-2', 0, 'uber', 10),
+          gasto('g-3', 2, 'Ubr'),
+        ]);
+      vieja.close();
+
+      expect(await conceptosMigrados(abrirNueva(indexedDB))).toEqual([
+        'gasto:uber',
+        'gasto:Ubr',
+        'ingreso:Sueldo',
+      ]);
+    });
+
+    it('RN-35: un mismo concepto en ingresos y en gastos queda en los dos catálogos', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion2(indexedDB);
+      await vieja.table('ingresos').bulkAdd([ingreso('i-1', 0, 'Efectivo')]);
+      await vieja.table('gastosVariables').bulkAdd([gasto('g-1', 0, 'efectivo')]);
+      vieja.close();
+
+      expect(await conceptosMigrados(abrirNueva(indexedDB))).toEqual([
+        'gasto:efectivo',
+        'ingreso:Efectivo',
+      ]);
+    });
+
+    it('RN-34: cada concepto migrado guarda su forma normalizada', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion2(indexedDB);
+      await vieja.table('gastosVariables').bulkAdd([gasto('g-1', 0, 'Verdulería Ñandú')]);
+      vieja.close();
+
+      const [concepto] = await abrirNueva(indexedDB).table('conceptos').toArray();
+      expect(concepto).toEqual({
+        tipo: 'gasto',
+        normalizado: 'verduleria ñandu',
+        texto: 'Verdulería Ñandú',
+      });
+    });
+
+    it('DT-6: la migración no toca los movimientos', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion2(indexedDB);
+      await vieja.table('ingresos').bulkAdd([ingreso('i-1', 0, 'Sueldo')]);
+      await vieja.table('gastosVariables').bulkAdd([gasto('g-1', 0, 'Uber')]);
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      expect(await nueva.ingresos.toArray()).toEqual([ingreso('i-1', 0, 'Sueldo')]);
+      expect(await nueva.gastosVariables.toArray()).toEqual([gasto('g-1', 0, 'Uber')]);
+    });
+
+    it('DT-6: una base de la versión 1 pasa por las dos migraciones', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion1(indexedDB);
+      const { categoria, ...sinCategoria } = gasto('g-1', 0, 'Uber');
+      expect(categoria).toBe('Otros');
+      await vieja.table('gastosVariables').bulkAdd([sinCategoria]);
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      expect((await nueva.gastosVariables.get('g-1'))?.categoria).toBe('Otros');
+      expect(await conceptosMigrados(nueva)).toEqual(['gasto:Uber']);
+    });
+
+    it('una base nueva arranca con el catálogo vacío', async () => {
+      expect(await conceptosMigrados(abrirNueva(new IDBFactory()))).toEqual([]);
+    });
   });
 });

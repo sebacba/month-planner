@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Diseño funcional del MVP (pantallas, flujos y comportamiento) |
-| **Versión** | 1.3 |
-| **Fecha** | 23/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.2 y v1.3 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.8 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.8 (aprobado) |
+| **Versión** | 1.4 |
+| **Fecha** | 29/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.2 a v1.4 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.9 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.9 (aprobado) |
 | **Prototipo** | Artefacto "Month Planner", versión 9 |
 
 ---
@@ -191,7 +191,7 @@ stateDiagram-v2
 | Campo | Obligatorio | Comportamiento |
 |---|---|---|
 | Monto | Sí | Teclado decimal y foco automático al abrir. Debe ser > 0 (RN-14). |
-| Concepto | Sí | Autocompletado del catálogo de **ingresos** (RN-35 a RN-37). |
+| Concepto | Sí | Autocompletado del catálogo de **ingresos** (RN-35 a RN-37), igual que en P05 (puntos 1, 2, 4 y 5), pero sin categoría. |
 | Fecha | Sí | Por defecto hoy. Rango permitido: del inicio del período a hoy (RN-03, RN-04). |
 
 - **Nota fija:** "Suma al disponible desde esta fecha. No cambia el presupuesto de los días anteriores."
@@ -215,10 +215,11 @@ stateDiagram-v2
 | Fecha | Sí | Por defecto hoy. Rango: del inicio del período a hoy. |
 
 **Comportamiento del autocompletado** (RN-34 a RN-37, F11)
-1. Desde el primer carácter muestra hasta 5 conceptos que **contienen** el texto. Primero aparecen los que **empiezan** con él y, dentro de cada grupo, los más usados. Cada sugerencia muestra su cantidad de usos.
-2. Si el texto no coincide con ningún concepto existente, la lista agrega al final **"Usar «texto»" · concepto nuevo**. Al compararlos se ignoran mayúsculas, tildes y espacios.
-3. Al elegir un concepto existente, **la categoría se precompleta** con la última que se usó con ese concepto (RN-16). En el ejemplo: "Uber" → Transporte.
-4. Un concepto nuevo se guarda en el catálogo **recién al guardar el gasto**. Si se cancela, no queda registrado.
+1. Desde el primer carácter muestra hasta 5 conceptos que **contienen** el texto. Primero aparecen los que **empiezan** con él y, dentro de cada grupo, los más usados. Cada sugerencia muestra su cantidad de usos en todos los períodos ("1 uso", "N usos" o "0 usos" si ya no lo usa ningún movimiento, RN-36, RN-38).
+2. Si el texto no coincide con ningún concepto existente, la lista agrega al final **"Usar «texto»" · concepto nuevo**. Al compararlos se ignoran mayúsculas, tildes y espacios; la ñ se conserva (RN-34). Por ejemplo, "piz" ofrece "Pizza" y también «Usar «piz»», porque no son el mismo concepto.
+3. Al elegir un concepto existente, **la categoría se precompleta** con la última que se usó con ese concepto (RN-16). En el ejemplo: "Uber" → Transporte. Al elegir «Usar «texto»», pasa a "Otros". Las dos cosas pasan aunque antes se haya elegido otra categoría a mano; después se puede cambiar. Borrar el concepto no cambia la categoría.
+4. Un concepto nuevo se guarda en el catálogo **recién al guardar el gasto**, también en la edición. Si se cancela, no queda registrado. Guardar con el texto escrito, sin tocar «Usar «texto»», equivale a usarlo; si el texto coincide con uno existente, se guarda con su escritura original (RN-37).
+5. La lista va debajo del campo, dentro de la hoja, y corre hacia abajo lo que sigue (las categorías). Se cierra al elegir una opción o al salir del campo.
 
 - **Acciones:** **Guardar gasto**. En edición: **Guardar cambios** y **Eliminar** (diálogo nativo de confirmación y "Deshacer").
 - **Mensajes:** "Gasto de $X guardado" · "Gasto actualizado" · "Gasto eliminado [Deshacer]".
@@ -491,3 +492,4 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | 1.1 | 14/11/2026 | Decisiones de la planificación: sin ingresos, la tarjeta principal de Hoy se oculta (O3 resuelta); la eliminación se confirma con un diálogo nativo (P04, P05 y tabla 8.1). Se actualizan las referencias a la visión v1.6 y a la arquitectura v1.4. |
 | 1.2 | 22/11/2026 | Iteración 1: el orden de los avisos de P02 se alinea con la visión (F07): primero el de ingresos o la alerta de disponible negativo, después el de fijos y por último "Pasó el fin estimado". Se agrega el mensaje de RN-39 al catálogo (§6.2). Se actualizan las referencias a la visión v1.7 y a la arquitectura v1.7. |
 | 1.3 | 23/11/2026 | Iteración 2: la alerta "Disponible negativo" mira el disponible del período y aparece en el mismo momento (P02, §6.1; visión v1.8, RN-22). Sin ingresos, Hoy oculta la tarjeta y los "Últimos días", y muestra igual los gastos de hoy para poder corregirlos (P02, decisión del usuario). El estado vacío de los gastos de hoy usa el mismo "+" que el botón «+ Gasto». Se actualizan las referencias a la visión v1.8 y a la arquitectura v1.8. |
+| 1.4 | 29/11/2026 | Iteración 3: el autocompletado de P05 se alinea con las aclaraciones de la visión v1.9, sin cambios de comportamiento. Los usos se cuentan en todos los períodos y se muestra "0 usos"; la ñ se conserva; "piz" ofrece «Usar «piz»» junto a "Pizza"; elegir una sugerencia o «Usar» precompleta la categoría aunque se haya elegido otra, y borrar el concepto no la cambia; el alta implícita vale también en la edición y al guardar sin tocar «Usar»; la lista va debajo del campo y corre las categorías hacia abajo. P04 remite al mismo comportamiento. Se actualizan las referencias a la visión v1.9 y a la arquitectura v1.9. |

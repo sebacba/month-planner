@@ -19,6 +19,10 @@ export class InMemoryPeriodoRepository implements PeriodoRepository {
     return registro === undefined ? null : desdeRegistro(structuredClone(registro));
   }
 
+  async todos(): Promise<Periodo[]> {
+    return [...this.registros.values()].map((r) => desdeRegistro(structuredClone(r)));
+  }
+
   async guardar(periodo: Periodo): Promise<void> {
     const registro = aRegistro(periodo);
     const otroAbierto = [...this.registros.values()].some(

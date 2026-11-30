@@ -1,5 +1,6 @@
 import { FormulasAlertas } from './alertas';
 import { suma } from './comunes';
+import { FormulasConceptos } from './conceptos';
 import { FormulasDia } from './dia';
 import { FormulasFechas } from './fechas';
 import { FormulasFijos } from './fijos';
@@ -22,5 +23,7 @@ describe('Formulas (fachada)', () => {
     expect(Formulas.causaDisponibleNegativo).toBe(FormulasAlertas.causaDisponibleNegativo);
     expect(Formulas.finEstimadoPorDefecto).toBe(FormulasFechas.finEstimadoPorDefecto);
     expect(Formulas.diaDelPeriodo).toBe(FormulasFechas.diaDelPeriodo);
+    expect(Formulas.contarUsos).toBe(FormulasConceptos.contarUsos);
+    expect(Formulas.sugerencias).toBe(FormulasConceptos.sugerencias);
   });
 });

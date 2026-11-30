@@ -11,13 +11,22 @@ import { RestaurarIngreso } from '../../application/commands/restaurar-ingreso';
 import { MovimientosDto } from '../../application/dto/movimientos.dto';
 import { EdicionGastoDto, NuevoGastoDto } from '../../application/dto/nuevo-gasto.dto';
 import { EdicionIngresoDto, NuevoIngresoDto } from '../../application/dto/nuevo-ingreso.dto';
+import { SugerenciasDto } from '../../application/dto/sugerencia.dto';
 import { PanelHoyDto } from '../../application/dto/panel-hoy.dto';
 import { EstadoApp, EstadoAppQuery } from '../../application/queries/estado-app.query';
 import { MovimientosQuery } from '../../application/queries/movimientos.query';
 import { PanelHoyQuery } from '../../application/queries/panel-hoy.query';
+import { SugerirConceptosQuery } from '../../application/queries/sugerir-conceptos.query';
+import { TipoConcepto } from '../../domain/catalogo/catalogo-conceptos';
 import { GastoVariable } from '../../domain/periodo/gasto-variable';
 import { Ingreso } from '../../domain/periodo/ingreso';
-import { ID_GENERATOR, PERIODO_REPOSITORY, RELOJ, UNIT_OF_WORK } from './puertos';
+import {
+  CATALOGO_REPOSITORY,
+  ID_GENERATOR,
+  PERIODO_REPOSITORY,
+  RELOJ,
+  UNIT_OF_WORK,
+} from './puertos';
 
 /** RN-31: deshace la eliminación que la devolvió. */
 export type Deshacer = () => Promise<void>;
@@ -30,6 +39,7 @@ export type Deshacer = () => Promise<void>;
 @Injectable({ providedIn: 'root' })
 export class PeriodoStore {
   private readonly periodos = inject(PERIODO_REPOSITORY);
+  private readonly catalogos = inject(CATALOGO_REPOSITORY);
   private readonly reloj = inject(RELOJ);
   private readonly ids = inject(ID_GENERATOR);
   private readonly uow = inject(UNIT_OF_WORK);
@@ -37,6 +47,7 @@ export class PeriodoStore {
   private readonly estadoApp = new EstadoAppQuery(this.periodos, this.reloj);
   private readonly panelHoy = new PanelHoyQuery(this.periodos, this.reloj);
   private readonly movimientosQuery = new MovimientosQuery(this.periodos, this.reloj);
+  private readonly sugerirConceptosQuery = new SugerirConceptosQuery(this.periodos, this.catalogos);
   private readonly iniciarPeriodoUc = new IniciarPeriodo(
     this.periodos,
     this.reloj,
@@ -45,20 +56,32 @@ export class PeriodoStore {
   );
   private readonly registrarIngresoUc = new RegistrarIngreso(
     this.periodos,
+    this.catalogos,
     this.reloj,
     this.ids,
     this.uow,
   );
-  private readonly editarIngresoUc = new EditarIngreso(this.periodos, this.reloj, this.uow);
+  private readonly editarIngresoUc = new EditarIngreso(
+    this.periodos,
+    this.catalogos,
+    this.reloj,
+    this.uow,
+  );
   private readonly eliminarIngresoUc = new EliminarIngreso(this.periodos, this.uow);
   private readonly restaurarIngresoUc = new RestaurarIngreso(this.periodos, this.uow);
   private readonly registrarGastoUc = new RegistrarGasto(
     this.periodos,
+    this.catalogos,
     this.reloj,
     this.ids,
     this.uow,
   );
-  private readonly editarGastoUc = new EditarGasto(this.periodos, this.reloj, this.uow);
+  private readonly editarGastoUc = new EditarGasto(
+    this.periodos,
+    this.catalogos,
+    this.reloj,
+    this.uow,
+  );
   private readonly eliminarGastoUc = new EliminarGasto(this.periodos, this.uow);
   private readonly restaurarGastoUc = new RestaurarGasto(this.periodos, this.uow);
 
@@ -127,6 +150,11 @@ export class PeriodoStore {
   async eliminarGasto(id: string): Promise<Deshacer> {
     const eliminado = await this.yRecargar(this.eliminarGastoUc.ejecutar(id));
     return () => this.yRecargar(this.restaurarGastoUc.ejecutar(eliminado));
+  }
+
+  /** Autocompletado del concepto (P04, P05): sugerencias del catálogo del tipo, con usos y categoría (RN-16, RN-35 a RN-38). */
+  sugerirConceptos(tipo: TipoConcepto, texto: string): Promise<SugerenciasDto> {
+    return this.sugerirConceptosQuery.ejecutar(tipo, texto);
   }
 
   private async recargar(): Promise<void> {

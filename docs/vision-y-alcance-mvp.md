@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Visión, alcance del MVP y reglas de negocio |
-| **Versión** | 1.8 |
-| **Fecha** | 23/11/2026 |
-| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.8 surgidos de la revisión del prototipo, de la planificación y de la construcción |
+| **Versión** | 1.9 |
+| **Fecha** | 29/11/2026 |
+| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.9 surgidos de la revisión del prototipo, de la planificación y de la construcción |
 | **Fuente** | Relevamiento de la planilla `Gasto Diario.xlsx` y sus scripts (`scripts.txt`) |
 
 ---
@@ -261,7 +261,7 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 |---|---|
 | **RN-14** | Un ingreso suma al disponible desde su fecha, inclusive. Monto > 0. |
 | **RN-15** | Un gasto variable resta del disponible en su fecha. Monto > 0. Si no se indica fecha, se usa la de hoy. |
-| **RN-16** | Al elegir el concepto de un gasto variable, la categoría se precompleta con la **última categoría usada con ese concepto**. Si el concepto es nuevo o no se indicó, se precompleta "Otros". El usuario puede cambiarla. |
+| **RN-16** | Al elegir el concepto de un gasto variable, la categoría se precompleta con la **última categoría usada con ese concepto**. Si el concepto es nuevo o no se indicó, se precompleta "Otros". El usuario puede cambiarla. <br>• *Aclaraciones (v1.9):* "la última" es la del gasto variable con la fecha más reciente, en cualquier período, y si hay varios en esa fecha, la del último que se cargó. El concepto se compara según RN-34. La categoría se precompleta en el momento de elegir el concepto, aunque antes se haya elegido otra a mano: con una sugerencia, su última categoría, y con «Usar «texto»», "Otros". Borrar el concepto no cambia la categoría. |
 
 ### 6.4 Categorías y conceptos
 
@@ -274,11 +274,11 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 **Conceptos**
 | ID | Regla |
 |---|---|
-| **RN-34** | **Normalización para comparar:** dos conceptos son el mismo si coinciden después de quitar los espacios al principio y al final, reducir los espacios repetidos a uno solo, e ignorar mayúsculas y tildes. Ejemplo: "Uber", " uber " y "ÚBER" son el mismo. Las variantes con otra escritura ("Ubr") son conceptos distintos. |
+| **RN-34** | **Normalización para comparar:** dos conceptos son el mismo si coinciden después de quitar los espacios al principio y al final, reducir los espacios repetidos a uno solo, e ignorar mayúsculas y tildes. Ejemplo: "Uber", " uber " y "ÚBER" son el mismo. Las variantes con otra escritura ("Ubr") son conceptos distintos. Se ignoran las tildes y la diéresis (á, é, í, ó, ú, ü); la ñ no es una tilde y se conserva: "Año" y "Ano" son conceptos distintos (aclaración v1.9). |
 | **RN-35** | **Sugerencias:** a partir del primer carácter escrito, se muestran los conceptos del catálogo cuyo texto normalizado **contiene** el texto normalizado. Hay un catálogo para **ingresos** y otro para **gastos** (fijos y variables), y cada campo sugiere solo del que le corresponde. |
-| **RN-36** | **Orden de las sugerencias:** primero los que **empiezan** con el texto; dentro de cada grupo, de mayor a menor cantidad de usos y, si empatan, alfabéticamente. Se muestran como máximo 5. |
-| **RN-37** | **Alta implícita:** si el texto confirmado no coincide (según RN-34) con ningún concepto del catálogo, al **guardar** el movimiento se agrega un concepto nuevo con el texto tal como se escribió, sin los espacios sobrantes. Si el movimiento se cancela, no se agrega. Si coincide con uno existente, se usa ese concepto con su escritura original. |
-| **RN-38** | Los conceptos no se pueden modificar ni eliminar en el MVP, y se siguen sugiriendo aunque ya no los use ningún movimiento. Se aceptan las variantes y los errores de tipeo; su unificación queda para una versión posterior. |
+| **RN-36** | **Orden de las sugerencias:** primero los que **empiezan** con el texto; dentro de cada grupo, de mayor a menor cantidad de usos y, si empatan, alfabéticamente. Se muestran como máximo 5. Los usos de un concepto son los movimientos de **todos los períodos** (abierto y cerrados) que lo usan: los ingresos en el catálogo de ingresos, y los gastos variables y fijos en el de gastos (aclaración v1.9). |
+| **RN-37** | **Alta implícita:** si el texto confirmado no coincide (según RN-34) con ningún concepto del catálogo, al **guardar** el movimiento se agrega un concepto nuevo con el texto tal como se escribió, sin los espacios sobrantes. Si el movimiento se cancela, no se agrega. Si coincide con uno existente, se usa ese concepto con su escritura original. <br>• *Aclaraciones (v1.9):* el texto confirmado es el que queda en el campo al guardar, se haya tocado «Usar «texto»» o no. La regla vale tanto al cargar un movimiento como al editarlo. |
+| **RN-38** | Los conceptos no se pueden modificar ni eliminar en el MVP, y se siguen sugiriendo aunque ya no los use ningún movimiento (con "0 usos", aclaración v1.9). Se aceptan las variantes y los errores de tipeo; su unificación queda para una versión posterior. |
 | **RN-39** | Largo del concepto: entre 1 y 40 caracteres. |
 | **RN-40** | **Análisis:** la categoría es el primer nivel de agrupación y el concepto el segundo (categoría → concepto). Un mismo concepto puede aparecer en distintas categorías y, en ese caso, se analiza por separado en cada una. |
 
@@ -395,3 +395,4 @@ Todas las decisiones que estaban abiertas quedaron resueltas en la versión 1.0.
 | 1.6 | 14/11/2026 | Decisiones de la planificación: la moneda queda fija en ARS sin pantalla de configuración (D14) y la app se distribuye como APK de producción firmado, sin Google Play (D15). Cambian las secciones 3.2 y 3.3. |
 | 1.7 | 22/11/2026 | Iteración 1: RN-24 se redacta sin la "configuración de visualización", que no existe en el MVP; los montos se muestran siempre en pesos enteros (alineado con el diseño funcional §2.5). |
 | 1.8 | 23/11/2026 | Iteración 2: la alerta de disponible negativo (RN-22) aparece en el mismo momento en que el disponible del período queda por debajo de cero, con los gastos del día incluidos, en lugar de esperar al día siguiente. El presupuesto del día sigue saliendo del disponible al inicio del día. Cambian RN-22 y F07; se agrega la decisión D16. **Aprobada por el usuario.** |
+| 1.9 | 29/11/2026 | Iteración 3: aclaraciones de las reglas de conceptos, sin cambios de comportamiento, con las decisiones que aprobó el usuario. RN-34: la ñ se conserva. RN-36: los usos se cuentan en todos los períodos, y los fijos cuentan en el catálogo de gastos. RN-16: "la última" es la del gasto más reciente (desempate por orden de carga), en cualquier período; la categoría se precompleta al elegir una sugerencia o «Usar «texto»», aunque se haya elegido otra, y borrar el concepto no la cambia. RN-37: vale también al editar, y guardar con el texto escrito sin tocar «Usar» equivale a usarlo. RN-38: los conceptos sin usos se muestran con "0 usos". |
