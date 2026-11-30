@@ -1,5 +1,6 @@
 import { ModalController, provideIonicAngular } from '@ionic/angular';
 import { fireEvent, render, screen } from '@testing-library/angular';
+import { textosDe, unCatalogo } from '../../../../testing/builders/catalogo.builder';
 import { unPeriodo } from '../../../../testing/builders/periodo.builder';
 import { fecha } from '../../../../testing/fechas';
 import { puertosEnMemoria } from '../../../../testing/puertos-en-memoria';
@@ -26,6 +27,8 @@ const renderizar = async (gasto: GastoDto | null = null) => {
       .conGasto('2026-11-14', 100)
       .build(),
   );
+  await puertos.catalogos.guardar(unCatalogo('gasto', 'Uber'));
+  await puertos.catalogos.guardar(unCatalogo('ingreso', 'Sueldo'));
   const mensajes = { mostrar: vi.fn(), mostrarConDeshacer: vi.fn().mockResolvedValue(false) };
   const confirmacion = { confirmar: vi.fn().mockResolvedValue(true) };
   const modal = { dismiss: vi.fn().mockResolvedValue(true) };
@@ -49,6 +52,20 @@ const renderizar = async (gasto: GastoDto | null = null) => {
     fireEvent.click(screen.getByText('Guardar gasto'));
     await vista.fixture.whenStable();
   };
+  /** H3.3: escribe en Concepto y toca (pointerdown, T5) la opción de la lista que coincide. */
+  const elegir = async (texto: string, opcion: RegExp) => {
+    escribir('Concepto', texto);
+    const elegida = await screen.findByRole('option', { name: opcion });
+    fireEvent.pointerDown(elegida);
+    await vista.fixture.whenStable();
+  };
+  const conceptos = async (tipo: 'gasto' | 'ingreso') =>
+    textosDe(await puertos.catalogos.obtener(tipo));
+  const categoriaElegida = () =>
+    screen
+      .getAllByRole('button', { pressed: true })
+      .map((b) => b.textContent?.trim())
+      .join();
   const gastos = async () => (await puertos.periodos.abierto())?.gastos.slice(2) ?? [];
   const todos = async () => (await puertos.periodos.abierto())?.gastos ?? [];
   return {
@@ -62,6 +79,9 @@ const renderizar = async (gasto: GastoDto | null = null) => {
     guardar,
     gastos,
     todos,
+    elegir,
+    conceptos,
+    categoriaElegida,
   };
 };
 
@@ -208,5 +228,124 @@ describe('P05 — Editar gasto', () => {
     await vi.waitFor(async () =>
       expect((await todos()).map((g) => g.id)).toEqual(['gasto-1', 'gasto-2']),
     );
+  });
+});
+
+describe('P05 — Concepto con autocompletado (H3.3) y categoría sugerida (H3.4)', () => {
+  it('RN-35, RN-36: al escribir, sugiere los conceptos de gastos con su cantidad de usos', async () => {
+    const { escribir } = await renderizar();
+    escribir('Concepto', 'ub');
+    const uber = await screen.findByRole('option', { name: /Uber/ });
+    expect(uber).toHaveTextContent(/1 uso(?!s)/);
+  });
+
+  it('RN-35: no sugiere los conceptos de ingresos', async () => {
+    const { escribir } = await renderizar();
+    escribir('Concepto', 'su');
+    expect(await screen.findByRole('option', { name: /Usar «su»/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Sueldo/ })).toBeNull();
+  });
+
+  it('RN-16: elegir "Uber" pone la última categoría usada con él (Transporte)', async () => {
+    const { elegir, categoriaElegida } = await renderizar();
+    expect(categoriaElegida()).toBe('Otros');
+    await elegir('ub', /Uber/);
+    expect(categoriaElegida()).toBe('Transporte');
+  });
+
+  it('RN-16 (decisión 5): elegir una sugerencia pone su categoría aunque se haya elegido otra a mano', async () => {
+    const { elegir, categoriaElegida } = await renderizar();
+    fireEvent.click(screen.getByRole('button', { name: 'Salud' }));
+    await elegir('ub', /Uber/);
+    expect(categoriaElegida()).toBe('Transporte');
+  });
+
+  it('RN-16 (decisión 5): «Usar» un concepto nuevo pone "Otros"', async () => {
+    const { elegir, categoriaElegida } = await renderizar();
+    fireEvent.click(screen.getByRole('button', { name: 'Salud' }));
+    await elegir('Pizza', /Usar «Pizza»/);
+    expect(categoriaElegida()).toBe('Otros');
+  });
+
+  it('RN-16 (decisión 5): borrar el concepto no cambia la categoría', async () => {
+    const { elegir, escribir, categoriaElegida } = await renderizar();
+    await elegir('ub', /Uber/);
+    escribir('Concepto', '');
+    expect(categoriaElegida()).toBe('Transporte');
+  });
+
+  it('RN-16: el usuario puede cambiar la categoría propuesta antes de guardar', async () => {
+    const { elegir, escribir, guardar, gastos, modal } = await renderizar();
+    escribir('Monto', '3000');
+    await elegir('ub', /Uber/);
+    fireEvent.click(screen.getByRole('button', { name: 'Ocio' }));
+    await guardar();
+    await vi.waitFor(() => expect(modal.dismiss).toHaveBeenCalledWith(true));
+    const [gasto] = await gastos();
+    expect(gasto?.concepto?.texto).toBe('Uber');
+    expect(gasto?.categoria).toBe('Ocio');
+  });
+
+  it('RN-37: guardar con «Usar «Pizza»» agrega el concepto al catálogo de gastos', async () => {
+    const { elegir, escribir, guardar, conceptos, modal } = await renderizar();
+    escribir('Monto', '9000');
+    await elegir('Pizza', /Usar «Pizza»/);
+    fireEvent.click(screen.getByRole('button', { name: 'Salidas' }));
+    await guardar();
+    await vi.waitFor(() => expect(modal.dismiss).toHaveBeenCalledWith(true));
+    expect(await conceptos('gasto')).toEqual(['Uber', 'Pizza']);
+    expect(await conceptos('ingreso')).toEqual(['Sueldo']);
+  });
+
+  it('RN-37 (decisión 6): guardar con el texto escrito, sin tocar «Usar», equivale a usarlo', async () => {
+    const { escribir, guardar, gastos, conceptos, modal } = await renderizar();
+    escribir('Monto', '9000');
+    escribir('Concepto', 'Pizza');
+    await guardar();
+    await vi.waitFor(() => expect(modal.dismiss).toHaveBeenCalledWith(true));
+    expect((await gastos())[0]?.concepto?.texto).toBe('Pizza');
+    expect(await conceptos('gasto')).toEqual(['Uber', 'Pizza']);
+  });
+
+  it('RN-37: si la hoja se cierra sin guardar, el concepto nuevo no se agrega', async () => {
+    const { elegir, conceptos, gastos } = await renderizar();
+    await elegir('Pizza', /Usar «Pizza»/);
+    expect(await conceptos('gasto')).toEqual(['Uber']);
+    expect(await gastos()).toEqual([]);
+  });
+
+  it('RN-37: si el gasto no se guarda por un error, el concepto nuevo no se agrega', async () => {
+    const { escribir, guardar, conceptos } = await renderizar();
+    escribir('Concepto', 'Pizza');
+    await guardar();
+    expect(await screen.findByText('Ingresá un monto mayor a cero.')).toBeInTheDocument();
+    expect(await conceptos('gasto')).toEqual(['Uber']);
+  });
+
+  it('RN-34, RN-37: " UBER " no se duplica: se guarda con la escritura del catálogo', async () => {
+    const { escribir, guardar, gastos, conceptos, modal } = await renderizar();
+    escribir('Monto', '3000');
+    escribir('Concepto', ' UBER ');
+    expect(await screen.findByRole('option', { name: /Uber/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Usar/ })).toBeNull();
+    await guardar();
+    await vi.waitFor(() => expect(modal.dismiss).toHaveBeenCalledWith(true));
+    expect((await gastos())[0]?.concepto?.texto).toBe('Uber');
+    expect(await conceptos('gasto')).toEqual(['Uber']);
+  });
+
+  it('en edición, el campo muestra el concepto del gasto sin abrir la lista', async () => {
+    const { campo } = await renderizar(GASTO_GUARDADO);
+    expect(campo('Concepto')).toHaveValue('Uber');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('RN-37 (decisión 4): en edición, cambiar a un concepto nuevo lo agrega al catálogo', async () => {
+    const { escribir, conceptos, modal, fixture } = await renderizar(GASTO_GUARDADO);
+    escribir('Concepto', 'Taxi');
+    fireEvent.click(screen.getByText('Guardar cambios'));
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(modal.dismiss).toHaveBeenCalledWith(true));
+    expect(await conceptos('gasto')).toEqual(['Uber', 'Taxi']);
   });
 });

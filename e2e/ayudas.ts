@@ -49,3 +49,13 @@ export const cargarGasto = async (
 export const irA = async (page: Page, pestana: 'Hoy' | 'Movimientos' | 'Fijos' | 'Historial') => {
   await page.locator('ion-tab-bar').getByText(pestana, { exact: true }).click();
 };
+
+/** H3.3: opción de la lista de sugerencias del campo Concepto, en la hoja abierta. */
+export const sugerencia = (page: Page, nombre: string | RegExp) =>
+  page.locator('ion-modal').getByRole('option', { name: nombre });
+
+/** Cierra la hoja abierta sin guardar, como al tocar afuera o el botón Atrás (RN-37: cancelar). */
+export const cerrarHojaSinGuardar = async (page: Page) => {
+  await page.keyboard.press('Escape');
+  await expect(page.locator('ion-modal')).toHaveCount(0);
+};

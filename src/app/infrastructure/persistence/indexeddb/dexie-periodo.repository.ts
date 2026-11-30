@@ -24,6 +24,13 @@ export class DexiePeriodoRepository implements PeriodoRepository {
     });
   }
 
+  async todos(): Promise<Periodo[]> {
+    return this.db.transaction('r', this.db.tablas, async () => {
+      const registros = await this.db.periodos.toArray();
+      return Promise.all(registros.map((r) => this.cargar(r)));
+    });
+  }
+
   async guardar(periodo: Periodo): Promise<void> {
     const registro = aRegistro(periodo);
     await this.db.transaction('rw', this.db.tablas, async () => {

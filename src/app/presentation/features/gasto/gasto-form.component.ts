@@ -13,6 +13,10 @@ import { Categoria, CATEGORIA_POR_DEFECTO } from '../../../domain/catalogo/categ
 import { FechaLocal } from '../../../domain/shared/fecha-local';
 import { PeriodoStore } from '../../state/periodo.store';
 import { CategoriaChipsComponent } from '../../ui/categoria-chips.component';
+import {
+  ConceptoAutocompleteComponent,
+  ConceptoElegido,
+} from '../../ui/concepto-autocomplete/concepto-autocomplete.component';
 import { ConfirmarEliminacionService } from '../../ui/confirmar-eliminacion.service';
 import {
   eliminarConDeshacer,
@@ -37,12 +41,13 @@ const CAMPO_DE_LA_REGLA: Readonly<Record<string, Campo>> = {
 
 /**
  * P05 — Nuevo gasto / Editar gasto (hoja inferior), pensado para cargar en menos de 5 segundos (F05).
- * El concepto es texto libre y opcional hasta la iteración 3 (autocompletado).
+ * El concepto es opcional (D8) y se autocompleta del catálogo de gastos (F11); al elegirlo, la categoría
+ * pasa a la sugerida (RN-16). Un concepto nuevo se agrega al catálogo recién al guardar (RN-37).
  * Las validaciones son las del dominio; la hoja solo ubica cada mensaje debajo de su campo.
  */
 @Component({
   selector: 'app-gasto-form',
-  imports: [IonButton, MontoInputComponent, CategoriaChipsComponent],
+  imports: [IonButton, MontoInputComponent, ConceptoAutocompleteComponent, CategoriaChipsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="hoja" novalidate (submit)="$event.preventDefault()">
@@ -59,19 +64,14 @@ const CAMPO_DE_LA_REGLA: Readonly<Record<string, Campo>> = {
         <p class="error" role="alert">{{ error }}</p>
       }
 
-      <label class="etiqueta" for="gasto-concepto">Concepto</label>
-      <input
-        id="gasto-concepto"
-        class="campo"
-        type="text"
-        maxlength="40"
-        autocomplete="off"
-        autocapitalize="sentences"
-        enterkeyhint="next"
+      <app-concepto-autocomplete
+        etiqueta="Concepto"
+        tipo="gasto"
         placeholder="Opcional · por ejemplo Uber o Verdulería"
-        [class.con-error]="!!errores().concepto"
-        [value]="concepto()"
-        (input)="concepto.set(texto($event)); form.limpiar('concepto')"
+        [conError]="!!errores().concepto"
+        [(valor)]="concepto"
+        (valorChange)="form.limpiar('concepto')"
+        (elegido)="alElegirConcepto($event)"
       />
       @if (errores().concepto; as error) {
         <p class="error" role="alert">{{ error }}</p>
@@ -136,6 +136,14 @@ export class GastoFormComponent {
   protected readonly errores = this.form.errores;
   protected readonly guardando = signal(false);
   protected readonly texto = textoDelEvento;
+
+  /**
+   * RN-16 (decisión 5): elegir una sugerencia pone su categoría, aunque se haya elegido otra a mano;
+   * «Usar» un concepto nuevo pone "Otros". Después, el usuario la puede cambiar.
+   */
+  protected alElegirConcepto({ categoria }: ConceptoElegido): void {
+    this.categoria.set(categoria ?? CATEGORIA_POR_DEFECTO);
+  }
 
   protected async guardar(): Promise<void> {
     const fecha = this.fecha();

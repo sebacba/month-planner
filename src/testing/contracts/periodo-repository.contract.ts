@@ -97,6 +97,23 @@ export const describeContratoPeriodoRepository = (
       expect(await repo.porId('b')).toBeNull();
     });
 
+    it('T2: sin períodos, todos() devuelve una lista vacía', async () => {
+      expect(await repo.todos()).toEqual([]);
+    });
+
+    it('T2: todos() devuelve los períodos abiertos y cerrados, con sus movimientos', async () => {
+      // Sin movimientos en el cerrado: el builder repite los ids (`ingreso-1`…) y en Dexie son globales.
+      const viejo = unPeriodo().id('viejo').desde('2026-10-01').cerradoEl('2026-10-31').build();
+      const actual = periodoCompleto();
+      await repo.guardar(viejo);
+      await repo.guardar(actual);
+      const todos = await repo.todos();
+      const porId = (id: string) => todos.find((p) => p.id === id);
+      expect(todos.map((p) => p.id).sort()).toEqual(['completo', 'viejo']);
+      expect(instantanea(porId('viejo') as Periodo)).toEqual(instantanea(viejo));
+      expect(instantanea(porId('completo') as Periodo)).toEqual(instantanea(actual));
+    });
+
     it('un período cerrado se guarda pero no cuenta como abierto', async () => {
       await repo.guardar(unPeriodo().id('viejo').cerradoEl('2026-11-20').build());
       expect(await repo.abierto()).toBeNull();

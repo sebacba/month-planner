@@ -4,6 +4,7 @@ import { provideIonicAngular } from '@ionic/angular';
 import { crearReloj } from '../environments/entorno';
 import { routes } from './app.routes';
 import { MonthPlannerDb } from './infrastructure/persistence/indexeddb/dexie-db';
+import { DexieCatalogoRepository } from './infrastructure/persistence/indexeddb/dexie-catalogo.repository';
 import { DexiePeriodoRepository } from './infrastructure/persistence/indexeddb/dexie-periodo.repository';
 import { DexieUnidadDeTrabajo } from './infrastructure/persistence/indexeddb/dexie-unidad-de-trabajo';
 import { UuidGenerator } from './infrastructure/system/uuid-generator';
@@ -23,6 +24,7 @@ export const appConfig: ApplicationConfig = {
     provideIonicAngular({ useSetInputAPI: true }),
     ...proveerPuertos({
       periodos: new DexiePeriodoRepository(db),
+      catalogos: new DexieCatalogoRepository(db),
       reloj: crearReloj(),
       ids: new UuidGenerator(),
       uow: new DexieUnidadDeTrabajo(db),

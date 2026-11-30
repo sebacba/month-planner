@@ -1,16 +1,22 @@
 import { ReglaNegocioError } from '../shared/regla-negocio.error';
+import { limpiarTexto, normalizarTexto } from '../shared/texto-normalizado';
 
 export const LARGO_MAXIMO_CONCEPTO = 40;
 
 /**
- * Descripción libre de un movimiento (F11), sin espacios de más.
- * En la iteración 1 solo valida el largo (RN-39); la forma normalizada para comparar (RN-34) llega en la iteración 3.
+ * Descripción libre de un movimiento (F11): el texto sin espacios de más (RN-39)
+ * y su forma normalizada para comparar (RN-34).
  */
 export class Concepto {
-  private constructor(readonly texto: string) {}
+  /** RN-34: forma para comparar (sin tildes, en minúsculas, con la ñ). */
+  readonly normalizado: string;
+
+  private constructor(readonly texto: string) {
+    this.normalizado = normalizarTexto(texto);
+  }
 
   static crear(texto: string): Concepto {
-    const limpio = texto.trim().replace(/\s+/g, ' ');
+    const limpio = limpiarTexto(texto);
     if (limpio.length === 0) {
       throw new ReglaNegocioError('RN-39', 'Escribí un concepto.');
     }
@@ -21,5 +27,10 @@ export class Concepto {
       );
     }
     return new Concepto(limpio);
+  }
+
+  /** RN-34: dos conceptos son el mismo si coinciden sus formas normalizadas. */
+  equivaleA(otro: Concepto): boolean {
+    return this.normalizado === otro.normalizado;
   }
 }

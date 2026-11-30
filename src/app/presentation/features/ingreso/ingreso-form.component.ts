@@ -11,6 +11,7 @@ import { IonButton, ModalController } from '@ionic/angular';
 import { IngresoDto } from '../../../application/dto/ingreso.dto';
 import { FechaLocal } from '../../../domain/shared/fecha-local';
 import { PeriodoStore } from '../../state/periodo.store';
+import { ConceptoAutocompleteComponent } from '../../ui/concepto-autocomplete/concepto-autocomplete.component';
 import { ConfirmarEliminacionService } from '../../ui/confirmar-eliminacion.service';
 import {
   eliminarConDeshacer,
@@ -36,12 +37,12 @@ const CAMPO_DE_LA_REGLA: Readonly<Record<string, Campo>> = {
 
 /**
  * P04 — Nuevo ingreso / Editar ingreso (hoja inferior).
- * El concepto es texto libre hasta la iteración 3 (autocompletado).
+ * El concepto se autocompleta del catálogo de ingresos (F11); uno nuevo se agrega recién al guardar (RN-37).
  * Las validaciones son las del dominio; la hoja solo ubica cada mensaje debajo de su campo.
  */
 @Component({
   selector: 'app-ingreso-form',
-  imports: [IonButton, MontoInputComponent],
+  imports: [IonButton, MontoInputComponent, ConceptoAutocompleteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="hoja" novalidate (submit)="$event.preventDefault()">
@@ -58,19 +59,13 @@ const CAMPO_DE_LA_REGLA: Readonly<Record<string, Campo>> = {
         <p class="error" role="alert">{{ error }}</p>
       }
 
-      <label class="etiqueta" for="ingreso-concepto">Concepto</label>
-      <input
-        id="ingreso-concepto"
-        class="campo"
-        type="text"
-        maxlength="40"
-        autocomplete="off"
-        autocapitalize="sentences"
-        enterkeyhint="next"
+      <app-concepto-autocomplete
+        etiqueta="Concepto"
+        tipo="ingreso"
         placeholder="Por ejemplo Sueldo"
-        [class.con-error]="!!errores().concepto"
-        [value]="concepto()"
-        (input)="concepto.set(texto($event)); form.limpiar('concepto')"
+        [conError]="!!errores().concepto"
+        [(valor)]="concepto"
+        (valorChange)="form.limpiar('concepto')"
       />
       @if (errores().concepto; as error) {
         <p class="error" role="alert">{{ error }}</p>
