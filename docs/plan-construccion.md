@@ -3,75 +3,100 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.9 |
-| **Fecha** | 29/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.9 |
+| **Versión** | 1.10 |
+| **Fecha** | 30/11/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.10 |
 | **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.9 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.4 (aprobado) |
 | **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.9 (aprobado) |
 
 ---
 
-## 0. Prompt para iniciar cada iteración
+## 0. Prompt para iniciar cada iteración (modo orquestado)
 
-Copiá este prompt en una sesión nueva y reemplazá `{N}` por el número de la iteración.
+Copiá este prompt en una sesión nueva y reemplazá `{N}` por el número de la iteración. Esa sesión es el **orquestador**: no construye, sino que abre una sesión por tarea, revisa lo que cada una entrega y te lo presenta. Se probó en la iteración 3 y se adoptó para el resto del plan (v1.10).
 
 ````markdown
-# Iteración {N} — Month Planner
+# Iteración {N} — Month Planner (modo orquestado)
 
-Actuá como un equipo formado por un desarrollador Angular y mobile senior, un analista de sistemas, un technical leader y un arquitecto senior. Vas a ejecutar la **iteración {N}** del plan de construcción del MVP de Month Planner.
+Actuá como un equipo formado por un desarrollador Angular y mobile senior, un analista de sistemas, un technical leader y un arquitecto senior. Vas a ejecutar la **iteración {N}** del plan de construcción del MVP de Month Planner. La iteración se divide en **6 tareas**, y cada tarea corre en **su propia sesión**.
 
-## 1. Antes de hacer nada, leé todo de nuevo
-Leé completos estos documentos de `docs/`, aunque creas conocerlos:
-1. `vision-y-alcance-mvp.md`: fuente de verdad del producto (F01–F11, RN-01 a RN-45, decisiones D1–D16).
-2. `diseno-funcional.md`: pantallas P01–P14, flujos, catálogo de mensajes y observaciones O1–O4. Si contradice al documento de visión, **manda el de visión**. Los documentos tienen que estar alineados: si encontrás algo que no concuerda, avisame antes de seguir y lo decidimos.
-3. `arquitectura.md`: stack, capas, clases, fórmulas (`domain/calculo/formulas/`), persistencia, estrategia test first, etapas de prueba M1–M3, convenciones y ADRs.
-4. `plan-construccion.md`: el paquete de la iteración {N} (historias, criterios de aceptación, tests a escribir primero, guía de prueba y checklist), las decisiones técnicas, las preguntas resueltas, los pendientes y el estado de las iteraciones anteriores.
+## 1. Tu rol: orquestador
+- Esta sesión no construye. Abre las sesiones de las tareas en orden, una por vez, en esta misma carpeta y sobre la rama de la iteración (sin worktree propio).
+- A cada sesión le pasa un **brief completo**: el objetivo de la tarea, el estado en el que arranca, las decisiones aprobadas hasta ese momento y las reglas comunes (sección 3).
+- Cada sesión le reporta al orquestador cuando termina. El orquestador **verifica el resultado** (archivos, diff, rama, salida de los comandos) y no se queda solo con el reporte. Después me presenta un resumen y **espera mi ok antes de abrir la sesión siguiente**.
+- Si una sesión necesita una decisión, se la pregunta al orquestador y el orquestador me la trae. Las de negocio me las pregunta. Las técnicas me las propone con una recomendación.
+- Las correcciones y los pedidos de seguimiento se le mandan a la sesión que tiene el contexto, no a una nueva.
+- Si algo falla o queda incompleto, no se pasa a la tarea siguiente. Se decide conmigo si se corrige en la misma sesión o en una nueva.
+- Si una sesión avanza sobre una tarea que no le corresponde, el orquestador la frena, revisa lo que dejó y me lo presenta antes de seguir.
 
-Revisá también el código existente y el estado del repositorio: `git status`, rama actual, últimos commits y si la iteración anterior ya está mergeada en `main`. Si no lo está, avisame antes de seguir. (En la iteración 0 todavía no hay repositorio: verificá que no exista y seguí.)
+## 2. Tareas
 
-## 2. Resumí y esperá mi ok
-Antes de crear o modificar cualquier archivo, presentame:
-- el objetivo de la iteración y qué voy a poder probar a mano al terminarla;
-- la rama que vas a crear;
-- los tests que vas a escribir primero, agrupados por historia y con su regla (RN-xx);
-- los archivos que vas a crear o modificar;
-- los cambios en la documentación, si hacen falta;
-- los riesgos, las dudas y las decisiones que necesitás de mí (incluidos los pendientes del plan que afecten a esta iteración).
+**Tarea 1 — Presentación del plan** (solo lectura, no modifica archivos)
+- Lee completos `vision-y-alcance-mvp.md`, `diseno-funcional.md`, `arquitectura.md` y `plan-construccion.md`. Si un documento contradice al de visión, manda el de visión. Cualquier diferencia que encuentre se avisa y se decide conmigo.
+- Revisa el código y el estado de git: rama, últimos commits y si la iteración anterior ya está mergeada en `main` y cerrada en el plan. Si no lo está, lo avisa.
+- Reporta:
+  - el objetivo y qué voy a poder probar a mano al terminar;
+  - la rama;
+  - los tests por historia, con su RN;
+  - los archivos que se van a crear o modificar;
+  - los cambios en la documentación;
+  - la infraestructura o las dependencias que hagan falta;
+  - las contradicciones entre documentos, los riesgos, las dudas y las decisiones pendientes, cada una con su recomendación.
 
-**No empieces a construir hasta que te dé el ok.**
+**Tarea 2 — Rama, infraestructura y dependencias**
+- Crea la rama de la iteración desde `main` actualizado.
+- Instala o ajusta dependencias, configuración y scripts. Hace solo lo que se aprobó en la tarea 1. Si no hace falta nada, lo dice y solo crea la rama. Los cambios de esquema que son código de producción con su test van en las tareas 3 y 4.
+- Verifica la línea base en la rama nueva con los mismos pasos que el CI: lint (incluido el de capas), formato, unitarios con cobertura, build, `verificar:build` y e2e. Si algo falla, lo reporta sin arreglarlo.
 
-## 3. Reglas de trabajo
-- **Rama:** creá la rama de la iteración indicada en el plan, desde `main` actualizado. La iteración 0 es la excepción: se trabaja en `main` porque el repositorio todavía no tiene commits.
-- **Git:** no hagas commits ni push, ni abras PRs. Yo reviso lo producido y hago el commit, el push y el PR.
-- **Test first, sin excepciones.** En la iteración 0, solo donde haya código que lo amerite; si lo hay, la regla es la misma. Para cada historia:
-  1. Escribí los tests de la historia.
-  2. Corré la **suite completa**. Los tests nuevos tienen que **fallar** (rojo) y los anteriores tienen que seguir pasando.
-  3. Escribí el código mínimo hasta que **toda** la suite pase (verde).
-  4. Refactorizá con la suite en verde.
-  Mostrame el resultado de la suite en rojo y después en verde.
+**Tarea 3 — Tests primero (spec first)**
+- Escribe todos los tests del paquete: unitarios, de contrato, de componentes, de migración y los e2e.
+- Para que compile, crea solo stubs mínimos, sin lógica.
+- Corre la **suite completa**. Los tests nuevos y los que cambian de expectativa tienen que **fallar** (rojo) por la razón correcta, no por errores de compilación o de configuración. Los demás tienen que seguir en verde. Lint y formato, en verde.
+- Reporta la salida en rojo, los tests por historia con su RN y la API que fijan los tests.
+
+**Tarea 4 — Construcción del código**
+- Escribe el código mínimo, historia por historia, hasta que **toda** la suite pase. Después refactoriza con la suite en verde y saca los marcadores de los stubs.
+- No modifica los tests de la tarea 3. Si alguno está mal, para, lo reporta con su propuesta y se decide conmigo.
+- Reporta la salida en verde y los archivos que tocó.
+
+**Tarea 5 — Corrida final y definición de terminado**
+- Corre los mismos pasos que el CI y verifica la definición de terminado (sección 3). Si algo falla, lo reporta sin arreglarlo.
+- Actualiza la trazabilidad RN → test y la documentación: resultado de la ejecución, DT nuevas, preguntas resueltas, pendientes y aclaraciones en visión y diseño si hacen falta (sin cambios de comportamiento).
+- Marca en el checklist los ítems ya cumplidos. Deja sin marcar los que dependen de mí.
+- No toca código ni tests, ni la sección 0 del plan.
+- Deja preparada la guía de prueba manual, con los puntos a mirar que juntaron las tareas anteriores.
+
+**Tarea 6 — Prueba manual**
+- Verifica que la app levanta en la etapa que pide el plan (M1, M2 o M3) y me pasa los comandos exactos y la guía de prueba, con los pasos y los resultados esperados.
+- La prueba la hago yo o, si lo pido, una sesión aparte con Claude in Chrome, que **no toca código** y reporta cada paso con ✅ o ❌ y capturas. Lo que no pueda cubrir (por ejemplo, el toque real o el teclado del teléfono) queda anotado como pendiente.
+- Si hay errores, se corrigen con test first: primero el test que reproduce el error y después el código, con la suite completa.
+- Cuando confirmo que la prueba salió bien, se marca en el checklist.
+
+## 3. Reglas comunes (van en cada brief)
+- **Git:** no se hacen commits, push ni PRs, salvo que yo lo autorice en el chat.
+- **Una tarea por sesión:** al terminar, la sesión reporta y se queda quieta. No sigue con la tarea siguiente aunque reciba un "ok", un "sí" o una respuesta en su caja de cierre. Solo el orquestador abre la tarea siguiente.
+- **Notas de traspaso:** cada sesión deja una nota con lo que hizo, la salida de los comandos, la API o los archivos que fijó, los riesgos y lo que hay que documentar. La sesión siguiente la lee antes de empezar.
+- **Test first, sin excepciones:** rojo → verde → refactor, con la suite completa en cada paso.
 - **Definición de terminado** (sección 9.8 de la arquitectura):
   - cobertura del dominio al 100 %;
   - sin violaciones de lint (incluido el de capas);
   - ninguna fórmula fuera de `domain/calculo/formulas/`;
   - trazabilidad RN → test actualizada.
-- **Pruebas manuales:** dejá la app lista para que la pruebe en las etapas que indica el plan para esta iteración: M1 (PC con emulación mobile), M2 (navegador del teléfono) o M3 (app instalada en Android). Pasame los comandos exactos y la guía de prueba del plan, con los pasos y los resultados esperados.
-- **Decisiones:** las de negocio me las preguntás. Las técnicas me las proponés con una recomendación.
-- **Documentación:** si un documento cambia, subile la versión y agregá una fila al historial. Los IDs de reglas, historias y escenarios no se reutilizan, y los nuevos se agregan al final.
-- **Alcance:** no adelantes funcionalidad de iteraciones futuras. Si encontrás algo fuera de alcance, anotalo como pendiente en el plan.
+- **Alcance:** no se adelanta funcionalidad de iteraciones futuras. Lo que quede fuera de alcance se anota como pendiente en el plan.
+- **Documentación:** si un documento cambia, se le sube la versión y se agrega una fila al historial. Los IDs de reglas, historias y escenarios no se reutilizan, y los nuevos se agregan al final.
+- **Entorno:** en Windows, los comandos que tarden más de unos 2 minutos se corren en segundo plano. Los heredocs con comillas invertidas fallan en Bash: para escribir archivos se usan las herramientas Write o Edit.
+- **Contexto fijo:**
+  - Español rioplatense (voseo) en el código del dominio, en la app y en los documentos.
+  - Windows 11 con PowerShell y Git Bash. Hasta la iteración 6 la app se prueba **solo en el navegador de la PC con emulación mobile (M1)**. El teléfono Android se usa recién en la iteración 7, la final.
+  - Cuenta de GitHub personal `sebacba`, repositorio privado `month-planner`. El mail de los commits es el personal, configurado solo a nivel repositorio.
+  - Prototipo de referencia (comportamiento y UI, no es código reutilizable): artefacto "Month Planner", versión 9, https://claude.ai/artifact/2BA3a5V9pGGLzxRY7z4fbm. La fecha simulada, la etiqueta "Prueba" y "Borrar todo" son del prototipo y no van al MVP.
+- **Reporte final de cada sesión:** qué hizo, qué archivos tocó, la salida de los comandos, qué quedó pendiente y qué decisiones necesita.
 
-## 4. Contexto fijo
-- Idioma: español rioplatense (voseo), en el código del dominio, en la app y en los documentos.
-- Entorno: Windows 11 con PowerShell y Git Bash. Hasta la iteración 6 la app se prueba **solo en el navegador de la PC con emulación mobile (M1)**. El teléfono Android se usa recién en la iteración 7, la final.
-- Git: cuenta de GitHub personal `sebacba`, repositorio privado `month-planner`. El mail de los commits es el personal, configurado solo a nivel repositorio.
-- Prototipo de referencia (comportamiento y UI, no es código reutilizable): artefacto "Month Planner", versión 9, https://claude.ai/artifact/2BA3a5V9pGGLzxRY7z4fbm. La fecha simulada, la etiqueta "Prueba" y "Borrar todo" son del prototipo y no van al MVP.
+## 4. Cierre de la iteración
+1. Con la prueba manual aprobada, el commit, el push y el PR los hago yo o los autorizo en el chat. El CI tiene que estar en verde.
+2. Después del merge, el orquestador actualiza `main`, cierra la iteración en el plan (estado "Terminada" y los ítems del usuario en el checklist, con el PR y el commit del merge) y espera mi ok para commitearlo.
 
-## 5. Cierre de la iteración
-Cuando la suite esté en verde y la app lista para probar:
-1. Marcá en `plan-construccion.md` los ítems del checklist de la iteración que ya estén cumplidos. Dejá sin marcar los que dependen de mí (revisión, prueba manual, commit, PR y merge).
-2. Pasame un resumen: qué se hizo, los tests (cantidad y cobertura), cómo probarlo y qué quedó pendiente.
-3. Esperá el resultado de mi prueba manual. Si encuentro errores, se corrigen con el mismo ciclo test first: primero el test que reproduce el error.
-
-La iteración termina cuando te confirmo que la prueba manual salió bien.
+La iteración termina cuando el merge está hecho y el plan, cerrado.
 ````
 
 ---
@@ -82,9 +107,9 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 
 | Regla | Detalle |
 |---|---|
-| Un paquete por iteración | Cada iteración se ejecuta en una **sesión nueva**, iniciada con el prompt de la sección 0. |
+| Un paquete por iteración | Cada iteración la lleva una **sesión orquestadora** nueva, iniciada con el prompt de la sección 0, que abre una sesión por tarea (plan, infraestructura, tests, código, corrida final y prueba manual). Entre una tarea y la siguiente, el usuario da el ok. |
 | Una rama y un PR por iteración | Rama `iteracion-N-<nombre>` (sección 3). La iteración 0 se trabaja en `main`. |
-| Sin commits del asistente | El asistente deja los cambios en la rama. El usuario revisa, hace el commit, el push y el PR, y mergea. |
+| Sin commits del asistente | El asistente deja los cambios en la rama. El usuario revisa y hace el commit, el push y el PR, o se los autoriza al asistente en el chat. El merge lo hace siempre el usuario. |
 | Test first | Rojo → verde → refactor, con la suite completa en cada paso (arquitectura, sección 9). |
 | Versión funcional al cierre | Al terminar cada iteración, la app abre, persiste los datos y ofrece todo lo construido hasta ahí. |
 | Fin de la iteración | Cuando el usuario prueba a mano la versión lograda y da el ok. |
@@ -92,17 +117,18 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 ### 1.1 Ciclo de una iteración
 
 ```
- 1. Sesión nueva con el prompt (sección 0)
- 2. Lectura de toda la documentación, del plan y del estado del repositorio
- 3. Resumen de los cambios ──► ok del usuario
- 4. Rama de la iteración
- 5. Por cada historia: tests (rojo) → código (verde) → refactor, con la suite completa
- 6. DoD: cobertura, lint, trazabilidad, documentación
- 7. Guía de prueba manual + checklist marcado
- 8. Revisión del usuario ──► correcciones (test first) si hace falta
- 9. Prueba manual (M1 / M2 / M3) ──► correcciones (test first) si hace falta
-10. Commit, push y PR (usuario) ──► CI en verde ──► merge a main (usuario)
-11. Iteración terminada: se actualiza el estado en la sección 2
+ 1. Sesión orquestadora nueva con el prompt (sección 0)
+ 2. Tarea 1 — plan: lectura de la documentación y del repositorio ──► ok del usuario
+ 3. Tarea 2 — rama, infraestructura y línea base en verde      ──► ok del usuario
+ 4. Tarea 3 — tests de todas las historias, suite en rojo        ──► ok del usuario
+ 5. Tarea 4 — código mínimo y refactor, suite en verde           ──► ok del usuario
+ 6. Tarea 5 — DoD, trazabilidad, documentación y checklist      ──► ok del usuario
+ 7. Tarea 6 — prueba manual (M1 / M2 / M3) ──► correcciones (test first) si hace falta
+ 8. Commit, push y PR (usuario o autorizado) ──► CI en verde ──► merge a main (usuario)
+ 9. Iteración terminada: el orquestador cierra el estado en la sección 2 y el checklist
+
+ Cada tarea corre en su propia sesión, reporta al orquestador y se queda quieta.
+ El orquestador verifica el resultado antes de presentarlo.
 ```
 
 ---
@@ -114,7 +140,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | 0 | `main` | Proyecto por defecto con las 4 pestañas vacías, en la PC | M1 | ✅ Terminada |
 | 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ✅ Terminada |
 | 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ✅ Terminada |
-| 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | 🔍 En revisión del usuario |
+| 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ✅ Terminada |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ⏳ Pendiente |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
 | 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
@@ -608,10 +634,10 @@ Autocompletado en los fijos (iteración 4) y unificación de conceptos (fuera de
 - [x] H3.5 Migración de los datos de prueba
 - [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
 - [x] Trazabilidad RN → test y documentación actualizadas
-- [ ] Revisión del usuario: ok
+- [x] Revisión del usuario: ok
 - [x] Prueba manual M1: ok (29/11/2026)
-- [ ] Commit, push y PR (usuario) con el CI en verde
-- [ ] Merge a `main` (usuario)
+- [x] Commit, push y PR (autorizado por el usuario) con el CI en verde (PR #3)
+- [x] Merge a `main` (usuario) (commit `798c586`)
 
 ---
 
@@ -1059,3 +1085,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.7 | 23/11/2026 | La iteración 1 queda terminada (PR #1 mergeado, commit `c44f917`) y se marcan sus ítems del usuario. Ejecución de la iteración 2: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-15 a DT-23 (la 23, por la prueba en Chrome: mensajes encima de las pestañas y «Deshacer» inmediato) y preguntas resueltas 13 (RN-22 en el momento) y 14 (Hoy sin ingresos). H2.3 y la guía de prueba siguen la RN-22 de la visión v1.8, y los casos de `movimientos.spec.ts` se reparten (DT-20). Pendientes: O1 resuelto en Movimientos, confirmación de eliminación resuelta y presupuesto del bundle resuelto (aviso en 1 MB, DT-9). El prompt de la sección 0 menciona D1–D16. Prueba manual M1 aprobada (28/11/2026). Bases: visión v1.8, diseño funcional v1.3 y arquitectura v1.8. |
 | 1.8 | 29/11/2026 | La iteración 2 queda terminada (PR #2 mergeado, commit `b75a692`) y se marcan sus ítems del usuario. |
 | 1.9 | 29/11/2026 | Ejecución de la iteración 3, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-24 a DT-32 (fórmulas de conceptos, usos de todos los períodos, Dexie versión 3 con su migración, `guardar` del catálogo que solo agrega, el caso de uso resuelve el concepto, autocompletado propio, lista en el flujo, sin `aria-label` y `creadoEn` como selección) y preguntas resueltas 15 a 23 (decisiones de negocio de la iteración, "0 usos" y la corrección del E2E-03). La tabla de tests de la iteración 3 corrige los nombres de los specs (`dexie-db.spec.ts`, `concepto-autocomplete.component.spec.ts`) y suma los agregados; la guía de prueba suma la migración y los puntos a mirar de la lista. Pendientes nuevos: spec propio de `catalogo.registro.ts` y el equivalente exacto afuera de las 5 sugerencias. Prueba manual M1 aprobada (29/11/2026), hecha por el asistente en Chrome, sin errores; se anotan sus observaciones (Esc cierra la hoja y guardar sin elegir la sugerencia deja Otros, RN-16) y dos pendientes que quedan sin probar: el toque real sobre los chips con la lista abierta (iteración 7) y la pantalla baja con 5 sugerencias más «Usar». Bases: visión v1.9, diseño funcional v1.4 y arquitectura v1.9. |
+| 1.10 | 30/11/2026 | La iteración 3 queda terminada (PR #3 mergeado, commit `798c586`) y se marcan sus ítems del usuario. Se adopta el **modo orquestado** probado en la iteración 3: la sección 0 pasa a ser el prompt de una sesión orquestadora que abre una sesión por tarea (plan, infraestructura, tests en rojo, código en verde, corrida final con documentación y prueba manual) y espera el ok del usuario entre una y otra. Lecciones incorporadas: cada sesión reporta y se queda quieta (en la iteración 3 la sesión de tests siguió con el código sin ok), el orquestador verifica cada resultado, las notas de traspaso entre sesiones, la prueba manual opcional con Claude in Chrome (sin toque real) y el commit, push y PR por el asistente solo si el usuario lo autoriza. Se ajustan la tabla de reglas (sección 1) y el ciclo de una iteración (sección 1.1). |
