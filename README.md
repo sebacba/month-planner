@@ -1,39 +1,61 @@
 # Month Planner
 
-App mobile (Android) que convierte "lo que entra menos lo que ya está comprometido" en un número simple: **cuánto podés gastar hoy**.
+**¿Cuánto puedo gastar hoy?** Month Planner es una app mobile (Android) que convierte "lo que entra menos lo que ya está comprometido" en un único número diario, y lo recalcula con cada gasto que cargás.
 
-La documentación del producto está en [`docs/`](docs/):
+> **Estado:** en desarrollo. Iteraciones 0 a 3 terminadas de un plan de 8 (0 a 7). Hoy funciona en el navegador con emulación mobile; la versión nativa para Android es la iteración final.
+
+<p align="center">
+  <img src="docs/media/hoy.png" alt="Pantalla Hoy: cuánto podés gastar hoy, lo gastado contra el presupuesto del día y el disponible del período" width="240">
+  <img src="docs/media/cargar-gasto.png" alt="Carga de un gasto con monto, concepto nuevo, categoría y fecha" width="240">
+  <img src="docs/media/movimientos.png" alt="Movimientos: gastos del período agrupados por día" width="240">
+</p>
+<p align="center">
+  <img src="docs/media/inicio.png" alt="Primer uso: inicio del primer período" width="240">
+  <img src="docs/media/hoy-vacio.png" alt="Pantalla Hoy recién iniciado el período, con el aviso para cargar los ingresos" width="240">
+  <img src="docs/media/nuevo-ingreso.png" alt="Carga de un ingreso con monto, concepto y fecha" width="240">
+</p>
+
+## Qué hace hoy
+
+- Iniciar un período mensual y cargar ingresos.
+- Ver **"Hoy podés gastar"**, con un semáforo, el desglose de la cuenta paso a paso y los últimos 7 días.
+- Cargar gastos por categoría; editarlos y eliminarlos con **Deshacer**.
+- Alerta cuando el disponible del período queda en negativo.
+- Conceptos con **autocompletado** y **categoría sugerida** según lo que ya cargaste.
+- Los datos se guardan en el dispositivo y sobreviven al cerrar la app.
+
+**Próximas iteraciones:** gastos fijos, historial día por día, cierre de período con arrastre del saldo y la app nativa en el teléfono con SQLite.
+
+## Stack
+
+Angular 22 · Ionic 9 · Capacitor 8 (Android) · TypeScript · Dexie (IndexedDB) · Vitest · Playwright · ESLint con reglas de capas · GitHub Actions
+
+## Cómo se construyó
+
+Lo desarrollé con **Claude Code** como equipo de desarrollo, con la misma disciplina que un proyecto profesional:
+
+1. **Documentación antes que código:** visión y alcance del MVP, diseño funcional, arquitectura y plan de construcción, todos versionados y aprobados (en [`docs/`](docs/)).
+2. **Iteraciones como cortes verticales:** cada una termina con una versión que se puede usar y probar a mano, en su propia rama y con su propio PR.
+3. **Modo orquestado:** una sesión de IA coordina y no programa. Abre una sesión por tarea (plan, infraestructura, tests, código, verificación y prueba manual), revisa lo que cada una entrega y me lo presenta. Yo apruebo cada paso, tomo las decisiones de negocio y hago el merge.
+4. **Test first, sin excepciones:** rojo → verde → refactor con la suite completa en cada paso. Más de 500 tests unitarios y de componentes, cobertura del dominio al 100 % y e2e en perfiles de celular.
+5. **Arquitectura protegida por herramientas:** el lint impide que una capa importe a otra que no corresponde, y todas las fórmulas del dominio viven en un solo lugar.
+
+Mi rol: definir el producto y las reglas de negocio, aprobar la arquitectura, revisar lo que genera la IA, probar cada versión y decidir.
+
+## Documentación
 
 - [Visión, alcance del MVP y reglas de negocio](docs/vision-y-alcance-mvp.md)
 - [Diseño funcional](docs/diseno-funcional.md)
 - [Arquitectura](docs/arquitectura.md)
 - [Plan de construcción](docs/plan-construccion.md)
+- [Guía de desarrollo: requisitos, comandos y pruebas](docs/DESARROLLO.md)
 
-## Requisitos
+## Autor
 
-- Node.js 24 LTS (ver `.nvmrc`)
-- Ionic CLI (`npm i -g @ionic/cli`)
+**Rodolfo Sebastián Barrionuevo**, Senior Full Stack Developer (.NET / Angular).
+[LinkedIn](https://www.linkedin.com/in/sebastian-barrionuevo)
 
-## Comandos
+---
 
-| Comando                   | Qué hace                                                                  |
-| ------------------------- | ------------------------------------------------------------------------- |
-| `npm install`             | Instala las dependencias                                                  |
-| `ionic serve`             | Levanta la app en `http://localhost:8100` con recarga en vivo (prueba M1) |
-| `npm run lint`            | ESLint, incluida la regla de capas (`eslint-plugin-boundaries`)           |
-| `npm test`                | Tests unitarios y de componentes (Vitest)                                 |
-| `npm run test:coverage`   | Tests con cobertura; el dominio exige el 100 %                            |
-| `npm run e2e`             | Tests de punta a punta (Playwright, perfiles Pixel 7 y 360 × 640)         |
-| `npm run build`           | Build web de producción en `dist/month-planner/browser`                   |
-| `npm run verificar:build` | El build de producción no incluye la fecha simulada (`?hoy=`)             |
-| `npm run format`          | Formatea el código con Prettier                                           |
-
-La primera vez que se corren los e2e hay que instalar el navegador: `npx playwright install chromium`.
-
-`npm run verificar:build` (después de `npm run build`) comprueba que el build de producción no incluya la fecha simulada.
-
-## Fecha simulada (solo en desarrollo)
-
-Con `ionic serve`, agregá `?hoy=AAAA-MM-DD` a la dirección para simular otro día, por ejemplo `http://localhost:8100/?hoy=2026-11-15`. La fecha se recuerda en esa pestaña mientras navegás y recargás; `?hoy=` vacío vuelve a la fecha real. El build de producción no tiene esta opción.
-
-Los datos se guardan en IndexedDB del navegador. Para empezar de cero: DevTools → Application → Storage → **Clear site data**.
+© 2026 Rodolfo Sebastián Barrionuevo. Todos los derechos reservados.
+El código se publica solo para consulta. No se permite copiarlo, modificarlo, distribuirlo ni usarlo, total o parcialmente, sin autorización escrita del autor.
