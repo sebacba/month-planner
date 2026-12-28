@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Visión, alcance del MVP y reglas de negocio |
-| **Versión** | 1.9 |
-| **Fecha** | 29/11/2026 |
-| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.9 surgidos de la revisión del prototipo, de la planificación y de la construcción |
+| **Versión** | 1.10 |
+| **Fecha** | 28/12/2026 |
+| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.10 surgidos de la revisión del prototipo, de la planificación y de la construcción |
 | **Fuente** | Relevamiento de la planilla `Gasto Diario.xlsx` y sus scripts (`scripts.txt`) |
 
 ---
@@ -165,9 +165,10 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 - Al tocar un fijo se edita en un solo formulario:
   - **monto estimado**;
   - **monto real**: cargarlo equivale a pagarlo, con fecha de pago por defecto hoy; borrarlo hace que vuelva a contar el estimado;
-  - **omitir o incluir este mes**.
+  - **omitir o incluir este mes**. Solo se puede omitir un fijo con el real vacío (RN-09).
 - El estado (`pendiente`, `pagado`, `omitido`) existe solo internamente, para los cálculos (RN-09, RN-12). En la pantalla se ve como "Real vacío", "Real cargado" u "Omitido".
-- Se puede agregar un gasto fijo solo para este período o, además, a la plantilla.
+- Se puede agregar un gasto fijo solo para este período o, además, a la plantilla. La plantilla no tiene conceptos repetidos: si ya hay uno equivalente (RN-34), se actualizan su monto estimado y su categoría (aclaración v1.10).
+- Al agregar un gasto fijo, la categoría empieza en "Hogar". Si se elige un concepto que ya se usó, se propone su categoría (RN-16, aclaración v1.10).
 - Mientras el período no tenga ningún gasto fijo, arriba del listado se muestra el aviso **"Cargá tus gastos fijos del mes"**. Al tocarlo se abre el alta de un fijo (RN-41).
 
 ### F04 — Ingresos
@@ -187,7 +188,7 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 ### F11 — Conceptos por autocompletado
 - El concepto se ingresa en un **campo de texto con autocompletado**, en ingresos, gastos fijos, plantilla de fijos y gastos variables.
 - Mientras el usuario escribe, el sistema muestra los conceptos ya usados que coinciden con el texto (RN-35, RN-36).
-- Si el usuario elige una sugerencia, se usa ese concepto. Si el gasto es variable, además se propone la categoría asociada (RN-16).
+- Si el usuario elige una sugerencia, se usa ese concepto. En los gastos, variables y fijos, además se propone la categoría asociada (RN-16).
 - Si el texto no coincide con ningún concepto, la lista ofrece la opción **"Usar «texto»"**. Al guardar el movimiento, el concepto nuevo queda en el catálogo y desde ese momento aparece en las sugerencias (RN-37).
 - No hay pantalla de gestión de conceptos. **Se aceptan los errores de tipeo**: la unificación de conceptos queda para un módulo posterior (sección 3.2).
 - Es la dimensión del **segundo nivel de análisis** (categoría → concepto).
@@ -246,9 +247,9 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 ### 6.2 Gastos fijos
 | ID | Regla |
 |---|---|
-| **RN-07** | Al abrir un período, cada elemento activo de la plantilla genera un gasto fijo con estado `pendiente`, monto estimado igual al de la plantilla y fecha de alta igual al inicio del período. |
+| **RN-07** | Al abrir un período, cada elemento de la plantilla genera un gasto fijo con estado `pendiente`, monto estimado igual al de la plantilla y fecha de alta igual al inicio del período. <br>• *Aclaración (v1.10):* se copian todos los elementos; la plantilla no tiene elementos inactivos. |
 | **RN-08** | Un gasto fijo agregado durante el período tiene como fecha de alta el día en que se registra. |
-| **RN-09** | Estados: `pendiente`, `pagado` y `omitido`. Transiciones válidas: pendiente ↔ pagado y pendiente ↔ omitido. |
+| **RN-09** | Estados: `pendiente`, `pagado` y `omitido`. Transiciones válidas: pendiente ↔ pagado y pendiente ↔ omitido. <br>• *Aclaración (v1.10):* un fijo con monto real cargado no se puede omitir. Primero hay que borrar el monto real y guardar, así vuelve a `pendiente`. |
 | **RN-10** | Al marcarlo como `pagado` se registran el **monto real** (por defecto, el estimado) y la **fecha de pago** (por defecto, hoy). El pago de un fijo **no genera un gasto variable** ni cuenta en el gasto del día. En la interfaz, cargar el monto real equivale a marcarlo como `pagado`, y borrarlo, a volverlo a `pendiente` (F03). |
 | **RN-11** | El monto estimado debe ser ≥ 0 y el monto real debe ser > 0. |
 | **RN-12** | **Monto comprometido** de un gasto fijo en la fecha *D*: <br>• 0, si la fecha de alta es posterior a *D* o si el estado es `omitido`; <br>• monto real, si está `pagado` y la fecha de pago es ≤ *D*; <br>• monto estimado, en cualquier otro caso. |
@@ -261,7 +262,7 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 |---|---|
 | **RN-14** | Un ingreso suma al disponible desde su fecha, inclusive. Monto > 0. |
 | **RN-15** | Un gasto variable resta del disponible en su fecha. Monto > 0. Si no se indica fecha, se usa la de hoy. |
-| **RN-16** | Al elegir el concepto de un gasto variable, la categoría se precompleta con la **última categoría usada con ese concepto**. Si el concepto es nuevo o no se indicó, se precompleta "Otros". El usuario puede cambiarla. <br>• *Aclaraciones (v1.9):* "la última" es la del gasto variable con la fecha más reciente, en cualquier período, y si hay varios en esa fecha, la del último que se cargó. El concepto se compara según RN-34. La categoría se precompleta en el momento de elegir el concepto, aunque antes se haya elegido otra a mano: con una sugerencia, su última categoría, y con «Usar «texto»», "Otros". Borrar el concepto no cambia la categoría. |
+| **RN-16** | Al elegir el concepto de un gasto variable, la categoría se precompleta con la **última categoría usada con ese concepto**. Si el concepto es nuevo o no se indicó, se precompleta "Otros". El usuario puede cambiarla. <br>• *Aclaraciones (v1.9):* "la última" es la del gasto variable con la fecha más reciente, en cualquier período, y si hay varios en esa fecha, la del último que se cargó. El concepto se compara según RN-34. La categoría se precompleta en el momento de elegir el concepto, aunque antes se haya elegido otra a mano: con una sugerencia, su última categoría, y con «Usar «texto»», "Otros". Borrar el concepto no cambia la categoría. <br>• *Aclaración (v1.10), gastos fijos:* al elegir una sugerencia en el alta de un gasto fijo, se propone la categoría del fijo con ese concepto que tenga la fecha de alta más reciente, en cualquier período (si empatan, la del último que se cargó). Si no hay ninguno, la del último gasto variable con ese concepto. Si tampoco hay, la categoría queda como estaba, igual que con «Usar «texto»». Como en los gastos variables, la categoría propuesta reemplaza a la que se haya elegido a mano, y después se puede cambiar. |
 
 ### 6.4 Categorías y conceptos
 
@@ -396,3 +397,4 @@ Todas las decisiones que estaban abiertas quedaron resueltas en la versión 1.0.
 | 1.7 | 22/11/2026 | Iteración 1: RN-24 se redacta sin la "configuración de visualización", que no existe en el MVP; los montos se muestran siempre en pesos enteros (alineado con el diseño funcional §2.5). |
 | 1.8 | 23/11/2026 | Iteración 2: la alerta de disponible negativo (RN-22) aparece en el mismo momento en que el disponible del período queda por debajo de cero, con los gastos del día incluidos, en lugar de esperar al día siguiente. El presupuesto del día sigue saliendo del disponible al inicio del día. Cambian RN-22 y F07; se agrega la decisión D16. **Aprobada por el usuario.** |
 | 1.9 | 29/11/2026 | Iteración 3: aclaraciones de las reglas de conceptos, sin cambios de comportamiento, con las decisiones que aprobó el usuario. RN-34: la ñ se conserva. RN-36: los usos se cuentan en todos los períodos, y los fijos cuentan en el catálogo de gastos. RN-16: "la última" es la del gasto más reciente (desempate por orden de carga), en cualquier período; la categoría se precompleta al elegir una sugerencia o «Usar «texto»», aunque se haya elegido otra, y borrar el concepto no la cambia. RN-37: vale también al editar, y guardar con el texto escrito sin tocar «Usar» equivale a usarlo. RN-38: los conceptos sin usos se muestran con "0 usos". |
+| 1.10 | 28/12/2026 | Iteración 4: aclaraciones de las reglas de gastos fijos, sin cambios de comportamiento, con las decisiones que aprobó el usuario. RN-07: se copia "cada elemento de la plantilla", porque no hay elementos inactivos. RN-09: solo se omite un fijo con el real vacío. RN-16 y F11: categoría propuesta al agregar un gasto fijo (la del fijo más reciente con ese concepto; si no hay, la del último gasto variable; si tampoco, queda la que estaba). F02/F03: la plantilla no tiene conceptos equivalentes repetidos. |

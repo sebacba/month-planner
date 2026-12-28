@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.10 |
-| **Fecha** | 30/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.10 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.9 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.4 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.9 (aprobado) |
+| **Versión** | 1.11 |
+| **Fecha** | 28/12/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.11 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.10 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.5 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.10 (aprobado) |
 
 ---
 
@@ -141,7 +141,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ✅ Terminada |
 | 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ✅ Terminada |
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ✅ Terminada |
-| 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ⏳ Pendiente |
+| 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | 🔍 En revisión del usuario |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
 | 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
 | 7 | `iteracion-7-android-en-el-telefono` | **MVP completo** instalado en tu teléfono Android, con SQLite | M1 (regresión) · **M3** · M2 (opcional) | ⏳ Pendiente |
@@ -211,6 +211,17 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | DT-30 | **La lista de sugerencias va en el flujo, debajo del campo**, como en el prototipo: corre hacia abajo las categorías mientras está abierta. | Diseño funcional P05 y prototipo (07). En 360 × 640 se ven las 6 opciones enteras (lo verifica un e2e). Riesgo: si la lista está abierta y se toca un chip, el blur la cierra y el chip se corre entre el `mousedown` y el `mouseup`; se revisa en la prueba manual. | ✅ Aplicada (iteración 3) |
 | DT-31 | **La lista no tiene `aria-label`.** El campo es el `combobox` con `aria-expanded` y `aria-controls`, y la lista se asocia por `aria-controls`. | Con `aria-label="Concepto"`, `getByLabel('Concepto')` también encontraba la lista y rompía el modo estricto de Playwright en los e2e de las iteraciones 1 y 2. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.5) |
 | DT-32 | **`SugeridorCategoria` desempata comparando `creadoEn` fuera de `formulas/`.** | Es elegir un gasto por orden de carga, no una cuenta ni una cifra que se muestra, como el orden de `ResumenMovimientos` (arquitectura v1.9 §6.3, "Selección frente a cuenta"). Si se lo interpretara como una comparación numérica, habría que moverlo a `formulas/` con su test. | ✅ Aplicada (iteración 3, arquitectura v1.9 §6.2) |
+| DT-33 | **«Guardar» de P08 es un solo caso de uso, `EditarFijo`**, en lugar de `PagarFijo`: en la misma unidad de trabajo cambia el estimado y paga, corrige el pago o vuelve a pendiente. `Periodo.editarFijo` es todo o nada: edita una copia y la reemplaza al final. `OmitirFijo` y `RevertirFijo` quedan aparte. | La hoja tiene un solo botón: con dos casos de uso, si el segundo fallaba quedaba guardado el primero. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.2 y §6.4) |
+| DT-34 | **La categoría propuesta en P09 sale de la misma `SugerirConceptosQuery`**, con un contexto `fijo` (`variable` por defecto), y de `SugeridorCategoria.sugerirParaFijo`, que devuelve `null` sin historial; en ese caso la sugerencia no trae `categoria` y la hoja conserva la que tenía. `TipoConcepto` no cambia. | Una sola consulta por tecla (DT-28) y el mismo catálogo de gastos (RN-35). P05 sigue igual. Preguntas resueltas 25 y 26. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.4 y §6.5) |
+| DT-35 | **Dexie, esquema versión 4:** tabla `plantilla` con clave `id`, sumada a `tablas`, y categoría en los gastos fijos. La migración pone "Otros" a los fijos que no la tienen. | DT-6. Los fijos todavía no tenían UI, así que en la práctica no hay ninguno sin categoría; "Otros" es el mismo criterio que DT-16. Sin `plantilla` en `tablas`, la unidad de trabajo no la abarcaría. | ✅ Aplicada (iteración 4, arquitectura v1.10 §7.2) |
+| DT-36 | **H4.1 se prueba con tests unitarios, de casos de uso y de contrato; el e2e llega con E2E-05, en la iteración 6.** | Hasta que se pueda cerrar un período no hay forma de iniciar otro desde la app, así que la copia de la plantilla no se ve en pantalla. | ✅ Aplicada (iteración 4); e2e pendiente (sección 12) |
+| DT-37 | **La arquitectura se alinea con las firmas del código:** `GastoFijo.pagar(fecha, real = estimado)` y `PlantillaFijos.generarFijos(inicio, nuevoId)`. | El real por defecto (RN-10) pide que sea el último parámetro, y el fin del período no hace falta para generar los fijos. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.1 y §6.3) |
+| DT-38 | **`GeneradorPeriodo` y `PlantillaFijos` reciben `nuevoId: () => string`.** | El dominio no puede importar el puerto `IdGenerator`, que es de la capa de aplicación. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.2) |
+| DT-39 | **Las cifras de los fijos salen de `formulas/fijos.ts`:** los totales de P07 (`totalesFijos`), la diferencia de P08 (`diferenciaPago`) y "Se liberan $X" (`comprometidoFijo` de hoy, antes de omitir). | DR-7: ninguna cuenta fuera de `formulas/`. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.3) |
+| DT-40 | **`Periodo.revertirFijo` acepta solo un fijo omitido** (RN-09). Volver a pendiente un fijo pagado pasa siempre por `EditarFijo`. | Omitir, «Incluir este mes», cargar el real y tocar el «Deshacer» del primer mensaje borraba el pago. Agregado en la Tarea 4, con sus tests, por pedido del usuario (pregunta resuelta 32). | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.2) |
+| DT-41 | **`PlantillaRepository.guardar` reemplaza la plantilla completa**, con un campo `orden`, a diferencia del catálogo, que solo agrega (DT-27). | Es una sola lista corta, y actualizar un elemento (pregunta resuelta 27) cambia uno que ya estaba. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.4) |
+| DT-42 | **Detalles de presentación de los fijos:** un solo componente para el aviso de Hoy y de Fijos (`AvisoFijosComponent`); columnas de montos de 92 px y concepto en varias líneas; P08 ubica el error del real por `MENSAJE_REAL_MAYOR_A_CERO`, porque el estimado y el real comparten la RN-11; la nota fija de P08 se oculta con el fijo omitido, como en el prototipo. | Diseño funcional P07 y P08, y §6.2 (cada error debajo de su campo). | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.5) |
+| DT-43 | **El mensaje temporal usa colores propios, iguales en claro y en oscuro** (`--mp-mensaje-*`), y el chip elegido usa el color de texto de los botones primarios. Un e2e (`contraste.spec.ts`) exige un contraste de 4,5 en los dos modos. | Los tokens de marca se invierten en oscuro: el mensaje salía gris claro y «Deshacer» casi no se leía (1,59), igual que la categoría elegida (2,45). | ✅ Aplicada (iteración 4, corrección de la Tarea 6; diseño funcional v1.5 §2.2 y §2.4) |
 
 ---
 
@@ -656,7 +667,7 @@ Autocompletado en los fijos (iteración 4) y unificación de conceptos (fuera de
 - *Reglas:* RN-07, RN-08.
 - *Alcance:* `PlantillaFijos`, `ItemPlantilla`, `PlantillaRepository` (InMemory y Dexie, con contrato) y `GeneradorPeriodo`, que copia la plantilla al iniciar un período.
 - *Criterio de aceptación:* al iniciar un período, cada elemento de la plantilla genera un fijo pendiente con fecha de alta igual al inicio del período.
-- *Prueba:* se verifica con tests y e2e. A mano se prueba en la iteración 6, cuando ya se puede iniciar un período nuevo.
+- *Prueba:* se verifica con tests unitarios, de casos de uso y de contrato. El e2e es E2E-05, en la iteración 6 (DT-36). A mano también se prueba en la iteración 6, cuando ya se puede iniciar un período nuevo.
 
 **H4.2 — Listado de fijos (P07)**
 - *Reglas:* RN-12, RN-13, RN-41 (aviso de fijos).
@@ -671,7 +682,7 @@ Autocompletado en los fijos (iteración 4) y unificación de conceptos (fuera de
 
 **H4.3 — Nuevo gasto fijo (P09)**
 - *Reglas:* RN-07, RN-08, RN-33.
-- *Alcance:* `AgregarFijo`, con concepto autocompletado del catálogo de gastos y categoría propuesta ("Hogar" por defecto), y la casilla "Agregarlo también a la plantilla" tildada por defecto.
+- *Alcance:* `AgregarFijo`, con concepto autocompletado del catálogo de gastos y categoría propuesta ("Hogar" por defecto; preguntas resueltas 25 y 26), y la casilla "Agregarlo también a la plantilla" tildada por defecto.
 - *Criterios de aceptación:*
   - El fijo cuenta desde hoy (fecha de alta hoy).
   - Con la casilla tildada, queda en la plantilla.
@@ -679,7 +690,7 @@ Autocompletado en los fijos (iteración 4) y unificación de conceptos (fuera de
 
 **H4.4 — Editar fijo: pagar, revertir y omitir (P08)**
 - *Reglas:* RN-09 a RN-12.
-- *Alcance:* `PagarFijo`, `RevertirFijo` y `OmitirFijo` (con "Incluir este mes" para volver a contarlo), con la edición del estimado.
+- *Alcance:* `EditarFijo` (guarda el estimado y el pago juntos, DT-33), `OmitirFijo` y `RevertirFijo` ("Incluir este mes", para volver a contarlo).
 - *Criterios de aceptación:*
   - Cargar el monto real equivale a pagar, con fecha de pago hoy por defecto.
   - Borrar el monto real vuelve el fijo a pendiente.
@@ -701,15 +712,21 @@ Autocompletado en los fijos (iteración 4) y unificación de conceptos (fuera de
 ### Tests que se escriben primero
 | Archivo | Casos principales |
 |---|---|
-| `plantilla-fijos.spec.ts` | RN-07: generación pendiente con fecha de alta = inicio |
-| `formulas/fijos.spec.ts` (amplía) | `totalesFijos` (omitidos, reales cargados, vacío) |
-| `gasto-fijo.spec.ts` (amplía) | RN-09 a RN-11 completos: todas las transiciones válidas e inválidas |
-| `agregar-fijo.spec.ts`, `pagar-fijo.spec.ts`, `omitir-fijo.spec.ts`, `revertir-fijo.spec.ts` | Orquestación, plantilla opcional, alta implícita del concepto |
-| `generador-periodo.spec.ts` (amplía) | El período nuevo copia la plantilla |
-| `panel-hoy.query.spec.ts` (amplía) | RN-41 (aviso de fijos, omitido alcanza), RN-22 (causa por fijos) |
-| `contracts/plantilla-repository.contract.ts` | Guardar y recuperar la plantilla con su orden |
-| `fijos.page.spec.ts`, `fijo-form.spec.ts` | Columnas, total, nota, mensajes de diferencia |
-| `e2e/fijos.spec.ts` | **E2E-04** y **E2E-01 completo** (con el aviso de fijos) |
+| `plantilla-fijos.spec.ts`, `item-plantilla.spec.ts` | RN-07: generación pendiente con fecha de alta = inicio; sin conceptos equivalentes repetidos (RN-34); validación del elemento (RN-11, RN-33, RN-39) |
+| `formulas/fijos.spec.ts` (amplía), `formulas/index.spec.ts` (amplía) | `totalesFijos` (omitidos, reales cargados, vacío) y `diferenciaPago`; fachada |
+| `gasto-fijo.spec.ts` (amplía) | RN-09 a RN-11 completos: todas las transiciones válidas e inválidas; categoría |
+| `periodo.spec.ts` (amplía) | Agregar, editar (todo o nada), omitir e incluir fijos; RN-05; «Deshacer» tardío (RN-09) |
+| `sugeridor-categoria.spec.ts` (amplía), `sugerir-conceptos.query.spec.ts` (amplía) | Categoría propuesta en P09: último fijo, último gasto variable o ninguna |
+| `agregar-fijo.spec.ts`, `editar-fijo.spec.ts`, `omitir-fijo.spec.ts`, `revertir-fijo.spec.ts` | Orquestación, plantilla opcional, alta implícita del concepto, diferencia y monto liberado |
+| `generador-periodo.spec.ts` (amplía), `iniciar-periodo.spec.ts` (amplía) | El período nuevo copia la plantilla |
+| `panel-hoy.query.spec.ts` (amplía), `fijos.query.spec.ts` | RN-41 (aviso de fijos, omitido alcanza), RN-22 (causa por fijos); filas, totales y nota de P07 |
+| `contracts/plantilla-repository.contract.ts`, con `in-memory-plantilla.repository.spec.ts` y `dexie-plantilla.repository.spec.ts` | Guardar y recuperar la plantilla con su orden |
+| `periodo.registro.spec.ts` (amplía), `dexie-db.spec.ts` (amplía) | Categoría del fijo guardada; migración a la versión 4 (DT-35) |
+| `periodo.store.spec.ts` (amplía) | Fijos en el store, recálculo de Hoy y «Deshacer» |
+| `concepto-autocomplete.component.spec.ts` (amplía) | Contexto `fijo` |
+| `fijos.page.spec.ts`, `fijo-form.component.spec.ts`, `nuevo-fijo.component.spec.ts` | Columnas, total, nota, mensajes de diferencia, errores debajo de su campo, categoría propuesta |
+| `hoy.page.spec.ts` (amplía), `desglose-sheet.component.spec.ts` (amplía) | Aviso de fijos, causa de la alerta y línea de fijos |
+| `e2e/fijos.spec.ts` | **E2E-04** y **E2E-01 completo** (con el aviso de fijos); borrar el real, omitir e incluir, causa por fijos, validaciones de P09 y pantalla angosta |
 | `e2e/listas-largas.spec.ts` (amplía) | **E2E-10** (Fijos) |
 
 ### Fuera de alcance
@@ -725,20 +742,42 @@ Vencimientos y alertas de vencidos (fuera del MVP), y la resolución de fijos si
    6. Cargar fijos mayores a los ingresos y ver la alerta con la causa por fijos.
 2. **Listas largas:** cargar unos 15 fijos en el perfil de 360 × 640 y ver que el último se ve completo.
 3. **Pantalla angosta:** con el perfil de 360 × 640, la tabla de tres columnas se lee bien.
+4. **Errores y pagos:** real en 0, estimado vacío y fecha de pago fuera del período, cada error debajo de su campo; un real mayor al estimado y uno igual; un fijo pagado no ofrece "Omitir este mes".
+5. **Categoría propuesta (P09):** un concepto con historial propone su categoría aunque ya se haya elegido otra a mano; sin historial o con «Usar», queda la que estaba.
+6. **Datos anteriores:** abrir la app con los datos de las iteraciones anteriores; no se pierde nada (DT-35).
+
+### Resultado de la ejecución (28/12/2026)
+- **Modo de trabajo:** modo orquestado (sección 0), con una sesión por tarea. Los tests de todas las historias se escribieron juntos en la Tarea 3 y se vieron en rojo antes del código. El plan, la rama y las decisiones son del 30/11/2026; la rama se actualizó sobre `206ed62`.
+- **Tests:** 963 unitarios y de componentes (71 archivos) y 29 escenarios e2e en los dos perfiles (58 ejecuciones). Cobertura: dominio 100 % (25 archivos: 378/378 líneas, 148/148 ramas, 160/160 funciones, 416/416 sentencias), aplicación 100 %, infraestructura 100 % de líneas (91,2 % de ramas), presentación 97,9 % de líneas. Global: 98,6 % de líneas y 94,5 % de ramas.
+- **Rojo → verde (suite completa):** línea base de 692 unitarios y 42 e2e. Con los tests nuevos y los esqueletos que compilan, 953 tests: 238 en rojo y 715 en verde, y 16 e2e en rojo con 42 en verde. Por historia, los rojos bajaron de 238 a 191 (H4.1), 150 (H4.2), 83 (H4.3) y 0 (H4.4 y H4.5). Después se agregaron 10 tests: 3 del «Deshacer» tardío, vistos en rojo antes de corregirlo, y 7 de P08 y Fijos sobre código que ya existía, comprobados rompiendo lo que verifican.
+- **Corrida final** (los pasos del CI): lint con capas sin violaciones, formato OK, 963/963, 58/58 e2e, build OK y `verificar:build` sin reloj simulado (31 archivos .js). El bundle inicial pesa 815,26 kB (192,96 kB transferidos), por debajo del aviso de 1 MB. Ninguna fórmula nueva fuera de `formulas/` (revisado a mano: DT-39), sin tests salteados y sin `eslint-disable` nuevos.
+- **Decisiones:** preguntas resueltas 24 a 33 y DT-33 a DT-43. La visión v1.10 aclara las reglas, sin cambios de comportamiento, y el diseño funcional v1.5 describe P07, P08 y P09 como quedaron.
+- **Fuera de lo previsto:**
+  - `EditarFijo` en lugar de `PagarFijo` (DT-33), `FijosQuery`, `AvisoFijosComponent`, `orden.ts` y `plantilla.registro.ts`, que no estaban en la lista de archivos. Los dos últimos y el aviso no tienen spec propio (sección 12).
+  - `Periodo.fijoPorId` es público, para que `OmitirFijo` calcule lo liberado.
+- **Errores que se encontraron:**
+  - Un «Deshacer» tardío borraba un pago (DT-40).
+  - E2E-10 (Fijos) suponía que la página estaba arriba después de cargar 15 fijos: el test estaba mal y se corrigió (pregunta resuelta 33).
+- **Riesgo conocido:** los mensajes temporales tapan parte de la hoja que se abra enseguida (2,5 segundos; 6 con «Deshacer»). Ya pasaba antes de esta iteración.
+- **Prueba manual M1 (28/12/2026):** la hizo el asistente en el Chrome del usuario, en un iframe de 412 × 839 y de 360 × 640, con el mouse. Pasaron los 48 pasos de la guía, sin errores ni advertencias de la app en la consola. La base con datos de las iteraciones anteriores pasó a la versión 4 sin pérdidas. Encontró 4 defectos de aspecto:
+  - Corregidos, con el test primero (DT-43): «Deshacer» casi no se leía y, en oscuro, tampoco la categoría elegida. Los dos venían de la iteración 2. Se agregaron 12 ejecuciones e2e (8 en rojo antes del cambio) y se volvió a probar en Chrome.
+  - Pendientes (sección 12): el número grande de Hoy a 360 px y el contraste de los textos de ejemplo.
+  - Con el mouse, la pestaña que está debajo del puntero se ve del color de la elegida. Es un estilo de Ionic, no un error.
+- **Suite después de la corrección:** 963 unitarios y 32 escenarios e2e en los dos perfiles (70 ejecuciones), lint, formato, build y `verificar:build` en verde.
 
 ### Checklist de la iteración 4
-- [ ] Rama `iteracion-4-gastos-fijos` creada desde `main`
-- [ ] Tests de cada historia escritos y vistos en rojo
-- [ ] H4.1 Plantilla de fijos
-- [ ] H4.2 Listado de fijos (P07) con aviso y total
-- [ ] H4.3 Nuevo gasto fijo (P09)
-- [ ] H4.4 Editar fijo: pagar, revertir y omitir (P08)
-- [ ] H4.5 Los fijos en Hoy y en el desglose
-- [ ] H4.6 Lista larga de fijos (O1)
-- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
-- [ ] Trazabilidad RN → test y documentación actualizadas
-- [ ] Revisión del usuario: ok
-- [ ] Prueba manual M1: ok
+- [x] Rama `iteracion-4-gastos-fijos` creada desde `main`
+- [x] Tests de cada historia escritos y vistos en rojo
+- [x] H4.1 Plantilla de fijos
+- [x] H4.2 Listado de fijos (P07) con aviso y total
+- [x] H4.3 Nuevo gasto fijo (P09)
+- [x] H4.4 Editar fijo: pagar, revertir y omitir (P08)
+- [x] H4.5 Los fijos en Hoy y en el desglose
+- [x] H4.6 Lista larga de fijos (O1)
+- [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [x] Trazabilidad RN → test y documentación actualizadas
+- [x] Revisión del usuario: ok
+- [x] Prueba manual M1: ok (28/12/2026)
 - [ ] Commit, push y PR (usuario) con el CI en verde
 - [ ] Merge a `main` (usuario)
 
@@ -997,18 +1036,27 @@ Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por
 
 | Pendiente | Iteración | Cómo se resuelve |
 |---|---|---|
-| O1 — Listas que se comprimían | ✅ 2 (Movimientos) · 4 (Fijos) | Escenario E2E-10 en pantalla baja (360 × 640). Hecho en la iteración 2 para Movimientos; en la 4 se amplía a Fijos. |
-| O2 — Formato de montos al escribir | ✅ 1 (ingresos) · 4 (fijos) | `MontoInput` formatea con separador de miles mientras se escribe. Hecho en la iteración 1 para los ingresos; en la 4 se usa en los fijos. |
+| O1 — Listas que se comprimían | ✅ Resuelto (iteraciones 2 y 4) | Escenario E2E-10 en pantalla baja (360 × 640). Hecho en la iteración 2 para Movimientos y en la 4 para Fijos. |
+| O2 — Formato de montos al escribir | ✅ Resuelto (iteraciones 1, 2 y 4) | `MontoInput` formatea con separador de miles mientras se escribe, en los ingresos, los gastos y los fijos. |
 | O3 — Tarjeta principal sin ingresos | ✅ Resuelto (iteración 1) | Se oculta hasta que haya ingresos (diseño funcional v1.1). |
 | O4 — Título largo del período | 1 (M1, pantalla angosta) y 7 (M3) | Revisión con el perfil de 360 × 640 y después en el teléfono; si hace falta, se ajusta el tamaño o el corte de línea. En la iteración 1 ocupa dos líneas en 360 px, igual que en el prototipo; aprobado en la prueba manual M1 (23/11/2026). Falta validarlo en el teléfono (M3). |
 | Confirmación de eliminación | ✅ Resuelto (iteración 2) | `ion-alert` con "Cancelar" y "Eliminar", y "Deshacer" en el mensaje (DT-17). Se revisa en el teléfono en la iteración 7. |
 | Qué documento manda ante contradicciones de comportamiento | ✅ Resuelto (v1.4) | Manda el documento de visión. Se corrigió el prompt de la sección 0 (pregunta resuelta 8). |
 | Presupuesto de tamaño del bundle inicial (DT-9) | ✅ Resuelto (iteración 2) | El aviso sube a 1 MB y el error queda en 1,5 MB (decisión del usuario). El bundle inicial pesa 803,54 kB. |
 | `npm audit`: 7 vulnerabilidades moderadas en herramientas de desarrollo (`typescript-eslint`, vía `angular-eslint`) | Cuando salga una versión corregida, a más tardar en la 7 | Vienen de la iteración 0 y no llegan a la app: `npm audit --omit=dev` no encuentra ninguna. Se actualizan `angular-eslint` y `typescript-eslint` cuando haya una versión compatible con la corrección, con la suite y el lint en verde. |
-| Spec propio de `catalogo.registro.ts` (y de `concepto-del-catalogo.ts`), según la convención de un spec al lado de cada archivo (arquitectura §5) | A más tardar en la 7, junto con los *mappers* de SQLite | Hoy se cubren con las suites de contrato de los catálogos y con los specs de los comandos, igual que `unidad-de-trabajo-en-memoria.ts`. Se agrega el spec o se deja anotada la excepción, con el ok del usuario. |
+| Spec propio de `catalogo.registro.ts` (y de `concepto-del-catalogo.ts`; desde la iteración 4, también de `plantilla.registro.ts`, `orden.ts` y `aviso-fijos.component.ts`), según la convención de un spec al lado de cada archivo (arquitectura §5) | A más tardar en la 7, junto con los *mappers* de SQLite | Hoy se cubren con las suites de contrato de los catálogos y de la plantilla, con los specs de los comandos y con los de Hoy y Fijos, igual que `unidad-de-trabajo-en-memoria.ts`. Se agrega el spec o se deja anotada la excepción, con el ok del usuario. |
 | Más de 5 conceptos que empiezan con el texto y el equivalente exacto queda afuera de la lista (iteración 3) | Sin iteración asignada: se decide con el usuario | Con pocos usos, el concepto equivalente puede no entrar entre las 5 sugerencias, y tampoco aparece «Usar «texto»» porque el texto no es nuevo. Guardar igual usa la escritura del catálogo (RN-37), así que no se duplica. Ninguna regla dice si el equivalente exacto tiene que estar siempre en la lista. |
 | Toque real sobre los chips de categoría con la lista de sugerencias abierta (DT-30, iteración 3) | 7 (M3) | La prueba manual M1 de la iteración 3 se hizo con el mouse (mousedown y mouseup inmediatos) y en 8 de 8 toques quedó elegido el chip correcto, también en 360 × 640, donde la lista corre los chips. Falta la secuencia táctil del teléfono (touchstart, touchend, blur y click): se repite el paso en el teléfono. |
 | Pantalla baja (360 × 640) con 5 sugerencias más «Usar «texto»» (iteración 3) | A más tardar en la 7 | En la prueba manual M1 el catálogo de gastos tenía 3 conceptos, así que la lista más larga fue de 3 filas. El e2e de pantalla baja verifica las 6 opciones enteras, pero falta verlo a mano con un catálogo de al menos 5 conceptos que empiecen igual. |
+| Editar o quitar elementos de la plantilla (iteración 4, pregunta resuelta 28) | Se decide con el usuario **antes de la 6** | La plantilla solo crece o se actualiza al agregar un fijo con la casilla tildada, y no tiene pantalla propia. En la iteración 6 cada período nuevo copia todos sus elementos: un fijo que ya no corresponde vuelve a aparecer y hay que omitirlo cada mes. |
+| H4.1 sin e2e (DT-36, iteración 4) | 6 | E2E-05: un período nuevo empieza con los fijos de la plantilla. |
+| El «Deshacer» tardío de un fijo no muestra ningún mensaje (DT-40, iteración 4) | Sin iteración asignada: se decide con el usuario | No borra el pago, pero el toque no tiene respuesta visible. Solo pasa si en 6 segundos se omite, se incluye y se paga el mismo fijo. |
+| Montos muy grandes en la tabla de P07 (iteración 4) | A más tardar en la 7 | $ 12.345.678 entra en las columnas de 92 px. $ 123.456.789 se lee entero, pero se sale unos 8 px de su columna y no queda alineado; no se probó con las dos columnas así. |
+| Test del error de P09 que no es de ningún campo (iteración 4) | A más tardar en la 7 | El mensaje arriba del botón está implementado y no tiene test; el mismo caso en P08 sí lo tiene. |
+| Teclado abierto en P08 y P09, y lista de 15 fijos con el dedo (iteración 4) | 7 (M3) | Hasta la iteración 6 se prueba solo en M1. |
+| «Hoy podés gastar» parte el número a 360 px con un negativo de 7 cifras, por ejemplo -$ 4.400.207 (iteración 4) | 7 (M3) | En el teléfono hay unos 15 px más, así que queda al límite: se mira ahí y se decide. |
+| «Sin cargar» y los textos de ejemplo de los campos se leen poco: contraste 2,72 en oscuro y 3,83 en claro (iteración 4) | A más tardar en la 7 | Usan el gris del navegador. Mismo criterio que DT-43: 4,5. |
+| Toque real y selector de fecha del teléfono en P08 (iteración 4) | 7 (M3) | La prueba M1 se hizo con el mouse. |
 
 ---
 
@@ -1066,6 +1114,16 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 21 | ¿Los fijos cuentan como usos en el catálogo de gastos (RN-35)? (iteración 3) | Sí, desde ya. No aportan categoría a RN-16: la categoría de los fijos se decide en la iteración 4 | Visión v1.9 (RN-36); `SugerirConceptosQuery` |
 | 22 | ¿Se muestra "0 usos" en un concepto que ya no usa ningún movimiento (RN-38)? (iteración 3) | Sí, por coherencia con "cada sugerencia muestra su cantidad de usos" | Visión v1.9 (RN-38); diseño funcional v1.4 (P05) |
 | 23 | E2E-03, `e2e/concepto-nuevo.spec.ts`, línea 52: después de guardar "Pizza", escribir "piz" esperaba que no apareciera «Usar» (iteración 3) | El test estaba mal: "piz" no equivale a "Pizza" (RN-34), así que se ofrece «Usar «piz»», como dicen la visión (F11), el diseño (P05) y el prototipo. La línea pasa a esperar «Usar «piz»» visible (aprobado por el usuario) | `e2e/concepto-nuevo.spec.ts`; diseño funcional v1.4 (P05, ejemplo de "piz") |
+| 24 | ¿Se puede omitir un fijo con el monto real cargado? RN-09 no tiene la transición pagado → omitido (iteración 4) | No: el botón no se muestra. Para omitirlo, se borra el monto real y se guarda | Visión v1.10 (RN-09, F03); diseño funcional v1.5 (P08) |
+| 25 | ¿Qué categoría se propone en P09 al elegir un concepto con historial? (iteración 4) | La del fijo más reciente con ese concepto, de cualquier período; si no hay, la del último gasto variable. Reemplaza a la elegida a mano. «Usar «x»» no cambia la categoría. P05 sigue igual | Visión v1.10 (RN-16, F11); diseño funcional v1.5 (P09); DT-34 |
+| 26 | ¿Y si el concepto sugerido no tiene historial ("0 usos")? (iteración 4) | Se mantiene la que estaba en el formulario: "Hogar" o la elegida a mano | Visión v1.10 (RN-16); diseño funcional v1.5 (P09); DT-34 |
+| 27 | ¿Qué pasa si se agrega a la plantilla un concepto que ya está? (iteración 4) | No se duplica (RN-34): se actualizan su estimado y su categoría | Visión v1.10 (F02); diseño funcional v1.5 (P09); `PlantillaFijos.agregar` |
+| 28 | ¿Se editan o se quitan elementos de la plantilla? (iteración 4) | No en esta iteración; se decide antes de la 6. Cambiar el estimado en P08 no cambia la plantilla | Sección 12; diseño funcional v1.5 (P08) |
+| 29 | RN-07 hablaba de "cada elemento activo", pero la plantilla no tiene elementos inactivos (iteración 4) | Dice "cada elemento", sin cambio de comportamiento | Visión v1.10 (RN-07) |
+| 30 | ¿Qué rango tiene la fecha de pago de un fijo? (iteración 4) | El del diseño: del inicio del período a hoy, sin regla nueva. Puede ser anterior a la fecha de alta | Diseño funcional v1.5 (P08) |
+| 31 | ¿Puede haber dos fijos con el mismo concepto en un período? (iteración 4) | Sí, por ejemplo dos cuotas | Diseño funcional v1.5 (P09) |
+| 32 | Un «Deshacer» tocado después de incluir y pagar el fijo borraba el pago (iteración 4) | Se corrige: solo se vuelve a incluir un fijo omitido (pedido del usuario) | DT-40; diseño funcional v1.5 (P08) |
+| 33 | E2E-10 (Fijos) esperaba que la última fila no se viera al terminar de cargar 15 fijos (iteración 4) | El test estaba mal: «Agregar gasto fijo» está debajo de la tabla y la página queda al final. Vuelve arriba antes de comprobar; las aserciones no cambian (aprobado por el usuario) | `e2e/listas-largas.spec.ts` |
 
 ---
 
@@ -1086,3 +1144,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.8 | 29/11/2026 | La iteración 2 queda terminada (PR #2 mergeado, commit `b75a692`) y se marcan sus ítems del usuario. |
 | 1.9 | 29/11/2026 | Ejecución de la iteración 3, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-24 a DT-32 (fórmulas de conceptos, usos de todos los períodos, Dexie versión 3 con su migración, `guardar` del catálogo que solo agrega, el caso de uso resuelve el concepto, autocompletado propio, lista en el flujo, sin `aria-label` y `creadoEn` como selección) y preguntas resueltas 15 a 23 (decisiones de negocio de la iteración, "0 usos" y la corrección del E2E-03). La tabla de tests de la iteración 3 corrige los nombres de los specs (`dexie-db.spec.ts`, `concepto-autocomplete.component.spec.ts`) y suma los agregados; la guía de prueba suma la migración y los puntos a mirar de la lista. Pendientes nuevos: spec propio de `catalogo.registro.ts` y el equivalente exacto afuera de las 5 sugerencias. Prueba manual M1 aprobada (29/11/2026), hecha por el asistente en Chrome, sin errores; se anotan sus observaciones (Esc cierra la hoja y guardar sin elegir la sugerencia deja Otros, RN-16) y dos pendientes que quedan sin probar: el toque real sobre los chips con la lista abierta (iteración 7) y la pantalla baja con 5 sugerencias más «Usar». Bases: visión v1.9, diseño funcional v1.4 y arquitectura v1.9. |
 | 1.10 | 30/11/2026 | La iteración 3 queda terminada (PR #3 mergeado, commit `798c586`) y se marcan sus ítems del usuario. Se adopta el **modo orquestado** probado en la iteración 3: la sección 0 pasa a ser el prompt de una sesión orquestadora que abre una sesión por tarea (plan, infraestructura, tests en rojo, código en verde, corrida final con documentación y prueba manual) y espera el ok del usuario entre una y otra. Lecciones incorporadas: cada sesión reporta y se queda quieta (en la iteración 3 la sesión de tests siguió con el código sin ok), el orquestador verifica cada resultado, las notas de traspaso entre sesiones, la prueba manual opcional con Claude in Chrome (sin toque real) y el commit, push y PR por el asistente solo si el usuario lo autoriza. Se ajustan la tabla de reglas (sección 1) y el ciclo de una iteración (sección 1.1). |
+| 1.11 | 28/12/2026 | Ejecución de la iteración 4, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-33 a DT-42 (`EditarFijo` en lugar de `PagarFijo`, categoría propuesta en P09, Dexie versión 4, H4.1 sin e2e hasta la 6, firmas alineadas, `nuevoId`, cifras de los fijos en `formulas/`, `revertirFijo` solo de un fijo omitido, plantilla que se guarda completa y detalles de presentación) y preguntas resueltas 24 a 33. H4.1 y H4.4 y la tabla de tests siguen los nombres reales; la guía de prueba suma errores, categoría propuesta y datos anteriores. Pendientes: O1 y O2 resueltos; nuevos: edición de la plantilla (antes de la 6), e2e de H4.1, «Deshacer» tardío sin mensaje, montos muy grandes, test del error general de P09 y teclado en P08 y P09. Bases: visión v1.10, diseño funcional v1.5 y arquitectura v1.10. Prueba manual M1 hecha en Chrome y corrección de dos defectos de contraste (DT-43); nuevos pendientes: el número grande de Hoy a 360 px, el contraste de los textos de ejemplo, y el toque y el selector de fecha en el teléfono. |

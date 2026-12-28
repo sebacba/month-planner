@@ -2,7 +2,7 @@
 
 **¿Cuánto puedo gastar hoy?** Month Planner es una app mobile (Android) que convierte "lo que entra menos lo que ya está comprometido" en un único número diario, y lo recalcula con cada gasto que cargás.
 
-> **Estado:** en desarrollo. Iteraciones 0 a 3 terminadas de un plan de 8 (0 a 7). Hoy funciona en el navegador con emulación mobile; la versión nativa para Android es la iteración final.
+> **Estado:** en desarrollo. Iteraciones 0 a 4 terminadas de un plan de 8 (0 a 7). Hoy funciona en el navegador con emulación mobile; la versión nativa para Android es la iteración final.
 
 <p align="center">
   <img src="docs/media/hoy.png" alt="Pantalla Hoy: cuánto podés gastar hoy, lo gastado contra el presupuesto del día y el disponible del período" width="240">
@@ -21,10 +21,11 @@
 - Ver **"Hoy podés gastar"**, con un semáforo, el desglose de la cuenta paso a paso y los últimos 7 días.
 - Cargar gastos por categoría; editarlos y eliminarlos con **Deshacer**.
 - Alerta cuando el disponible del período queda en negativo.
+- **Gastos fijos** del mes con monto estimado y real: pagarlos, omitirlos y guardarlos en una plantilla para los próximos períodos.
 - Conceptos con **autocompletado** y **categoría sugerida** según lo que ya cargaste.
 - Los datos se guardan en el dispositivo y sobreviven al cerrar la app.
 
-**Próximas iteraciones:** gastos fijos, historial día por día, cierre de período con arrastre del saldo y la app nativa en el teléfono con SQLite.
+**Próximas iteraciones:** historial día por día, cierre de período con arrastre del saldo y la app nativa en el teléfono con SQLite.
 
 ## Stack
 

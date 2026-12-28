@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Documento** | Arquitectura de software del MVP |
-| **Versión** | 1.9 |
-| **Fecha** | 29/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.7 a v1.9 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.9 (aprobado) |
+| **Versión** | 1.10 |
+| **Fecha** | 28/12/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.7 a v1.10 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.10 (aprobado) |
 
 ---
 
@@ -129,39 +129,42 @@ month-planner/
 │  │  │  │                 registrar-ingreso.ts · editar-ingreso.ts · eliminar-ingreso.ts · restaurar-ingreso.ts
 │  │  │  │                 periodo-abierto.ts (RN-43, compartido por los comandos)
 │  │  │  │                 concepto-del-catalogo.ts (RN-37, escritura del catálogo y alta implícita)
-│  │  │  │                 agregar-fijo.ts · pagar-fijo.ts · omitir-fijo.ts · revertir-fijo.ts
-│  │  │  │                 abrir-periodo.ts · cerrar-periodo.ts
+│  │  │  │                 agregar-fijo.ts · editar-fijo.ts · omitir-fijo.ts · revertir-fijo.ts
+│  │  │  │                 iniciar-periodo.ts · cerrar-periodo.ts
 │  │  │  ├─ queries/       panel-hoy.query.ts · movimientos.query.ts · historial.query.ts · resumen-cierre.query.ts
-│  │  │  │                 sugerir-conceptos.query.ts
+│  │  │  │                 sugerir-conceptos.query.ts · fijos.query.ts · estado-app.query.ts
 │  │  │  └─ dto/           panel-hoy.dto.ts · movimientos.dto.ts · gasto.dto.ts · ingreso.dto.ts
 │  │  │                    nuevo-gasto.dto.ts · nuevo-ingreso.dto.ts · sugerencia.dto.ts · dia-historial.dto.ts · ...
+│  │  │                    fijos.dto.ts · nuevo-fijo.dto.ts
 │  │  ├─ infrastructure/
-│  │  │  ├─ persistence/   periodo.registro.ts · catalogo.registro.ts (registros planos y mappers, para memoria y Dexie)
+│  │  │  ├─ persistence/   periodo.registro.ts · catalogo.registro.ts · plantilla.registro.ts
+│  │  │  │  │              (registros planos y mappers, para memoria y Dexie) · orden.ts (porOrden)
 │  │  │  │  ├─ sqlite/     sqlite-periodo.repository.ts · migrations/ · mappers/
 │  │  │  │  ├─ indexeddb/  dexie-db.ts · dexie-periodo.repository.ts · dexie-catalogo.repository.ts
-│  │  │  │  │              dexie-unidad-de-trabajo.ts
+│  │  │  │  │              dexie-plantilla.repository.ts · dexie-unidad-de-trabajo.ts
 │  │  │  │  └─ in-memory/  in-memory-periodo.repository.ts · in-memory-catalogo.repository.ts
-│  │  │  │                 unidad-de-trabajo-en-memoria.ts
+│  │  │  │                 in-memory-plantilla.repository.ts · unidad-de-trabajo-en-memoria.ts
 │  │  │  └─ system/        reloj-sistema.ts · reloj-fijo.ts · reloj.provider.ts (?hoy=) · uuid-generator.ts
 │  │  ├─ presentation/
 │  │  │  ├─ shell/         tabs.page.ts (barra de pestañas)
 │  │  │  ├─ state/         periodo.store.ts · ui.store.ts
-│  │  │  ├─ features/      inicio/ · hoy/ · ingreso/ · movimientos/ · fijos/ · historial/ · cierre/
+│  │  │  ├─ features/      inicio/ · hoy/ · ingreso/ · gasto/ · movimientos/ · historial/ · cierre/
+│  │  │  │                 fijos/ (fijos.page · fijo-form.component · nuevo-fijo.component)
 │  │  │  └─ ui/            monto-input/ · concepto-autocomplete/ · categoria-chips · semaforo-pill · gasto-item
 │  │  │                    formulario-movimiento.ts · confirmar-eliminacion.service
-│  │  │                    monto.pipe · fecha.pipe · hojas.service · mensajes.service
+│  │  │                    monto.pipe · fecha.pipe · hojas.service · mensajes.service · aviso-fijos.component
 │  │  ├─ app.config.ts     providers: Ionic, ruteo, puertos → adaptadores
 │  │  └─ app.routes.ts
 │  ├─ environments/        entorno.ts (producción: RelojSistema) · entorno.development.ts (?hoy=, ADR-13)
-│  └─ testing/             builders/ (unPeriodo(), unFijo(), unCatalogo() …) · fakes/ (IdSecuencial) · matchers.ts
-│                          contracts/ (suites de contrato de los repositorios de períodos y de catálogos)
+│  └─ testing/             builders/ (unPeriodo(), unFijo(), unCatalogo(), unaPlantilla() …) · fakes/ (IdSecuencial) · matchers.ts
+│                          contracts/ (suites de contrato de los repositorios de períodos, catálogos y plantilla)
 │                          puertos-en-memoria.ts
 ├─ scripts/                verificar-build-produccion.mjs (el build de producción no incluye ?hoy=)
 ├─ e2e/                    flujos Playwright
 └─ docs/
 ```
 
-Convención: **cada archivo de producción tiene su `*.spec.ts` al lado**. Los specs se escriben antes del código (sección 9). Excepciones conocidas, cubiertas por las suites de contrato o por los specs de quienes los usan: `unidad-de-trabajo-en-memoria.ts`, `catalogo.registro.ts` y `concepto-del-catalogo.ts` (pendiente del plan de construcción).
+Convención: **cada archivo de producción tiene su `*.spec.ts` al lado**. Los specs se escriben antes del código (sección 9). Excepciones conocidas, cubiertas por las suites de contrato o por los specs de quienes los usan: `unidad-de-trabajo-en-memoria.ts`, `catalogo.registro.ts`, `concepto-del-catalogo.ts` y, desde la iteración 4, `plantilla.registro.ts`, `orden.ts` y `aviso-fijos.component.ts` (pendiente del plan de construcción).
 
 ---
 
@@ -235,10 +238,12 @@ classDiagram
     +editarIngreso(id, cambios, hoy)
     +eliminarIngreso(id) Eliminado
     +restaurarIngreso(eliminado)
-    +agregarFijo(cmd)
-    +pagarFijo(id, real, fecha)
-    +omitirFijo(id)
-    +revertirFijo(id)
+    +agregarFijo(datos, hoy) GastoFijo
+    +editarFijo(id, cambios, hoy) GastoFijo
+    +omitirFijo(id) GastoFijo
+    +revertirFijo(id) GastoFijo
+    +fijoPorId(id) GastoFijo
+    +tieneFijos() boolean
     +cerrar(decision, hoy, opciones) ResultadoCierre
     +contiene(fecha) boolean
     +ingresosHasta(fecha) Ingreso[]
@@ -252,8 +257,10 @@ classDiagram
     +estimado: Monto
     +estado: EstadoFijo
     +fechaAlta: FechaLocal
+    +verificarEstimado(estimado)$
     +comoTerminos() FijoEnFecha
-    +pagar(real, fecha)
+    +cambiarEstimado(estimado)
+    +pagar(fecha, real = estimado)
     +omitir()
     +revertir()
   }
@@ -274,13 +281,17 @@ classDiagram
   class PlantillaFijos {
     <<aggregate root>>
     +items: ItemPlantilla[]
+    +vacia() PlantillaFijos$
+    +reconstituir(items) PlantillaFijos$
     +agregar(item)
-    +generarFijos(inicio, fin) GastoFijo[]
+    +generarFijos(inicio, nuevoId) GastoFijo[]
   }
   class ItemPlantilla {
+    +id
     +concepto: Concepto
     +categoria: Categoria
     +estimado: Monto
+    +crear(datos) ItemPlantilla$
   }
   class CatalogoConceptos {
     <<aggregate root>>
@@ -307,6 +318,7 @@ classDiagram
     +comprometidoFijo(fijo, fecha) number$
     +fijosComprometidos(fijos, fecha) number$
     +totalesFijos(fijos) TotalesFijos$
+    +diferenciaPago(estimado, real) DiferenciaPago$
   }
   class FormulasDia {
     <<módulo · dia.ts>>
@@ -374,11 +386,12 @@ classDiagram
   class SugeridorCategoria {
     <<domain service>>
     +sugerir(concepto, gastos) Categoria
+    +sugerirParaFijo(concepto, fijos, gastos) Categoria?
   }
   class GeneradorPeriodo {
     <<domain service>>
     +finEstimadoPorDefecto(inicio) FechaLocal
-    +iniciar(hoy, plantilla, arrastre) Periodo
+    +iniciar(id, hoy, plantilla, nuevoId) Periodo
   }
 
   Periodo "1" *-- "*" Ingreso
@@ -409,6 +422,7 @@ classDiagram
   CatalogoConceptos ..> Concepto
   CatalogoConceptos ..> Formulas
   SugeridorCategoria ..> GastoVariable
+  SugeridorCategoria ..> GastoFijo
 ```
 
 ### 6.2 Responsabilidades por clase
@@ -419,23 +433,24 @@ classDiagram
 | `FechaLocal` | Fecha calendario **sin hora ni zona horaria**, en formato ISO `YYYY-MM-DD`. Aritmética de días y comparación. | RN-01, RN-18 |
 | `Monto` | Importe en **centavos enteros**. Suma y resta exactas. No admite `NaN`. | RN-11, RN-14, RN-15, RN-24 |
 | `Concepto` | Texto limpio (sin espacios de más) más su forma **normalizada** para comparar (`normalizado`, `equivaleA`). Valida el largo. La limpieza y la normalización están en `domain/shared/texto-normalizado.ts`: `limpiarTexto` quita los espacios de los extremos y reduce los repetidos a uno (RN-37, RN-39); `normalizarTexto` además pasa a minúsculas y quita las tildes y la diéresis con `normalize('NFD')`, pero conserva la ñ (visión v1.9). La usan también `CatalogoConceptos`, `SugeridorCategoria`, la query del autocompletado y el texto de «Usar «x»». | RN-34, RN-39 |
-| `Categoria` | Unión cerrada de literales (`as const`) con los nombres de F06 tal cual ("Educación", con tilde). `aCategoria` convierte un texto en categoría o la rechaza (RN-32 si no existe, RN-33 si falta). No hay forma de crear valores nuevos. | RN-32, RN-33 |
+| `Categoria` | Unión cerrada de literales (`as const`) con los nombres de F06 tal cual ("Educación", con tilde). `aCategoria` convierte un texto en categoría o la rechaza (RN-32 si no existe, RN-33 si falta). No hay forma de crear valores nuevos. La categoría inicial es `CATEGORIA_POR_DEFECTO` ("Otros") en los gastos variables y `CATEGORIA_POR_DEFECTO_FIJO` ("Hogar") en los fijos. | RN-32, RN-33 |
 | `DiaPresupuesto` | Resultado del cálculo de un día, con todos los términos del desglose (P3). | RN-19 a RN-21 |
 
 **Entidades y agregados**
 | Clase | Responsabilidad | Invariantes que protege |
 |---|---|---|
-| `Periodo` *(raíz del agregado)* | Dueño de sus movimientos. Es la **única puerta** para crearlos o modificarlos. Valida las fechas contra su inicio y contra el día de hoy, y bloquea los cambios si está cerrado. Maneja el fin estimado, el cierre manual (fecha de cierre = hoy) y el reinicio. Expone su nombre por fechas. | RN-03 a RN-06, RN-26, RN-27, RN-42, RN-44, RN-45 |
-| `GastoFijo` | Máquina de estados pendiente ↔ pagado / pendiente ↔ omitido. El estado es una **unión discriminada** (`EstadoFijo`): solo la variante `pagado` tiene monto real y fecha de pago, así que el compilador impide un fijo pagado sin esos datos o uno pendiente con ellos. No calcula: su monto comprometido lo resuelve `Formulas.comprometidoFijo`. La UI no expone los estados: cargar el monto real equivale a pagar y borrarlo, a volver a pendiente. | RN-08 a RN-11 |
+| `Periodo` *(raíz del agregado)* | Dueño de sus movimientos. Es la **única puerta** para crearlos o modificarlos. Valida las fechas contra su inicio y contra el día de hoy, y bloquea los cambios si está cerrado. Maneja el fin estimado, el cierre manual (fecha de cierre = hoy) y el reinicio. Expone su nombre por fechas. <br>**Fijos (iteración 4):** `agregarFijo` valida en el orden del formulario (concepto, estimado y categoría) y pone la fecha de alta de hoy. `editarFijo` recibe `CambiosFijo { estimado, pago: PagoFijo \| null }`: con pago, paga o corrige el pago; sin pago, un fijo pagado vuelve a pendiente. Edita una copia y la reemplaza al final, así que si algo falla no cambia nada. `omitirFijo` acepta solo un fijo pendiente. `revertirFijo` acepta **solo un fijo omitido** (si no, RN-09): un «Deshacer» tardío no puede borrar un pago. `fijoPorId` es público: lo usa `OmitirFijo` para calcular lo liberado. | RN-03 a RN-06, RN-08 a RN-11, RN-26, RN-27, RN-29, RN-41, RN-42, RN-44, RN-45 |
+| `GastoFijo` | Máquina de estados pendiente ↔ pagado / pendiente ↔ omitido. El estado es una **unión discriminada** (`EstadoFijo`): solo la variante `pagado` tiene monto real y fecha de pago, así que el compilador impide un fijo pagado sin esos datos o uno pendiente con ellos. No calcula: su monto comprometido lo resuelve `Formulas.comprometidoFijo`. La UI no expone los estados: cargar el monto real equivale a pagar y borrarlo, a volver a pendiente. Tiene exactamente una categoría, que no cambia. `cambiarEstimado` vale en cualquier estado y conserva el pago. `verificarEstimado` (estático) es la validación del estimado ≥ 0, que comparten `ItemPlantilla` y `Periodo`. `MENSAJE_REAL_MAYOR_A_CERO` es el mensaje del monto real, que P08 usa para ubicar el error. | RN-08 a RN-11, RN-33 |
 | `Ingreso`, `GastoVariable` | Datos validados (monto > 0, fecha y concepto válidos; el gasto variable, con una categoría de la lista cerrada). Son inmutables: editar un movimiento lo reemplaza por otro con el mismo id (y, en el gasto, el mismo `creadoEn`), en el mismo lugar. | RN-14, RN-15, RN-29, RN-32, RN-33 |
-| `PlantillaFijos` | Lista maestra de fijos; genera los fijos de un período nuevo. | RN-07 |
+| `PlantillaFijos` | Lista maestra de fijos. `generarFijos(inicio, nuevoId)` crea los fijos pendientes de un período nuevo, con fecha de alta igual al inicio; los ids salen de la función `nuevoId`, porque el dominio no conoce `IdGenerator`. `agregar` no duplica conceptos equivalentes (RN-34): actualiza el estimado y la categoría del que ya está y conserva su id, su lugar y su escritura. En la iteración 4 no se editan ni se quitan elementos. | RN-07, RN-34 |
+| `ItemPlantilla` | Elemento de la plantilla: concepto, categoría y estimado ≥ 0. Es inmutable. | RN-11, RN-33, RN-39 |
 | `CatalogoConceptos` *(uno por tipo: `TipoConcepto` = `ingreso` \| `gasto`)* | Sugerencias y alta implícita sin duplicados equivalentes. `buscar` devuelve el equivalente (RN-34) o `null`; `registrar` devuelve el equivalente con su escritura original o agrega uno nuevo; `sugerir(texto, usos)` selecciona y deja el orden y el límite a `Formulas.sugerencias`. Los conceptos no se pueden borrar ni modificar (`conceptos` se expone congelado). | RN-35 a RN-38 |
 
 **Servicios de dominio** (sin estado y puros: misma entrada, misma salida)
 | Clase | Responsabilidad | Reglas |
 |---|---|---|
 | **`Formulas`** *(fachada)* | **Única puerta a todas las fórmulas del producto** (sección 6.3). Compone los módulos de `formulas/` y no tiene fórmulas propias. | — |
-| `FormulasFijos` | Monto comprometido de un fijo, suma de comprometidos y totales del listado (estimado y real). | RN-12, RN-13, F03 |
+| `FormulasFijos` | Monto comprometido de un fijo, suma de comprometidos, totales del listado (`totalesFijos`: estimado de los no omitidos y real de los pagados) y diferencia entre el estimado y el real de un pago (`diferenciaPago`: `menos`, `mas` o `igual`, con el monto en valor absoluto). "Se liberan $X" es `comprometidoFijo` de hoy, antes de omitir. | RN-12, RN-13, F03 |
 | `FormulasDia` | Días restantes, disponible al inicio del día, presupuesto, saldo, disponible del período, barra de la tarjeta principal (lo gastado sobre el presupuesto del día, P02) y "Te pasaste $X" (`excedidoDia`). | RN-18 a RN-20 |
 | `FormulasAlertas` | Semáforo y causa del disponible negativo. | RN-21, RN-22 |
 | `FormulasCierre` | Resultado del período y arrastre inicial del siguiente. | RN-25, RN-28 |
@@ -445,8 +460,8 @@ classDiagram
 | `CalculadoraPresupuesto` | `calcularDia` y `calcularRango`. Junta los términos de cada día desde el `Periodo` y arma el `DiaPresupuesto` llamando a `Formulas`. No hace cuentas propias. | RN-17 a RN-22 (vía `Formulas`) |
 | `ResumenMovimientos` | Pantalla Movimientos (P06): gastos agrupados por día (del más reciente al más antiguo) e ingresos por fecha, con los totales de `Formulas.suma`. | F04, F05 |
 | `CalculadoraCierre` | Resumen del período con desglose categoría → concepto. El resultado lo calcula `Formulas.resultadoPeriodo`. | RN-28, RN-40 |
-| `SugeridorCategoria` | `sugerir(concepto, gastos)`: la categoría del gasto variable con ese concepto (por equivalencia, RN-34) con la fecha más reciente y, si empatan, el de `creadoEn` mayor (el último cargado). Sin concepto o sin gastos con él, "Otros". Recibe los gastos de todos los períodos. Comparar `creadoEn` es elegir un gasto por orden de carga, no una cuenta, así que queda fuera de `formulas/`, como el orden de `ResumenMovimientos` (sección 6.3). | RN-16 |
-| `GeneradorPeriodo` | Inicia un período hoy, con los fijos de la plantilla. El fin estimado por defecto y el arrastre salen de `Formulas`. | RN-01, RN-02, RN-07, RN-25, RN-42 |
+| `SugeridorCategoria` | `sugerir(concepto, gastos)`: la categoría del gasto variable con ese concepto (por equivalencia, RN-34) con la fecha más reciente y, si empatan, el de `creadoEn` mayor (el último cargado). Sin concepto o sin gastos con él, "Otros". Recibe los gastos de todos los períodos. Comparar `creadoEn` es elegir un gasto por orden de carga, no una cuenta, así que queda fuera de `formulas/`, como el orden de `ResumenMovimientos` (sección 6.3). <br>`sugerirParaFijo(concepto, fijos, gastos)` es la variante de P09: la categoría del fijo con la fecha de alta más reciente (si empatan, el último de la lista), si no hay la del último gasto variable y, sin historial o sin concepto, `null`. | RN-16, RN-34 |
+| `GeneradorPeriodo` | `iniciar(id, hoy, plantilla, nuevoId)`: inicia un período hoy, con los fijos de la plantilla. El fin estimado por defecto sale de `Formulas`; el arrastre es cero hasta la iteración 6. | RN-01, RN-02, RN-07, RN-25, RN-42 |
 
 **Errores**: `ReglaNegocioError` lleva el código de la regla (`codigo: 'RN-04'`) y un mensaje para el usuario. La UI muestra el mensaje y los tests verifican el código.
 
@@ -468,7 +483,7 @@ El resto del código se reparte así:
 | Módulo | Contenido | Spec |
 |---|---|---|
 | `comunes.ts` | `suma`, `UMBRAL_AMARILLO` | `comunes.spec.ts` |
-| `fijos.ts` | `comprometidoFijo`, `fijosComprometidos`, `totalesFijos` | `fijos.spec.ts` |
+| `fijos.ts` | `comprometidoFijo`, `fijosComprometidos`, `totalesFijos`, `diferenciaPago` (tipos `FijoEnFecha`, `TotalesFijos` y `DiferenciaPago`) | `fijos.spec.ts` |
 | `dia.ts` | `diasRestantes`, `disponibleInicio`, `presupuestoDia`, `saldoDia`, `disponiblePeriodo`, `progresoDia`, `excedidoDia` | `dia.spec.ts` |
 | `alertas.ts` | `semaforo`, `causaDisponibleNegativo` | `alertas.spec.ts` |
 | `cierre.ts` | `resultadoPeriodo`, `arrastreInicial` | `cierre.spec.ts` |
@@ -503,7 +518,7 @@ export const FormulasFijos = {
   },
   fijosComprometidos: (fijos: readonly FijoEnFecha[], d: FechaLocal) =>  // RN-13
     suma(fijos.map(f => FormulasFijos.comprometidoFijo(f, d))),
-  // totalesFijos (F03) sigue el mismo patrón.
+  // totalesFijos (F03) y diferenciaPago (P08) siguen el mismo patrón.
 };
 
 // domain/calculo/formulas/dia.ts
@@ -572,22 +587,22 @@ export type EstadoFijo =
 
 // domain/periodo/gasto-fijo.ts — valida transiciones, no calcula
 export class GastoFijo {
-  private estado: EstadoFijo = { tipo: 'pendiente' };
+  // `estimado` y `estado` se leen con getters; `_estimado` y `_estado` son privados.
 
-  pagar(real: Monto, fecha: FechaLocal): void {
-    if (this.estado.tipo !== 'pendiente') throw new ReglaNegocioError('RN-09', 'Solo se puede pagar un fijo pendiente.');
-    if (!real.esPositivo())               throw new ReglaNegocioError('RN-11', 'El monto real tiene que ser mayor a cero.');
-    this.estado = { tipo: 'pagado', real, fechaPago: fecha };   // imposible olvidar un dato
+  pagar(fecha: FechaLocal, real: Monto = this.estimado): void {   // RN-10: por defecto, el estimado
+    if (this._estado.tipo !== 'pendiente') throw new ReglaNegocioError('RN-09', 'Solo se puede pagar un gasto fijo pendiente.');
+    if (!real.esPositivo())                throw new ReglaNegocioError('RN-11', MENSAJE_REAL_MAYOR_A_CERO);
+    this._estado = { tipo: 'pagado', real, fechaPago: fecha };   // imposible olvidar un dato
   }
   revertir(): void {
-    if (this.estado.tipo === 'pendiente') throw new ReglaNegocioError('RN-09', 'El fijo ya está pendiente.');
-    this.estado = { tipo: 'pendiente' };                          // el real y la fecha desaparecen solos
+    if (this._estado.tipo === 'pendiente') throw new ReglaNegocioError('RN-09', 'El gasto fijo ya está pendiente.');
+    this._estado = { tipo: 'pendiente' };                         // el real y la fecha desaparecen solos
   }
   comoTerminos(): FijoEnFecha {
     const base = { estimado: this.estimado.centavos, fechaAlta: this.fechaAlta };
-    return this.estado.tipo === 'pagado'
-      ? { ...base, tipo: 'pagado', real: this.estado.real.centavos, fechaPago: this.estado.fechaPago }
-      : { ...base, tipo: this.estado.tipo };
+    return this._estado.tipo === 'pagado'
+      ? { ...base, tipo: 'pagado', real: this._estado.real.centavos, fechaPago: this._estado.fechaPago }
+      : { ...base, tipo: this._estado.tipo };
   }
 }
 ```
@@ -607,7 +622,10 @@ export interface PeriodoRepository {
   todos(): Promise<Periodo[]>;                    // abiertos y cerrados: usos de los conceptos (RN-16, RN-36)
   guardar(p: Periodo): Promise<void>;             // persiste el agregado completo
 }
-export interface PlantillaRepository { obtener(): Promise<PlantillaFijos>; guardar(p: PlantillaFijos): Promise<void>; }
+export interface PlantillaRepository {
+  obtener(): Promise<PlantillaFijos>;             // vacía si todavía no tiene elementos
+  guardar(plantilla: PlantillaFijos): Promise<void>;   // la reemplaza completa, con su orden
+}
 export interface CatalogoRepository  {
   obtener(tipo: TipoConcepto): Promise<CatalogoConceptos>;   // vacío si no tiene conceptos
   guardar(c: CatalogoConceptos): Promise<void>;              // solo agrega: nunca borra ni cambia la escritura (RN-38)
@@ -616,14 +634,16 @@ export interface Reloj       { hoy(): FechaLocal; ahora(): number; }
 export interface IdGenerator { nuevo(): string; }
 export interface UnitOfWork  { ejecutar<T>(fn: () => Promise<T>): Promise<T>; }   // transacción
 ```
-Se registran con `InjectionToken`s en Angular (`PERIODO_REPOSITORY`, `CATALOGO_REPOSITORY`, `RELOJ`, `ID_GENERATOR`, `UNIT_OF_WORK`), y en los tests se pasan directo por constructor (`puertosEnMemoria()` incluye `catalogos`).
+Se registran con `InjectionToken`s en Angular (`PERIODO_REPOSITORY`, `CATALOGO_REPOSITORY`, `PLANTILLA_REPOSITORY`, `RELOJ`, `ID_GENERATOR`, `UNIT_OF_WORK`), y en los tests se pasan directo por constructor (`puertosEnMemoria()` incluye `catalogos` y `plantilla`).
 
 **Contrato de `CatalogoRepository`** (suite `contracts/catalogo-repository.contract.ts`, con InMemory y Dexie): la clave de cada concepto es `(tipo, normalizado)`, así que no hay duplicados equivalentes y los catálogos de ingresos y de gastos están separados. `guardar` **solo agrega** los conceptos nuevos: nunca borra ni cambia la escritura de los que ya están, aunque el catálogo que llega sea viejo o le falten conceptos (RN-38). En Dexie, el catálogo usa las mismas tablas que la unidad de trabajo, así que el período y el catálogo se guardan en la misma transacción.
+
+**Contrato de `PlantillaRepository`** (suite `contracts/plantilla-repository.contract.ts`, con InMemory y Dexie): hay una sola plantilla. `guardar` la **reemplaza completa**, a diferencia del catálogo, y `obtener` la devuelve en su orden (campo `orden`), como una copia. En Dexie, la tabla `plantilla` está en `tablas`, así que `AgregarFijo` guarda el período, el catálogo y la plantilla en la misma transacción.
 
 **Casos de uso** (cada uno es una clase con un único método `ejecutar`)
 | Comando o consulta | Entrada → salida | Coordina |
 |---|---|---|
-| `IniciarPeriodo` | – → `Periodo` | `GeneradorPeriodo`, plantilla y, si existe, el último período cerrado (arrastre). Se usa para «Iniciar período» y «Nuevo período» (RN-43, RN-44). |
+| `IniciarPeriodo` | – → `Periodo` | `GeneradorPeriodo`, `PlantillaRepository` (copia la plantilla, RN-07) y, desde la iteración 6, el último período cerrado (arrastre). Se usa para «Iniciar período» y «Nuevo período» (RN-43, RN-44). |
 | `ReiniciarPeriodo` | – → `Periodo` | `Periodo.reiniciar` sobre el último cerrado; falla si hay un período abierto (RN-44) |
 | `CambiarFinEstimado` | fecha → `void` | `Periodo.cambiarFinEstimado` (RN-42) |
 | `EstadoAppQuery` | – → `EstadoApp`: `sin-periodos` (con el inicio y el fin estimado propuestos, que muestra P01) \| `abierto` \| `post-cierre` (iteración 6) | Decide qué pantalla mostrar: inicio, app normal o bloqueo tras el cierre (RN-43, RN-44) |
@@ -632,14 +652,17 @@ Se registran con `InjectionToken`s en Angular (`PERIODO_REPOSITORY`, `CATALOGO_R
 | `EliminarGasto` / `EliminarIngreso` | id → `Eliminado` (el movimiento y su lugar) | `Periodo.eliminarGasto` / `eliminarIngreso`. La confirmación la pide la UI (RN-31). |
 | `RestaurarGasto` / `RestaurarIngreso` | `Eliminado` → `void` | «Deshacer» (RN-31): el movimiento vuelve a su lugar |
 | `RegistrarIngreso` | DTO (monto en centavos, concepto y fecha; sin fecha, hoy) → `Ingreso` | `Periodo` y el catálogo de ingresos, como `RegistrarGasto` (RN-37) |
-| `AgregarFijo` | DTO (+ `agregarAPlantilla`) → `void` | `Periodo`, `PlantillaFijos`, catálogo |
-| `PagarFijo` / `OmitirFijo` / `RevertirFijo` | id (+ real, fecha) → `void` | `Periodo` |
+| `AgregarFijo` | `NuevoFijoDto` (concepto, estimado en centavos o `null`, categoría y `enPlantilla`) → `GastoFijo` | `Periodo.agregarFijo` con fecha de alta hoy (RN-08), el catálogo de gastos como en `RegistrarGasto` (RN-37) y, con `enPlantilla`, `PlantillaFijos.agregar`. Todo en el mismo `UnitOfWork`: si falla la validación, no se guarda nada. |
+| `EditarFijo` | id y `EdicionFijoDto` (estimado, real o `null`, `fechaPago` opcional; sin fecha, hoy) → `FijoEditadoDto` (concepto y `diferencia`, o `null` sin real) | «Guardar» de P08 en un solo paso: `Periodo.editarFijo` cambia el estimado y paga, corrige el pago o vuelve a pendiente. La diferencia sale de `Formulas.diferenciaPago`, contra el estimado nuevo. |
+| `OmitirFijo` | id → `FijoOmitidoDto` (id, concepto y `liberado`) | `Periodo.omitirFijo`; `liberado` es `Formulas.comprometidoFijo` de hoy, antes de omitir |
+| `RevertirFijo` | id → `GastoFijo` | «Incluir este mes» y «Deshacer» del omitir: `Periodo.revertirFijo`, que acepta solo un fijo omitido (RN-09). Volver a pendiente un fijo pagado es cosa de `EditarFijo`. |
 | `CerrarPeriodo` | decisión y confirmaciones → `ResultadoCierre` | `Periodo.cerrar` con fecha de cierre = hoy. No crea el período siguiente: eso lo hace `IniciarPeriodo` cuando el usuario elige «Nuevo período». |
-| `PanelHoyQuery` | – → `PanelHoyDto` (nombre, fechas, `dia: DiaPresupuesto`, `avisos: ('cargar-ingresos' \| 'cargar-fijos')[]`, `alerta` de RN-22 o `null`, `mostrarTarjeta` (falso sin ingresos por O3, también oculta los últimos días), `gastosHoy` y `ultimosDias` con hasta 7 semáforos) | `CalculadoraPresupuesto` (`calcularDia` y `calcularRango`; la causa de RN-22 sale de `Formulas`), avisos de carga inicial (RN-41): sin ingresos, la alerta es `null` |
+| `PanelHoyQuery` | – → `PanelHoyDto` (nombre, fechas, `dia: DiaPresupuesto`, `avisos: ('cargar-ingresos' \| 'cargar-fijos')[]`, `alerta` de RN-22 o `null`, `mostrarTarjeta` (falso sin ingresos por O3, también oculta los últimos días), `gastosHoy` y `ultimosDias` con hasta 7 semáforos) | `CalculadoraPresupuesto` (`calcularDia` y `calcularRango`; la causa de RN-22 sale de `Formulas`), avisos de carga inicial (RN-41): sin ingresos, la alerta es `null`; `cargar-fijos` va después de `cargar-ingresos` y se decide con `Periodo.tieneFijos()` |
+| `FijosQuery` | – → `FijosDto` (`inicio` y `hoy` para el rango de la fecha de pago, `fijos: FijoDto[]` en orden de carga, `totales`, `comprometidoHoy` y `sinFijos`), o `null` sin período abierto | `Formulas.totalesFijos` y `Formulas.fijosComprometidos` (RN-12, RN-13); aviso de RN-41 |
 | `MovimientosQuery` | – → `MovimientosDto` (rango de fechas, gastos por día con sus totales, ingresos y total de cada lista) | `ResumenMovimientos` |
 | `HistorialQuery` | periodoId → `DiaHistorialDto[]` | `CalculadoraPresupuesto.calcularRango` |
 | `ResumenCierreQuery` | – → `ResumenCierreDto` | `CalculadoraCierre` |
-| `SugerirConceptosQuery` | tipo y texto → `SugerenciasDto` (`sugerencias`: hasta 5 `SugerenciaDto` con `texto`, `usos` y, solo en los gastos, `categoria`; `conceptoNuevo`: el texto no equivale a ningún concepto, así que se ofrece «Usar «texto»») | `CatalogoConceptos.sugerir`; los usos con `Formulas.contarUsos` sobre los movimientos de `PeriodoRepository.todos()` (ingresos para el catálogo de ingresos; gastos variables y fijos para el de gastos); la categoría con `SugeridorCategoria` sobre los gastos variables de todos los períodos (los fijos no aportan categoría hasta la iteración 4). Sin texto, no hay sugerencias. Es una sola consulta: la categoría viaja en cada sugerencia, sin un `sugerirCategoria` aparte. |
+| `SugerirConceptosQuery` | tipo, texto y contexto (`ContextoConcepto`: `variable`, por defecto, o `fijo`) → `SugerenciasDto` (`sugerencias`: hasta 5 `SugerenciaDto` con `texto`, `usos` y, solo en los gastos, `categoria`; `conceptoNuevo`: el texto no equivale a ningún concepto, así que se ofrece «Usar «texto»») | `CatalogoConceptos.sugerir`; los usos con `Formulas.contarUsos` sobre los movimientos de `PeriodoRepository.todos()` (ingresos para el catálogo de ingresos; gastos variables y fijos para el de gastos); la categoría con `SugeridorCategoria` sobre los movimientos de todos los períodos: `sugerir` en el contexto `variable` (P05, los fijos no aportan) y `sugerirParaFijo` en el contexto `fijo` (P09), donde la sugerencia **no trae** `categoria` si el concepto no tiene historial. Sin texto, no hay sugerencias. Es una sola consulta: la categoría viaja en cada sugerencia, sin un `sugerirCategoria` aparte. |
 
 Los comandos sobre movimientos fallan con RN-43 si no hay un período abierto (`periodo-abierto.ts`). Todos los comandos siguen el mismo ciclo: **cargar el agregado → invocar el método de dominio → guardar dentro de un `UnitOfWork`**. Ningún comando calcula reglas por su cuenta.
 
@@ -651,9 +674,13 @@ classDiagram
     -periodo: WritableSignal~Periodo~
     +panelHoy: Signal~PanelHoyDto~
     +historial: Signal~DiaHistorialDto[]~
-    +fijos: Signal~FijosListadoVM~
+    +fijos: Signal~FijosDto~
     +registrarGasto(dto) Promise
-    +pagarFijo(id, real, fecha) Promise
+    +agregarFijo(dto) Promise~GastoFijo~
+    +editarFijo(id, dto) Promise~FijoEditadoDto~
+    +omitirFijo(id) Promise~Omision~
+    +incluirFijo(id) Promise
+    +recargarFijos() Promise
     +cerrar(decision) Promise
     +recargar() Promise
   }
@@ -665,12 +692,16 @@ classDiagram
   class ConceptoAutocompleteComponent {
     +etiqueta: input~string~
     +tipo: input~ingreso|gasto~
+    +contexto: input~variable|fijo~
     +placeholder: input~string~
     +conError: input~boolean~
     +valor: model~string~
     +elegido: output~ConceptoElegido~
   }
   class IngresoFormSheet
+  class FijoFormComponent
+  class NuevoFijoComponent
+  class AvisoFijosComponent
   class MontoInputComponent
   class CategoriaChipsComponent
   class SemaforoPillComponent
@@ -687,20 +718,35 @@ classDiagram
   IngresoFormSheet *-- ConceptoAutocompleteComponent
   ConceptoAutocompleteComponent --> PeriodoStore
   HoyPage *-- SemaforoPillComponent
+  HoyPage *-- AvisoFijosComponent
+  FijosPage *-- AvisoFijosComponent
+  FijosPage ..> FijoFormComponent
+  FijosPage ..> NuevoFijoComponent
+  FijoFormComponent --> PeriodoStore
+  FijoFormComponent *-- MontoInputComponent
+  NuevoFijoComponent --> PeriodoStore
+  NuevoFijoComponent *-- MontoInputComponent
+  NuevoFijoComponent *-- ConceptoAutocompleteComponent
+  NuevoFijoComponent *-- CategoriaChipsComponent
 ```
 - **`PeriodoStore`** es la fachada de la UI. Invoca los casos de uso y expone *view models* con `computed()`. Las páginas no tienen lógica de negocio, y ni el store ni los componentes hacen cuentas: los totales y las cifras llegan calculados desde `Formulas` (sección 6.3).
 - Las páginas y hojas son componentes standalone con `ChangeDetectionStrategy.OnPush`. Las hojas abren con `ModalController` de Ionic y `breakpoints`, desde `HojasService`, con altura automática (clase `hoja-inferior`).
 - Ionic se configura con `provideIonicAngular({ useSetInputAPI: true })`, así los datos de una hoja (`componentProps`) llegan a sus *signal inputs* con `setInput`. Ionic reserva la propiedad `modal` en los componentes que abre como hoja: se usa otro nombre para el `ModalController`.
-- Los mensajes temporales (toasts) salen de `MensajesService`; `mostrarConDeshacer` agrega «Deshacer» (6 segundos) y avisa si el usuario lo tocó (RN-31), en el momento del toque y sin esperar la animación de salida. Los mensajes se ubican encima de la barra de pestañas (`positionAnchor`, id `barra-pestanas`) cuando está en pantalla. La confirmación antes de eliminar es un `ion-alert` de `ConfirmarEliminacionService` ("¿Eliminar este movimiento?", con **Cancelar** y **Eliminar**); en Android se ve como el diálogo del sistema. En los tests de componentes, `HojasService`, `MensajesService` y `ConfirmarEliminacionService` se reemplazan por fakes; las hojas, el diálogo y el mensaje reales se cubren con los e2e.
+- Los mensajes temporales (toasts) salen de `MensajesService`; `mostrarConDeshacer` agrega «Deshacer» (6 segundos) y avisa si el usuario lo tocó (RN-31), en el momento del toque y sin esperar la animación de salida. Los mensajes se ubican encima de la barra de pestañas (`positionAnchor`, id `barra-pestanas`) cuando está en pantalla. Sus colores salen de `ion-toast.mensaje-temporal`, en `styles.scss`, con tokens propios (`--mp-mensaje-*`) que no cambian en modo oscuro. La confirmación antes de eliminar es un `ion-alert` de `ConfirmarEliminacionService` ("¿Eliminar este movimiento?", con **Cancelar** y **Eliminar**); en Android se ve como el diálogo del sistema. En los tests de componentes, `HojasService`, `MensajesService` y `ConfirmarEliminacionService` se reemplazan por fakes; las hojas, el diálogo y el mensaje reales se cubren con los e2e.
 - **Hojas de movimiento (P04, P05):** la misma hoja sirve para el alta y para la edición (input `ingreso` o `gasto`). `formulario-movimiento.ts` reúne lo común: ubicar cada `ReglaNegocioError` debajo de su campo y el flujo confirmar → eliminar → cerrar la hoja → «Deshacer».
-- **Store:** después de cada cambio, `PeriodoStore` recalcula Hoy y Movimientos. `eliminarGasto` y `eliminarIngreso` devuelven la función que deshace la eliminación.
+- **Fijos (P07, P08, P09):**
+  - *`FijosPage`* muestra `store.fijos()` y lo recarga al entrar a la pestaña (`ionViewWillEnter`), porque puede haber cambiado el día.
+  - *`FijoFormComponent`* (`app-fijo-form`, P08) recibe `inicio`, `hoy` y `fijo`. *`NuevoFijoComponent`* (`app-nuevo-fijo`, P09) no recibe datos. Las dos usan `ErroresDelFormulario`. El estimado y el real comparten la RN-11: P08 reconoce el error del real por `MENSAJE_REAL_MAYOR_A_CERO` y lo ubica debajo de su campo. Un error de negocio que no es de ningún campo se muestra arriba de los botones.
+  - *`AvisoFijosComponent`* (`app-aviso-fijos`) es el aviso de RN-41 que comparten Hoy, donde lleva a `/fijos`, y Fijos, donde abre P09.
+  - `MontoInput` tiene un `placeholder` opcional ("Sin cargar" en P08), y `mensajeDeRango` recibe un tercer parámetro opcional con el nombre del campo ("La fecha de pago").
+- **Store:** después de cada cambio, `PeriodoStore` recalcula Hoy, Movimientos y Fijos. `eliminarGasto` y `eliminarIngreso` devuelven la función que deshace la eliminación, y `omitirFijo` devuelve `Omision { concepto, liberado, deshacer }`. Un `deshacer` tardío sobre un fijo que ya no está omitido se rechaza con RN-09; la hoja ya está cerrada, así que no se ve ningún mensaje.
 - **Componentes de UI reutilizables:** `MontoInput` (teclado decimal y parseo en formato es-AR), `ConceptoAutocomplete` (RN-35 a RN-37, con debounce y opción "Usar «x»"), `CategoriaChips` (lista cerrada) y `SemaforoPill`.
-- **`ConceptoAutocomplete`** (`app-concepto-autocomplete`, propio: Ionic no trae uno). Vive en `ui/` pero inyecta `PeriodoStore` y busca con `sugerirConceptos(tipo, texto)`; no calcula ni compara.
-  - *Entradas y salidas:* `etiqueta`, `tipo`, `placeholder`, `conError`, el `model` `valor` (texto del campo) y el `output` `elegido: ConceptoElegido { texto, nuevo, categoria? }`. Una sugerencia emite `nuevo: false` con su categoría (en gastos); «Usar «x»» emite `nuevo: true` con el texto limpio (`limpiarTexto`).
+- **`ConceptoAutocomplete`** (`app-concepto-autocomplete`, propio: Ionic no trae uno). Vive en `ui/` pero inyecta `PeriodoStore` y busca con `sugerirConceptos(tipo, texto)` o, en P09, `sugerirConceptos(tipo, texto, contexto)`; no calcula ni compara.
+  - *Entradas y salidas:* `etiqueta`, `tipo`, `contexto` (`variable` por defecto; `fijo` en P09), `placeholder`, `conError`, el `model` `valor` (texto del campo) y el `output` `elegido: ConceptoElegido { texto, nuevo, categoria? }`. Una sugerencia emite `nuevo: false` con su categoría (en gastos; en P09 falta si el concepto no tiene historial); «Usar «x»» emite `nuevo: true` con el texto limpio (`limpiarTexto`).
   - *Búsqueda:* debounce de 150 ms (`ESPERA_SUGERENCIAS_MS`) con `setTimeout`. Un contador descarta las respuestas de búsquedas anteriores, y el blur y la destrucción del componente cancelan la pendiente. Sin texto no hay lista.
   - *Lista:* `ul role=listbox` **en el flujo, debajo del campo**, como en el prototipo, así que corre hacia abajo lo que sigue (las categorías). Cada opción muestra "1 uso", "N usos" o "0 usos". El campo es un `combobox` con `aria-expanded` y `aria-controls`. La lista **no tiene `aria-label`**: con "Concepto", `getByLabel('Concepto')` encontraba también la lista y rompía el modo estricto de Playwright.
   - *Elección:* en `pointerdown` con `preventDefault`, así el toque no le saca el foco al campo antes de elegir. Elegir cierra la lista, pone el texto en `valor` y emite `elegido`; salir del campo la cierra sin elegir.
-  - *En las hojas:* P05 (`tipo="gasto"`) pone la categoría que llega en `elegido` o "Otros" si es nuevo, aunque se haya elegido otra a mano; borrar el texto no la cambia (RN-16, visión v1.9). P04 usa `tipo="ingreso"`. Las dos mantienen la etiqueta "Concepto", el placeholder y `maxlength` 40.
+  - *En las hojas:* P05 (`tipo="gasto"`) pone la categoría que llega en `elegido` o "Otros" si es nuevo, aunque se haya elegido otra a mano; borrar el texto no la cambia (RN-16, visión v1.9). P04 usa `tipo="ingreso"`. P09 usa `tipo="gasto"` y `contexto="fijo"`: si `elegido` trae categoría, la pone aunque se haya elegido otra a mano; si no trae (sin historial o «Usar»), deja la que estaba. P04 y P05 mantienen la etiqueta "Concepto", el placeholder y `maxlength` 40.
 - `MontoPipe` y `FechaCortaPipe` concentran el formato (RN-24).
 
 ### 6.6 Flujo de ejemplo: registrar un gasto
@@ -811,7 +857,7 @@ erDiagram
 - **Guardado por agregado:** `PeriodoRepository.guardar` reescribe el período y sus hijos dentro de una transacción. Un período tiene a lo sumo unos cientos de filas, así que la simplicidad pesa más que la optimización.
 - **Mappers** separados (`PeriodoMapper.toRow` / `fromRow`) mantienen el dominio libre de detalles de base de datos.
 - **Migraciones** versionadas en `infrastructure/persistence/sqlite/migrations/NNN-descripcion.ts`, que se ejecutan al iniciar.
-- **Web/e2e:** Dexie con las mismas tablas como stores. Versión 2 del esquema (iteración 2): los gastos variables guardan la categoría, y la migración pone "Otros" a los que no la tienen (DT-6). Versión 3 (iteración 3): tabla `conceptos` con la clave compuesta `[tipo+normalizado]` y un índice por `tipo`, como `CONCEPTO` en SQLite, que se suma a `tablas` para que la unidad de trabajo abarque el período y el catálogo. Su migración pasa al catálogo los conceptos de los movimientos que ya existen: los de los ingresos al catálogo de ingresos y, en este orden, los de los gastos variables y los de los fijos al de gastos. Dentro de cada tabla los recorre en el orden en que se cargaron (`orden` y, en los gastos variables, `creadoEn`) y deja la escritura del primero; entre tablas, gana la del gasto variable. Guarda el texto y su forma normalizada (la del dominio) y no toca los movimientos. La misma **suite de contrato** (sección 9.4) valida las tres implementaciones de repositorio.
+- **Web/e2e:** Dexie con las mismas tablas como stores. Versión 2 del esquema (iteración 2): los gastos variables guardan la categoría, y la migración pone "Otros" a los que no la tienen (DT-6). Versión 3 (iteración 3): tabla `conceptos` con la clave compuesta `[tipo+normalizado]` y un índice por `tipo`, como `CONCEPTO` en SQLite, que se suma a `tablas` para que la unidad de trabajo abarque el período y el catálogo. Su migración pasa al catálogo los conceptos de los movimientos que ya existen: los de los ingresos al catálogo de ingresos y, en este orden, los de los gastos variables y los de los fijos al de gastos. Dentro de cada tabla los recorre en el orden en que se cargaron (`orden` y, en los gastos variables, `creadoEn`) y deja la escritura del primero; entre tablas, gana la del gasto variable. Guarda el texto y su forma normalizada (la del dominio) y no toca los movimientos. Versión 4 (iteración 4): tabla `plantilla` con clave `id`, como `PLANTILLA_ITEM`, sumada también a `tablas`, y categoría en los gastos fijos; la migración pone "Otros" (`CATEGORIA_POR_DEFECTO`) a los fijos que no la tienen y no toca el resto. La misma **suite de contrato** (sección 9.4) valida las tres implementaciones de repositorio.
 
 ### 7.3 Rendimiento del cálculo
 `calcularRango` para un período de 31 días con unos 500 movimientos es O(días × movimientos), del orden de 15.000 operaciones: no hace falta optimizar. Si en el futuro hiciera falta, se usan sumas acumuladas por fecha (O(días + movimientos)) sin cambiar la API.
@@ -888,11 +934,11 @@ erDiagram
 | Utilidad | Uso |
 |---|---|
 | `RelojFijo` | `new RelojFijo('2026-11-12')`, con `avanzar(n)` para simular días. Vive en `infrastructure/system/` porque también lo usa el build de desarrollo (`?hoy=`). |
-| `puertosEnMemoria(hoy)` | Repositorio y unidad de trabajo en memoria, `RelojFijo` e `IdSecuencial`, listos para casos de uso y componentes. |
+| `puertosEnMemoria(hoy)` | Repositorio y unidad de trabajo en memoria, `RelojFijo` e `IdSecuencial`, listos para casos de uso y componentes. Incluye los catálogos y la plantilla. |
 | `IdSecuencial` | IDs predecibles (`id-1`, `id-2`…). |
-| Builders | `unPeriodo().desde('2026-11-01').hasta('2026-11-30').conIngreso('2026-11-01', 300_000).conFijo(f => f.estimado(140_000)).build()`; `unCatalogo('gasto', 'Uber', 'Super')` y `textosDe(catalogo)` (`catalogo.builder.ts`) |
-| `InMemory*Repository` | Implementaciones de puertos para tests de casos de uso (períodos y catálogos). |
-| `describeRepositorioContrato(factory)` | Suite compartida que valida cualquier implementación de `PeriodoRepository` (incluido `todos()`). `contracts/catalogo-repository.contract.ts` hace lo mismo con `CatalogoRepository`. |
+| Builders | `unPeriodo().desde('2026-11-01').hasta('2026-11-30').conIngreso('2026-11-01', 300_000).conFijo(f => f.estimado(140_000)).build()`; `unCatalogo('gasto', 'Uber', 'Super')` y `textosDe(catalogo)` (`catalogo.builder.ts`); `unFijo().categoria('Salud')` (por defecto "Hogar"); `unaPlantilla().con('Alquiler', 140_000).build()`, `unItem(…)` e `itemsDe(plantilla)` (`plantilla.builder.ts`) |
+| `InMemory*Repository` | Implementaciones de puertos para tests de casos de uso (períodos, catálogos y plantilla). |
+| `describeContratoPeriodoRepository(nombre, crear)` | Suite compartida que valida cualquier implementación de `PeriodoRepository` (incluido `todos()`). `describeContratoCatalogoRepository` y `describeContratoPlantillaRepository` hacen lo mismo con `CatalogoRepository` y `PlantillaRepository`. |
 | Matchers propios | `expect(monto).toEqualMonto(5000)` y `expect(fn).toThrowRegla('RN-04')`. |
 
 ### 9.5 Ejemplos de tests escritos primero
@@ -978,7 +1024,7 @@ describe('FormulasDia', () => {
 describe('GastoFijo', () => {
   it('RN-09: no se puede pagar un fijo omitido', () => {
     const f = unFijo().omitido().build();
-    expect(() => f.pagar(Monto.de(1), fecha('2026-11-05'))).toThrowRegla('RN-09');
+    expect(() => f.pagar(fecha('2026-11-05'), Monto.de(1))).toThrowRegla('RN-09');
   });
   it('RN-10: al revertir un pago, el fijo queda pendiente sin real ni fecha de pago', () => {
     const f = unFijo().pagado(8_000, '2026-11-03').build();
@@ -992,33 +1038,36 @@ describe('GastoFijo', () => {
 | Regla | Clase responsable | Archivo de test | Casos mínimos |
 |---|---|---|---|
 | RN-01, RN-02 | `GeneradorPeriodo`, `IniciarPeriodo`, repositorios | `generador-periodo.spec.ts`, `iniciar-periodo.spec.ts`, `contracts/periodo-repository.contract.ts` | Inicio = hoy; no iniciar con otro período abierto; nuevo período el mismo día del cierre anterior |
-| RN-03, RN-04 | `Periodo`, `RegistrarIngreso`, hoja P04 | `periodo.spec.ts`, `registrar-ingreso.spec.ts`, `ingreso-form.component.spec.ts` | Fecha anterior al inicio; fecha futura |
-| RN-05, RN-06 | `Periodo` | `periodo.spec.ts` | Período cerrado rechaza cambios; transiciones abierto → cerrado → abierto (solo con reinicio) |
+| RN-03, RN-04 | `Periodo`, `RegistrarIngreso`, `EditarFijo`, `FijosQuery`, hojas P04 y P08 | `periodo.spec.ts`, `registrar-ingreso.spec.ts`, `ingreso-form.component.spec.ts`, `editar-fijo.spec.ts`, `fijos.query.spec.ts`, `fijo-form.component.spec.ts`, `fijos.page.spec.ts` | Fecha anterior al inicio; fecha futura; fecha de pago de un fijo con su propio mensaje, vacía o incompleta, y anterior a la fecha de alta; el rango se actualiza si cambia el día |
+| RN-05, RN-06 | `Periodo` | `periodo.spec.ts` | Período cerrado rechaza cambios, también agregar, editar, omitir e incluir fijos; transiciones abierto → cerrado → abierto (solo con reinicio) |
 | RN-42 | `FormulasFechas`, `GeneradorPeriodo`, `Periodo`, `CalculadoraPresupuesto` | `formulas/fechas.spec.ts`, `generador-periodo.spec.ts`, `periodo.spec.ts`, `calculadora-presupuesto.spec.ts` | Fin por defecto en `fechas.spec.ts` (01/11 → 30/11, 15/11 → 14/12, 31/01 → 27/02); cambio solo a hoy o después; el cambio recalcula el histórico; días restantes = 1 después del fin estimado |
 | RN-45 | `Periodo`, `PanelHoyQuery`, P02 | `periodo.spec.ts`, `panel-hoy.query.spec.ts`, `hoy.page.spec.ts` | Abierto: "Período del 01/11 al 30/11" con el fin estimado; cambia al cambiar el fin estimado; cerrado: usa la fecha de cierre; formato dd/mm |
 | RN-43, RN-44 | `EstadoAppQuery`, `IniciarPeriodo`, `ReiniciarPeriodo`, guards, P01 | `estado-app.query.spec.ts`, `app.spec.ts`, `inicio.page.spec.ts`, `reiniciar-periodo.spec.ts` | Sin períodos → «sin-periodos»; tras cerrar → «post-cierre»; Nuevo período con arrastre y plantilla; Reiniciar restaura movimientos y borra cierre, resultado y decisión; no se reinicia con otro abierto |
-| RN-07, RN-08 | `PlantillaFijos`, `Periodo` | `plantilla-fijos.spec.ts` | Generación desde la plantilla (estado pendiente y fecha de alta = inicio); alta a mitad del período |
-| RN-09 a RN-11 | `GastoFijo`, `EstadoFijo` | `gasto-fijo.spec.ts` | Transiciones válidas e inválidas; al revertir desaparecen el real y la fecha de pago; valores por defecto del pago; validación de montos |
-| RN-12, RN-13 | `FormulasFijos` | `formulas/fijos.spec.ts` | Estimado, real antes y después del pago, omitido, alta posterior; suma de varios fijos |
+| RN-07 | `PlantillaFijos`, `ItemPlantilla`, `GeneradorPeriodo`, `Periodo.iniciar`, `IniciarPeriodo`, `AgregarFijo`, `PlantillaRepository`, store, hoja P09 | `plantilla-fijos.spec.ts`, `item-plantilla.spec.ts`, `generador-periodo.spec.ts`, `periodo.spec.ts`, `iniciar-periodo.spec.ts`, `agregar-fijo.spec.ts`, `contracts/plantilla-repository.contract.ts`, `in-memory-plantilla.repository.spec.ts`, `dexie-plantilla.repository.spec.ts`, `periodo.store.spec.ts`, `nuevo-fijo.component.spec.ts` | Cada elemento genera un fijo pendiente con fecha de alta = inicio, id nuevo y en su orden; plantilla vacía; casilla tildada y destildada; sin conceptos equivalentes repetidos; guardar reemplaza y conserva el orden; período, catálogo y plantilla en la misma transacción. El e2e llega con E2E-05 (iteración 6) |
+| RN-08 | `Periodo`, `AgregarFijo`, hoja P09 | `periodo.spec.ts`, `agregar-fijo.spec.ts`, `nuevo-fijo.component.spec.ts` | Alta a mitad del período con fecha de alta hoy |
+| RN-09 a RN-11 | `GastoFijo`, `EstadoFijo`, `Periodo`, `EditarFijo`, `OmitirFijo`, `RevertirFijo`, `AgregarFijo`, `ItemPlantilla`, store, hojas P08 y P09 | `gasto-fijo.spec.ts`, `periodo.spec.ts`, `editar-fijo.spec.ts`, `omitir-fijo.spec.ts`, `revertir-fijo.spec.ts`, `agregar-fijo.spec.ts`, `item-plantilla.spec.ts`, `periodo.store.spec.ts`, `fijo-form.component.spec.ts`, `nuevo-fijo.component.spec.ts`, `e2e/fijos.spec.ts` | Todas las transiciones válidas e inválidas; al revertir desaparecen el real y la fecha de pago; valores por defecto del pago; corregir y borrar un pago; una edición inválida no cambia nada; con el real cargado no se puede omitir; un «Deshacer» tardío no borra un pago; estimado ≥ 0 y real > 0, cada error debajo de su campo |
+| RN-12, RN-13 | `FormulasFijos`, `PanelHoyQuery`, `FijosQuery`, `EditarFijo`, `OmitirFijo`, store, P02, P03, P07 y P08 | `formulas/fijos.spec.ts`, `panel-hoy.query.spec.ts`, `fijos.query.spec.ts`, `editar-fijo.spec.ts`, `omitir-fijo.spec.ts`, `periodo.store.spec.ts`, `hoy.page.spec.ts`, `desglose-sheet.component.spec.ts`, `fijos.page.spec.ts`, `fijo-form.component.spec.ts`, `e2e/fijos.spec.ts` (E2E-04) | Estimado, real antes y después del pago, omitido, alta posterior; suma de varios fijos; pagar menos sube el presupuesto desde la fecha de pago; mensajes de diferencia; lo liberado al omitir; línea de fijos en el desglose |
+| F03 (fila Total) | `FormulasFijos`, `FijosQuery`, P07 | `formulas/fijos.spec.ts`, `fijos.query.spec.ts`, `fijos.page.spec.ts`, `e2e/fijos.spec.ts`, `e2e/listas-largas.spec.ts` (E2E-10) | Estimado de los no omitidos y real de los pagados; sin fijos, cero; columnas, "—", tachado y "Omitido"; 15 fijos en 360 × 640; montos enteros con un concepto de 40 caracteres |
 | RN-14, RN-15 | `Ingreso`, `GastoVariable`, `Periodo`, `RegistrarIngreso`, `RegistrarGasto` | `ingreso.spec.ts`, `gasto-variable.spec.ts`, `periodo.spec.ts`, `registrar-ingreso.spec.ts`, `registrar-gasto.spec.ts`, `calculadora-presupuesto.spec.ts` | Monto > 0; fecha por defecto hoy; vigencia desde la fecha |
-| RN-16 | `SugeridorCategoria`, `SugerirConceptosQuery`, store, `ConceptoAutocomplete`, hoja P05 | `sugeridor-categoria.spec.ts`, `sugerir-conceptos.query.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `categoria.spec.ts`, `e2e/concepto-existente.spec.ts` (E2E-02), `e2e/concepto-nuevo.spec.ts` (E2E-03) | La fecha más reciente gana; desempate por `creadoEn`; comparación por equivalencia; concepto nuevo o sin concepto → Otros; gastos de todos los períodos y los fijos sin categoría; elegir una sugerencia pone su categoría aunque se haya elegido otra; «Usar» → Otros; borrar el concepto no la cambia; se puede cambiar después |
+| RN-16 | `SugeridorCategoria`, `SugerirConceptosQuery`, store, `ConceptoAutocomplete`, hojas P05 y P09 | `sugeridor-categoria.spec.ts`, `sugerir-conceptos.query.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `nuevo-fijo.component.spec.ts`, `categoria.spec.ts`, `e2e/concepto-existente.spec.ts` (E2E-02), `e2e/concepto-nuevo.spec.ts` (E2E-03) | La fecha más reciente gana; desempate por `creadoEn`; comparación por equivalencia; concepto nuevo o sin concepto → Otros; gastos de todos los períodos y los fijos sin categoría; elegir una sugerencia pone su categoría aunque se haya elegido otra; «Usar» → Otros; borrar el concepto no la cambia; se puede cambiar después. En P09: gana el fijo más reciente, después el último gasto variable; con historial reemplaza a la elegida, y sin historial o con «Usar» queda la que estaba |
 | RN-18 a RN-20 | `FormulasDia` | `formulas/dia.spec.ts` | Días restantes (fin estimado, después del fin); disponible, presupuesto y saldo con tablas de casos; disponible del período |
 | RN-17 a RN-20 | `CalculadoraPresupuesto` | `calculadora-presupuesto.spec.ts` | **Golden §7**; recálculo tras editar; días sin gastos; último día (÷1) |
 | RN-21 | `FormulasAlertas`, `SemaforoPill` | `formulas/alertas.spec.ts`, `semaforo-pill.component.spec.ts` | Bordes 0 %, 20 %, negativos, presupuesto ≤ 0; etiquetas "En ritmo", "Al límite" y "Te pasaste" |
-| RN-22 | `FormulasAlertas`, `PanelHoyQuery`, P02 | `formulas/alertas.spec.ts`, `panel-hoy.query.spec.ts`, `hoy.page.spec.ts` | Causa "fijos > ingresos" frente a "ritmo de gasto"; sin causa si el disponible del período es ≥ 0; aparece en el momento con el gasto de hoy (visión v1.8); sin ingresos va el aviso de RN-41 |
-| RN-41 | `PanelHoyQuery`, `PeriodoStore`, P02 | `panel-hoy.query.spec.ts`, `periodo.store.spec.ts`, `hoy.page.spec.ts` | Sin ingresos → aviso de ingresos y sin alerta de RN-22; sin fijos → aviso de fijos en Hoy y en Fijos; un fijo omitido alcanza para ocultarlo; los avisos desaparecen al cargar el primero; un período abierto con plantilla no muestra el aviso de fijos |
+| RN-22 | `FormulasAlertas`, `PanelHoyQuery`, P02 | `formulas/alertas.spec.ts`, `panel-hoy.query.spec.ts`, `hoy.page.spec.ts`, `e2e/fijos.spec.ts` (causa por fijos) | Causa "fijos > ingresos" frente a "ritmo de gasto"; sin causa si el disponible del período es ≥ 0; aparece en el momento con el gasto de hoy (visión v1.8); sin ingresos va el aviso de RN-41 |
+| RN-41 | `Periodo`, `PanelHoyQuery`, `FijosQuery`, `IniciarPeriodo`, `PeriodoStore`, `AvisoFijosComponent`, P02 y P07 | `periodo.spec.ts`, `panel-hoy.query.spec.ts`, `fijos.query.spec.ts`, `generador-periodo.spec.ts`, `iniciar-periodo.spec.ts`, `periodo.store.spec.ts`, `hoy.page.spec.ts`, `fijos.page.spec.ts`, `e2e/fijos.spec.ts` (E2E-01) | Sin ingresos → aviso de ingresos y sin alerta de RN-22; sin fijos → aviso de fijos en Hoy y en Fijos; un fijo omitido alcanza para ocultarlo; los avisos desaparecen al cargar el primero; un período abierto con plantilla no muestra el aviso de fijos |
 | RN-24 | `MontoPipe`, `Monto`, `FormulasDia` | `monto.pipe.spec.ts`, `monto.spec.ts`, `formulas/dia.spec.ts` | Redondeo solo al mostrar, a pesos enteros; nunca "-$ 0"; precisión completa en el cálculo; hasta 2 decimales al cargar |
 | RN-25, RN-28 (fórmulas) | `FormulasCierre` | `formulas/cierre.spec.ts` | Resultado positivo, negativo y cero; arrastre con «arrastrar» y con «descartar» |
 | RN-25 a RN-28 | `Periodo.cerrar`, `CalculadoraCierre`, `CerrarPeriodo` | `cierre.spec.ts`, `cerrar-periodo.spec.ts` | Arrastre positivo y negativo; descarte; cierre sin la confirmación explícita; pendientes sin confirmar; fecha de cierre = hoy |
 | RN-17 (correcciones) | `Periodo`, `EditarGasto`, `EditarIngreso`, store | `periodo.spec.ts`, `editar-gasto.spec.ts`, `editar-ingreso.spec.ts`, `periodo.store.spec.ts` | Editar un gasto o un ingreso de un día anterior recalcula hoy y los días siguientes |
-| RN-29 a RN-31 | `Periodo`, `GastoVariable`, comandos de eliminar y restaurar, `ConfirmarEliminacionService`, `MensajesService`, store, hojas P04 y P05 | `periodo.spec.ts`, `gasto-variable.spec.ts`, `registrar-gasto.spec.ts`, `eliminar-gasto.spec.ts`, `eliminar-ingreso.spec.ts`, `confirmar-eliminacion.service.spec.ts`, `mensajes.service.spec.ts`, `periodo.store.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `gasto-item.component.spec.ts`, `e2e/eliminar-deshacer.spec.ts` | Concepto obligatorio en ingresos y opcional en gastos (sin concepto se muestra la categoría); confirmación antes de eliminar; "Cancelar" no elimina; deshacer devuelve el movimiento a su lugar |
-| RN-32, RN-33 | `Categoria`, `GastoVariable`, `Periodo`, mapper, `CategoriaChips` | `categoria.spec.ts`, `gasto-variable.spec.ts`, `ingreso.spec.ts`, `periodo.spec.ts`, `periodo.registro.spec.ts`, `dexie-db.spec.ts`, `categoria-chips.component.spec.ts` | Lista cerrada; categoría obligatoria en gastos, prohibida en ingresos; los datos guardados sin categoría pasan a "Otros" (Dexie versión 2) |
-| RN-34 | `normalizarTexto`, `Concepto`, `CatalogoConceptos`, comandos, repositorios de catálogo, migración Dexie v3 | `texto-normalizado.spec.ts`, `concepto.spec.ts`, `catalogo-conceptos.spec.ts`, `sugeridor-categoria.spec.ts`, `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts`, `editar-gasto.spec.ts`, `editar-ingreso.spec.ts`, `sugerir-conceptos.query.spec.ts`, `contracts/catalogo-repository.contract.ts`, `dexie-db.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `e2e/concepto-existente.spec.ts` | Espacios, mayúsculas, tildes y diéresis; la ñ se conserva; "Uber", " uber " y "ÚBER" son el mismo; "Ubr" es otro; " UBER " usa "Uber" sin duplicarlo |
-| RN-35, RN-36 | `FormulasConceptos`, `CatalogoConceptos`, `SugerirConceptosQuery`, `PeriodoRepository.todos()`, store, `ConceptoAutocomplete`, hojas P04 y P05 | `formulas/conceptos.spec.ts`, `formulas/index.spec.ts`, `catalogo-conceptos.spec.ts`, `sugerir-conceptos.query.spec.ts`, `contracts/catalogo-repository.contract.ts`, `contracts/periodo-repository.contract.ts`, `dexie-db.spec.ts`, `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `e2e/concepto-existente.spec.ts` | "Contiene" desde 1 carácter; primero los que empiezan, después usos y alfabético; máximo 5; usos de todos los períodos (los fijos cuentan); catálogos de ingresos y de gastos separados; en un ingreso solo se sugieren ingresos; debounce; "1 uso" / "N usos" |
-| RN-37 | `CatalogoConceptos.registrar`, `concepto-del-catalogo.ts`, comandos de registrar y editar, repositorios de catálogo, `ConceptoAutocomplete`, hojas P04 y P05 | `catalogo-conceptos.spec.ts`, `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts`, `editar-gasto.spec.ts`, `editar-ingreso.spec.ts`, `sugerir-conceptos.query.spec.ts`, `contracts/catalogo-repository.contract.ts`, `dexie-catalogo.repository.spec.ts`, `dexie-db.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `e2e/concepto-nuevo.spec.ts` (E2E-03) | Alta solo al guardar, también al editar; si falla la validación o se cancela, no se agrega; texto equivalente → escritura del catálogo; gasto sin concepto no toca el catálogo; «Usar «x»» solo si no hay equivalente; guardar sin tocar «Usar» también agrega; período y catálogo en la misma transacción |
+| RN-29 a RN-31 | `Periodo`, `GastoVariable`, `AgregarFijo`, comandos de eliminar y restaurar, `ConfirmarEliminacionService`, `MensajesService`, store, hojas P04, P05, P08 y P09 | `periodo.spec.ts`, `gasto-variable.spec.ts`, `registrar-gasto.spec.ts`, `agregar-fijo.spec.ts`, `eliminar-gasto.spec.ts`, `eliminar-ingreso.spec.ts`, `confirmar-eliminacion.service.spec.ts`, `mensajes.service.spec.ts`, `periodo.store.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `gasto-item.component.spec.ts`, `fijo-form.component.spec.ts`, `nuevo-fijo.component.spec.ts`, `e2e/eliminar-deshacer.spec.ts`, `e2e/fijos.spec.ts`, `e2e/contraste.spec.ts` | Concepto obligatorio en ingresos y fijos, y opcional en gastos variables (sin concepto se muestra la categoría); confirmación antes de eliminar; "Cancelar" no elimina; deshacer devuelve el movimiento a su lugar; «Deshacer» y el mensaje se leen en claro y en oscuro |
+| RN-32, RN-33 | `Categoria`, `GastoVariable`, `GastoFijo`, `ItemPlantilla`, `Periodo`, mappers, `CategoriaChips`, hoja P09 | `categoria.spec.ts`, `gasto-variable.spec.ts`, `gasto-fijo.spec.ts`, `item-plantilla.spec.ts`, `plantilla-fijos.spec.ts`, `agregar-fijo.spec.ts`, `contracts/periodo-repository.contract.ts`, `contracts/plantilla-repository.contract.ts`, `nuevo-fijo.component.spec.ts`, `ingreso.spec.ts`, `periodo.spec.ts`, `periodo.registro.spec.ts`, `dexie-db.spec.ts`, `categoria-chips.component.spec.ts`, `e2e/contraste.spec.ts` | Lista cerrada; categoría obligatoria en gastos, prohibida en ingresos; los datos guardados sin categoría pasan a "Otros" (Dexie versión 2 en los gastos y versión 4 en los fijos); "Hogar" por defecto en P09; la categoría elegida se lee en claro y en oscuro |
+| RN-34 | `normalizarTexto`, `Concepto`, `CatalogoConceptos`, `PlantillaFijos`, comandos, repositorios de catálogo, migración Dexie v3 | `texto-normalizado.spec.ts`, `concepto.spec.ts`, `catalogo-conceptos.spec.ts`, `sugeridor-categoria.spec.ts`, `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts`, `editar-gasto.spec.ts`, `editar-ingreso.spec.ts`, `sugerir-conceptos.query.spec.ts`, `contracts/catalogo-repository.contract.ts`, `dexie-db.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `plantilla-fijos.spec.ts`, `agregar-fijo.spec.ts`, `nuevo-fijo.component.spec.ts`, `contracts/plantilla-repository.contract.ts`, `e2e/concepto-existente.spec.ts` | Espacios, mayúsculas, tildes y diéresis; la ñ se conserva; "Uber", " uber " y "ÚBER" son el mismo; "Ubr" es otro; " UBER " usa "Uber" sin duplicarlo |
+| RN-35, RN-36 | `FormulasConceptos`, `CatalogoConceptos`, `SugerirConceptosQuery`, `PeriodoRepository.todos()`, store, `ConceptoAutocomplete`, hojas P04, P05 y P09 | `formulas/conceptos.spec.ts`, `formulas/index.spec.ts`, `catalogo-conceptos.spec.ts`, `sugerir-conceptos.query.spec.ts`, `contracts/catalogo-repository.contract.ts`, `contracts/periodo-repository.contract.ts`, `dexie-db.spec.ts`, `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `nuevo-fijo.component.spec.ts`, `e2e/concepto-existente.spec.ts` | "Contiene" desde 1 carácter; primero los que empiezan, después usos y alfabético; máximo 5; usos de todos los períodos (los fijos cuentan); catálogos de ingresos y de gastos separados; en un ingreso solo se sugieren ingresos; debounce; "1 uso" / "N usos" |
+| RN-37 | `CatalogoConceptos.registrar`, `concepto-del-catalogo.ts`, comandos de registrar y editar, `AgregarFijo`, repositorios de catálogo, `ConceptoAutocomplete`, hojas P04, P05 y P09 | `catalogo-conceptos.spec.ts`, `agregar-fijo.spec.ts`, `nuevo-fijo.component.spec.ts`, `registrar-gasto.spec.ts`, `registrar-ingreso.spec.ts`, `editar-gasto.spec.ts`, `editar-ingreso.spec.ts`, `sugerir-conceptos.query.spec.ts`, `contracts/catalogo-repository.contract.ts`, `dexie-catalogo.repository.spec.ts`, `dexie-db.spec.ts`, `periodo.store.spec.ts`, `concepto-autocomplete.component.spec.ts`, `gasto-form.component.spec.ts`, `ingreso-form.component.spec.ts`, `e2e/concepto-nuevo.spec.ts` (E2E-03) | Alta solo al guardar, también al editar; si falla la validación o se cancela, no se agrega; texto equivalente → escritura del catálogo; gasto sin concepto no toca el catálogo; «Usar «x»» solo si no hay equivalente; guardar sin tocar «Usar» también agrega; período y catálogo en la misma transacción |
 | RN-38 | `CatalogoConceptos`, `CatalogoRepository` (solo agrega), `FormulasConceptos` | `catalogo-conceptos.spec.ts`, `contracts/catalogo-repository.contract.ts`, `formulas/conceptos.spec.ts`, `sugerir-conceptos.query.spec.ts`, `registrar-gasto.spec.ts`, `concepto-autocomplete.component.spec.ts` | Sin borrar ni modificar; guardar un catálogo viejo no borra ni cambia la escritura; un concepto sin usos se sigue sugiriendo, con "0 usos" |
-| RN-39 | `Concepto`, `Periodo`, `CatalogoConceptos`, campo Concepto | `concepto.spec.ts` y `periodo.spec.ts` (desde la iteración 1), `catalogo-conceptos.spec.ts`, `concepto-autocomplete.component.spec.ts`, `ingreso-form.component.spec.ts` | Largo 1 a 40 (con tildes); espacios sobrantes; `maxlength` 40 en el campo |
+| RN-39 | `Concepto`, `Periodo`, `CatalogoConceptos`, `ItemPlantilla`, campo Concepto | `concepto.spec.ts` y `periodo.spec.ts` (desde la iteración 1), `catalogo-conceptos.spec.ts`, `item-plantilla.spec.ts`, `concepto-autocomplete.component.spec.ts`, `ingreso-form.component.spec.ts` | Largo 1 a 40 (con tildes); espacios sobrantes; `maxlength` 40 en el campo |
 | DT-6 (Dexie v3) | `MonthPlannerDb` (migración v3) | `dexie-db.spec.ts` | Tabla `conceptos` con clave `[tipo+normalizado]` y en `tablas`; ingresos, gastos variables y fijos al catálogo, sin duplicados y con la escritura del primero cargado; no toca los movimientos; v1 → v3 |
+| DT-6 (Dexie v4) | `MonthPlannerDb` (migración v4) | `dexie-db.spec.ts` | Tabla `plantilla` con clave `id` y en `tablas`, vacía al empezar; los fijos sin categoría pasan a "Otros"; no toca el resto de los datos; v1 → v4 |
 | RN-40 | `CalculadoraCierre` | `calculadora-cierre.spec.ts` | Agrupación categoría → concepto |
 
 ### 9.7 Escenarios end-to-end (Playwright)
@@ -1083,7 +1132,7 @@ El teléfono de prueba es **Android**. Las pruebas manuales usan tres etapas, de
 | Tema | Convención |
 |---|---|
 | Idioma | Dominio y casos de uso en **español**, con los términos del glosario funcional (`Periodo`, `GastoFijo`, `fijosComprometidos`). Infraestructura técnica en inglés cuando es convención (`Repository`, `Store`, `Mapper`). |
-| Nombres de archivo | `kebab-case.tipo.ts` (`pagar-fijo.ts`, `periodo.store.ts`, `monto.pipe.ts`). |
+| Nombres de archivo | `kebab-case.tipo.ts` (`editar-fijo.ts`, `periodo.store.ts`, `monto.pipe.ts`). |
 | Inmutabilidad | Los value objects son `readonly`. Los DTOs que salen hacia la UI se congelan con `Object.freeze` en desarrollo. |
 | Errores | Solo `ReglaNegocioError` cruza hacia la UI, con su código RN. Los errores de infraestructura se registran y se muestran como un mensaje genérico. |
 | Fechas | Nunca `Date` en el dominio: solo `FechaLocal`. El `Reloj` es la única fuente de "hoy". |
@@ -1166,3 +1215,4 @@ El detalle de cada iteración (historias, criterios de aceptación, tests que se
 | 1.7 | 22/11/2026 | Iteración 1: fórmulas nuevas `FormulasDia.progresoDia` (barra de la tarjeta) y `FormulasFechas.diaDelPeriodo` ("Día N"); `DiaPresupuesto` suma `diaDelPeriodo`, `disponiblePeriodo`, `progreso` y `causa` (§6.1 a §6.3). `EstadoAppQuery` devuelve la propuesta de período para P01 y `RegistrarIngreso` devuelve el ingreso (§6.4). Hojas con `useSetInputAPI` y `HojasService` (§6.5). Estructura con `environments/`, el mapper `periodo.registro.ts`, Dexie y `scripts/` (§5). Los specs de cualquier capa pueden usar `src/testing/` (§4.2). Fecha simulada recordada en la pestaña y verificada en el CI (§9.7). `RelojFijo` pasa a `infrastructure/system/` (§9.4). Trazabilidad actualizada (§9.6). Versiones de Dexie y `fake-indexeddb` (§3). Base funcional: visión v1.7. |
 | 1.8 | 23/11/2026 | Iteración 2: `Categoria` con los nombres de F06 tal cual y `aCategoria` (§6.1, §6.2); `GastoVariable` con categoría; `Periodo` edita, elimina y restaura gastos e ingresos; `FormulasDia.excedidoDia` y `DiaPresupuesto.excedido` ("Te pasaste $X"); nuevo servicio `ResumenMovimientos` (§6.1 a §6.3). RN-22 mira el disponible del período (visión v1.8, §6.3). Comandos `EditarGasto`, `EliminarGasto`, `RestaurarGasto` y sus equivalentes de ingresos, `MovimientosQuery` y `PanelHoyDto` ampliado (§6.4). Confirmación con `ion-alert`, «Deshacer» en el mensaje, hojas compartidas para alta y edición y store que recalcula Hoy y Movimientos (§6.5); los mensajes van encima de las pestañas y «Deshacer» responde al tocarlo (§6.5). Estructura (§5), Dexie versión 2 (§7.2) y trazabilidad (§9.6). Base funcional: visión v1.8. |
 | 1.9 | 29/11/2026 | Iteración 3: nuevo módulo de fórmulas `conceptos.ts` (`contarUsos`, `sugerencias`, `MAXIMO_SUGERENCIAS`) en la fachada, y la distinción entre selección y cuenta (§6.3). `limpiarTexto` y `normalizarTexto` (con la ñ) en `texto-normalizado.ts`; `CatalogoConceptos` con `vacio`, `reconstituir` y `conceptos`; `SugeridorCategoria.sugerir(concepto, gastos)`, con el desempate por `creadoEn` como selección (§6.1 a §6.3). `PeriodoRepository.todos()`, contrato de `CatalogoRepository.guardar` (solo agrega), tokens; comandos de registrar y editar con el catálogo en la misma unidad de trabajo (`concepto-del-catalogo.ts`); `SugerirConceptosQuery` devuelve `SugerenciasDto` con `conceptoNuevo` y la categoría en cada sugerencia (§6.4). `ConceptoAutocomplete` propio: entradas y salidas, debounce de 150 ms con descarte de respuestas viejas, lista en el flujo sin `aria-label`, elección en `pointerdown`, y su uso en P04 y P05 (§6.5). Flujo de registrar un gasto con la sugerencia y el catálogo (§6.6). Estructura con los archivos nuevos y las excepciones a "un spec por archivo" (§5). Dexie versión 3 con su migración (§7.2). Builder `unCatalogo` y contrato del catálogo (§9.4). Trazabilidad de RN-16 y RN-34 a RN-39, y de la migración (§9.6). Base funcional: visión v1.9. |
+| 1.10 | 28/12/2026 | Iteración 4 (gastos fijos): archivos nuevos y nombres corregidos (`iniciar-periodo.ts`, §5). `GastoFijo` con categoría, `cambiarEstimado`, `verificarEstimado` y la firma real `pagar(fecha, real = estimado)`; `Periodo` con `agregarFijo`, `editarFijo` (todo o nada), `omitirFijo`, `revertirFijo` (solo un fijo omitido), `fijoPorId` y `tieneFijos`; `PlantillaFijos.generarFijos(inicio, nuevoId)` sin conceptos repetidos e `ItemPlantilla`; `SugeridorCategoria.sugerirParaFijo`; `GeneradorPeriodo.iniciar(id, hoy, plantilla, nuevoId)`; fórmulas `totalesFijos` y `diferenciaPago` (§6.1 a §6.3). `PlantillaRepository` con su contrato y su token; comandos `AgregarFijo`, `EditarFijo` (en lugar de `PagarFijo`), `OmitirFijo` y `RevertirFijo`; `FijosQuery`; contexto `fijo` en `SugerirConceptosQuery` (§6.4). Store con los fijos, P07, P08, P09, `AvisoFijosComponent` y `placeholder` en `MontoInput` (§6.5). Dexie versión 4 (§7.2). Builders y contrato de la plantilla, con los nombres reales de las suites (§9.4). Trazabilidad de RN-03 a RN-13, RN-16, RN-22, RN-29, RN-32 a RN-39, RN-41, F03 y la migración (§9.6). Base funcional: visión v1.10. Colores del mensaje temporal y e2e de contraste (§6.5 y §9.6). |
