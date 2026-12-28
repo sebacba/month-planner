@@ -6,6 +6,7 @@ import { routes } from './app.routes';
 import { MonthPlannerDb } from './infrastructure/persistence/indexeddb/dexie-db';
 import { DexieCatalogoRepository } from './infrastructure/persistence/indexeddb/dexie-catalogo.repository';
 import { DexiePeriodoRepository } from './infrastructure/persistence/indexeddb/dexie-periodo.repository';
+import { DexiePlantillaRepository } from './infrastructure/persistence/indexeddb/dexie-plantilla.repository';
 import { DexieUnidadDeTrabajo } from './infrastructure/persistence/indexeddb/dexie-unidad-de-trabajo';
 import { UuidGenerator } from './infrastructure/system/uuid-generator';
 import { proveerPuertos } from './presentation/state/puertos';
@@ -25,6 +26,7 @@ export const appConfig: ApplicationConfig = {
     ...proveerPuertos({
       periodos: new DexiePeriodoRepository(db),
       catalogos: new DexieCatalogoRepository(db),
+      plantilla: new DexiePlantillaRepository(db),
       reloj: crearReloj(),
       ids: new UuidGenerator(),
       uow: new DexieUnidadDeTrabajo(db),

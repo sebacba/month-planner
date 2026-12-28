@@ -26,6 +26,13 @@ const baseVersion2 = (indexedDB: IDBFactory) => {
   return db;
 };
 
+/** Abre la base con el esquema de la iteración 3 (versión 3), todavía sin la tabla `plantilla`. */
+const baseVersion3 = (indexedDB: IDBFactory) => {
+  const db = new Dexie(NOMBRE, { indexedDB, IDBKeyRange });
+  db.version(3).stores({ ...TABLAS_V1, conceptos: '[tipo+normalizado], tipo' });
+  return db;
+};
+
 const abrirNueva = (indexedDB: IDBFactory) =>
   new MonthPlannerDb(NOMBRE, { indexedDB, IDBKeyRange });
 
@@ -102,16 +109,17 @@ describe('Migraciones de Dexie (DT-6)', () => {
 
     const nueva = abrirNueva(indexedDB);
     const gastos = await nueva.gastosVariables.orderBy('id').toArray();
-    // Iteración 3: la base ya abre en la versión 3, después de pasar por la 2.
-    expect(nueva.verno).toBe(3);
+    // Iteración 4: la base ya abre en la versión 4, después de pasar por la 2 y la 3.
+    expect(nueva.verno).toBe(4);
     expect(gastos.map((g) => g.categoria)).toEqual(['Otros', 'Salud']);
   });
 
   describe('versión 3: catálogo de conceptos (H3.5)', () => {
-    it('la base abre en la versión 3, con la tabla conceptos en las transacciones del agregado (T4)', async () => {
+    it('la base abre en la versión 4, con la tabla conceptos en las transacciones del agregado (T4)', async () => {
       const db = abrirNueva(new IDBFactory());
       await db.open();
-      expect(db.verno).toBe(3);
+      // Iteración 4: la versión actual es la 4 (plantilla de fijos).
+      expect(db.verno).toBe(4);
       expect(db.tables.map((t) => t.name)).toContain('conceptos');
       expect(db.tablas.map((t) => t.name)).toContain('conceptos');
     });
@@ -226,6 +234,83 @@ describe('Migraciones de Dexie (DT-6)', () => {
 
     it('una base nueva arranca con el catálogo vacío', async () => {
       expect(await conceptosMigrados(abrirNueva(new IDBFactory()))).toEqual([]);
+    });
+  });
+
+  describe('versión 4: plantilla de fijos y categoría de los fijos (H4.1, H4.3)', () => {
+    /** Un fijo guardado en la versión 3, sin categoría. */
+    const fijoSinCategoria = (id: string, orden: number, concepto: string) =>
+      fijo(id, orden, concepto);
+
+    it('la base abre en la versión 4, con la tabla plantilla en las transacciones del agregado (DT-26)', async () => {
+      const db = abrirNueva(new IDBFactory());
+      await db.open();
+      expect(db.verno).toBe(4);
+      expect(db.tables.map((t) => t.name)).toContain('plantilla');
+      expect(db.tablas.map((t) => t.name)).toContain('plantilla');
+    });
+
+    it('la clave de la tabla plantilla es el id (PLANTILLA_ITEM, arquitectura §7.1)', async () => {
+      const db = abrirNueva(new IDBFactory());
+      await db.open();
+      expect(db.table('plantilla').schema.primKey.keyPath).toBe('id');
+    });
+
+    it('una base nueva arranca con la plantilla vacía', async () => {
+      expect(await abrirNueva(new IDBFactory()).table('plantilla').toArray()).toEqual([]);
+    });
+
+    it('RN-33, D-T3: los fijos guardados sin categoría pasan a "Otros"', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion3(indexedDB);
+      await vieja
+        .table('gastosFijos')
+        .bulkAdd([
+          fijoSinCategoria('f-1', 0, 'Alquiler'),
+          { ...fijoSinCategoria('f-2', 1, 'Colegio'), categoria: 'Educación' },
+        ]);
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      const fijos = await nueva.gastosFijos.orderBy('id').toArray();
+      expect(fijos.map((f) => f.categoria)).toEqual(['Otros', 'Educación']);
+    });
+
+    it('DT-6: la migración no toca el resto de los datos de los fijos ni los demás movimientos', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion3(indexedDB);
+      await vieja.table('gastosFijos').bulkAdd([fijoSinCategoria('f-1', 0, 'Alquiler')]);
+      await vieja.table('ingresos').bulkAdd([ingreso('i-1', 0, 'Sueldo')]);
+      await vieja.table('gastosVariables').bulkAdd([gasto('g-1', 0, 'Uber')]);
+      await vieja
+        .table('conceptos')
+        .bulkAdd([{ tipo: 'gasto', normalizado: 'uber', texto: 'Uber' }]);
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      expect(await nueva.gastosFijos.toArray()).toEqual([
+        { ...fijoSinCategoria('f-1', 0, 'Alquiler'), categoria: 'Otros' },
+      ]);
+      expect(await nueva.ingresos.toArray()).toEqual([ingreso('i-1', 0, 'Sueldo')]);
+      expect(await nueva.gastosVariables.toArray()).toEqual([gasto('g-1', 0, 'Uber')]);
+      expect(await conceptosMigrados(nueva)).toEqual(['gasto:Uber']);
+      expect(await nueva.table('plantilla').toArray()).toEqual([]);
+    });
+
+    it('DT-6: una base de la versión 1 pasa por las tres migraciones', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion1(indexedDB);
+      const { categoria, ...sinCategoria } = gasto('g-1', 0, 'Uber');
+      expect(categoria).toBe('Otros');
+      await vieja.table('gastosVariables').bulkAdd([sinCategoria]);
+      await vieja.table('gastosFijos').bulkAdd([fijoSinCategoria('f-1', 0, 'Alquiler')]);
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      expect(nueva.verno).toBe(4);
+      expect((await nueva.gastosVariables.get('g-1'))?.categoria).toBe('Otros');
+      expect((await nueva.gastosFijos.get('f-1'))?.categoria).toBe('Otros');
+      expect(await conceptosMigrados(nueva)).toEqual(['gasto:Alquiler', 'gasto:Uber']);
     });
   });
 });

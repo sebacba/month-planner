@@ -35,6 +35,7 @@ let siguienteId = 0;
       autocomplete="off"
       enterkeyhint="next"
       [id]="id"
+      [placeholder]="placeholder()"
       [class.con-error]="conError()"
       [attr.aria-invalid]="conError()"
       [value]="texto()"
@@ -44,6 +45,8 @@ let siguienteId = 0;
 })
 export class MontoInputComponent {
   readonly etiqueta = input.required<string>();
+  /** Texto del campo vacío, por ejemplo "Sin cargar" en P08. */
+  readonly placeholder = input('');
   readonly enfocar = input(false);
   readonly conError = input(false);
   /** Monto en centavos. */

@@ -45,7 +45,7 @@ import { Categoria, CATEGORIAS } from '../../domain/catalogo/categoria';
     .chip[aria-pressed='true'] {
       background: var(--mp-brand);
       border-color: var(--mp-brand);
-      color: #fff;
+      color: var(--ion-color-primary-contrast);
       font-weight: 600;
     }
   `,

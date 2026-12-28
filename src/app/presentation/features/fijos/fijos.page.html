@@ -1,0 +1,72 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Fijos</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  @if (listado(); as l) {
+    <div class="pagina">
+      @if (l.sinFijos) {
+        <app-aviso-fijos (click)="nuevoFijo()" />
+      }
+
+      <div class="lista">
+        <div class="fila encabezado">
+          <span>Concepto</span>
+          <span class="importe">Estimado</span>
+          <span class="importe">Real</span>
+        </div>
+        @for (f of l.fijos; track f.id) {
+          <button type="button" class="fila" data-testid="fijo-item" (click)="editarFijo(f)">
+            <span class="textos">
+              <span class="titulo" data-testid="fijo-concepto">{{ f.concepto }}</span>
+              <small class="texto-secundario" data-testid="fijo-categoria">{{ f.categoria }}</small>
+            </span>
+            <span
+              class="importe monto"
+              data-testid="fijo-estimado"
+              [class.texto-secundario]="f.estado === 'omitido'"
+            >
+              @if (f.estado === 'omitido') {
+                <s>{{ f.estimado | monto }}</s>
+              } @else {
+                {{ f.estimado | monto }}
+              }
+            </span>
+            <span
+              class="importe monto"
+              data-testid="fijo-real"
+              [class.texto-secundario]="f.real === null"
+            >
+              @if (f.real !== null) {
+                {{ f.real | monto }}
+              } @else if (f.estado === 'omitido') {
+                Omitido
+              } @else {
+                —
+              }
+            </span>
+          </button>
+        } @empty {
+          <p class="vacio texto-secundario">Todavía no hay gastos fijos.</p>
+        }
+        <div class="fila total" data-testid="total-fijos">
+          <span>Total</span>
+          <span class="importe monto" data-testid="total-estimado">{{
+            l.totales.estimado | monto
+          }}</span>
+          <span class="importe monto" data-testid="total-real">{{ l.totales.real | monto }}</span>
+        </div>
+      </div>
+
+      <p class="nota texto-secundario" data-testid="nota-fijos">
+        Hoy se descuentan {{ l.comprometidoHoy | monto }} del disponible: el monto real de los fijos
+        que ya cargaste y el estimado del resto. Tocá un fijo para cargar su monto real.
+      </p>
+
+      <ion-button expand="block" fill="clear" class="secundario" (click)="nuevoFijo()">
+        Agregar gasto fijo
+      </ion-button>
+    </div>
+  }
+</ion-content>

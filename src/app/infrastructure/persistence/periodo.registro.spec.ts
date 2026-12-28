@@ -5,7 +5,7 @@ import { aRegistro, desdeRegistro, RegistroGastoFijo } from './periodo.registro'
 const conLuzPagada = () =>
   unPeriodo()
     .id('p')
-    .conFijo((f) => f.id('luz').estimado(10_000).pagado(8_000, '2026-11-03'))
+    .conFijo((f) => f.id('luz').categoria('Salud').estimado(10_000).pagado(8_000, '2026-11-03'))
     .build();
 
 describe('Registro de período (mapper de persistencia)', () => {
@@ -37,6 +37,7 @@ describe('Registro de período (mapper de persistencia)', () => {
       periodoId: 'p',
       orden: 0,
       concepto: 'Fijo',
+      categoria: 'Salud',
       estimadoCent: 1_000_000,
       estado: 'pagado',
       realCent: 800_000,
@@ -59,6 +60,18 @@ describe('Registro de período (mapper de persistencia)', () => {
       montoCent: 2_000,
       creadoEn: 1,
     });
+  });
+
+  it('RN-33 (H4.3): guarda y recupera la categoría del gasto fijo', () => {
+    const p = conLuzPagada();
+    expect(aRegistro(p).fijos[0]?.categoria).toBe('Salud');
+    expect(desdeRegistro(aRegistro(p)).fijos[0]?.categoria).toBe('Salud');
+  });
+
+  it('RN-32 (H4.3): rechaza un fijo guardado con una categoría que no existe', () => {
+    const r = aRegistro(conLuzPagada());
+    const roto = { ...r, fijos: r.fijos.map((f) => ({ ...f, categoria: 'Mascotas' })) };
+    expect(() => desdeRegistro(roto)).toThrowRegla('RN-32');
   });
 
   it('RN-32: rechaza un gasto guardado con una categoría que no existe', () => {

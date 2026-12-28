@@ -45,13 +45,39 @@ export type CambiosGasto = Omit<NuevoGasto, 'id' | 'creadoEn'>;
 /** Cambios de un ingreso ya cargado (P04 en edición). */
 export type CambiosIngreso = Omit<NuevoIngreso, 'id'>;
 
+/** Gasto fijo agregado durante el período (P09, F02). La fecha de alta es hoy (RN-08). */
+export interface NuevoFijo {
+  id: string;
+  /** Obligatorio (RN-29). */
+  concepto: string;
+  categoria: string;
+  /** `null` si el campo quedó vacío (RN-11: "Ingresá el monto estimado (puede ser cero)."). */
+  estimado: Monto | null;
+}
+
+/** Pago de un fijo (RN-10): monto real y fecha de pago. */
+export interface PagoFijo {
+  real: Monto;
+  fecha: FechaLocal;
+}
+
+/**
+ * «Guardar» de P08 (D-T1): el estimado y, si se cargó, el pago. Sin pago, el fijo vuelve a pendiente
+ * (RN-10); con pago, queda pagado (y si ya lo estaba, se corrige el pago).
+ */
+export interface CambiosFijo {
+  /** `null` si el campo quedó vacío. */
+  estimado: Monto | null;
+  pago: PagoFijo | null;
+}
+
 /** Lo que hace falta para deshacer una eliminación (RN-31): el movimiento y su lugar en la lista. */
 export interface Eliminado<T> {
   readonly movimiento: T;
   readonly posicion: number;
 }
 
-type TipoMovimiento = 'gasto' | 'ingreso';
+type TipoMovimiento = 'gasto' | 'ingreso' | 'fijo';
 
 const posicionDe = (lista: readonly { id: string }[], id: string, tipo: TipoMovimiento): number => {
   const posicion = lista.findIndex((m) => m.id === id);
@@ -84,6 +110,15 @@ const restaurarEn = <T extends { id: string }>(
 const conceptoOpcional = (texto: string | null): Concepto | null =>
   texto === null || texto.trim().length === 0 ? null : Concepto.crear(texto);
 
+/** RN-11: el estimado de un fijo no puede quedar vacío ni ser negativo (sí puede ser cero). */
+const estimadoObligatorio = (estimado: Monto | null): Monto => {
+  if (estimado === null) {
+    throw new ReglaNegocioError('RN-11', 'Ingresá el monto estimado (puede ser cero).');
+  }
+  GastoFijo.verificarEstimado(estimado);
+  return estimado;
+};
+
 /**
  * Raíz del agregado (arquitectura §6.2): dueño de sus movimientos y única puerta para crearlos o modificarlos.
  * Valida las fechas contra su inicio y contra hoy, y bloquea los cambios si está cerrado.
@@ -107,13 +142,20 @@ export class Periodo {
     this._gastos = [...movimientos.gastos];
   }
 
-  /** RN-01: un período nuevo empieza abierto y sin movimientos. Lo usa `GeneradorPeriodo`. */
-  static iniciar(datos: Pick<DatosPeriodo, 'id' | 'inicio' | 'finEstimado' | 'arrastre'>): Periodo {
+  /**
+   * RN-01: un período nuevo empieza abierto, sin ingresos ni gastos, y con los fijos que le pasa
+   * `GeneradorPeriodo` desde la plantilla (RN-07).
+   */
+  static iniciar(
+    datos: Pick<DatosPeriodo, 'id' | 'inicio' | 'finEstimado' | 'arrastre'> & {
+      fijos?: readonly GastoFijo[];
+    },
+  ): Periodo {
     return Periodo.reconstituir({
       ...datos,
       estado: { tipo: 'abierto' },
       ingresos: [],
-      fijos: [],
+      fijos: datos.fijos ?? [],
       gastos: [],
     });
   }
@@ -211,6 +253,71 @@ export class Periodo {
     restaurarEn(this._gastos, eliminado, 'gasto');
   }
 
+  /** P09 (F02): agrega un fijo pendiente con fecha de alta hoy (RN-08), en el orden del formulario. */
+  agregarFijo(datos: NuevoFijo, hoy: FechaLocal): GastoFijo {
+    this.verificarAbierto();
+    if (datos.concepto.trim().length === 0) {
+      throw new ReglaNegocioError('RN-29', 'Escribí un concepto para el gasto fijo.');
+    }
+    const fijo = GastoFijo.crear({
+      id: datos.id,
+      concepto: Concepto.crear(datos.concepto),
+      estimado: estimadoObligatorio(datos.estimado),
+      categoria: aCategoria(datos.categoria),
+      fechaAlta: hoy,
+    });
+    this._fijos.push(fijo);
+    return fijo;
+  }
+
+  /** «Guardar» de P08 (D-T1, RN-09 a RN-11, RN-03, RN-04): cambia el estimado y paga, corrige o revierte. */
+  editarFijo(id: string, cambios: CambiosFijo, hoy: FechaLocal): GastoFijo {
+    this.verificarAbierto();
+    const posicion = posicionDe(this._fijos, id, 'fijo');
+    // Se edita una copia, que reemplaza al fijo recién al final: si algo falla, no cambia nada.
+    const fijo = GastoFijo.reconstituir(this._fijos[posicion] as GastoFijo);
+    fijo.cambiarEstimado(estimadoObligatorio(cambios.estimado));
+    if (fijo.estado.tipo === 'pagado') fijo.revertir();
+    if (cambios.pago !== null) {
+      fijo.pagar(cambios.pago.fecha, cambios.pago.real);
+      this.verificarFecha(cambios.pago.fecha, hoy, 'La fecha de pago');
+    }
+    this._fijos[posicion] = fijo;
+    return fijo;
+  }
+
+  /** «Omitir este mes» (RN-09, D-N1): solo un fijo pendiente. */
+  omitirFijo(id: string): GastoFijo {
+    this.verificarAbierto();
+    const fijo = this.fijoPorId(id);
+    fijo.omitir();
+    return fijo;
+  }
+
+  /**
+   * «Incluir este mes» y «Deshacer» del omitir (RN-09): el fijo omitido vuelve a pendiente.
+   * Si ya no está omitido, no cambia: un «Deshacer» tardío no puede borrar un pago.
+   */
+  revertirFijo(id: string): GastoFijo {
+    this.verificarAbierto();
+    const fijo = this.fijoPorId(id);
+    if (fijo.estado.tipo !== 'omitido') {
+      throw new ReglaNegocioError('RN-09', 'Solo se puede volver a incluir un gasto fijo omitido.');
+    }
+    fijo.revertir();
+    return fijo;
+  }
+
+  /** Un fijo del período. Si no existe, es un error de programación, no una regla de negocio. */
+  fijoPorId(id: string): GastoFijo {
+    return this._fijos[posicionDe(this._fijos, id, 'fijo')] as GastoFijo;
+  }
+
+  /** RN-41: el aviso "Cargá tus gastos fijos del mes" se muestra mientras no haya ningún fijo. */
+  tieneFijos(): boolean {
+    return this._fijos.length > 0;
+  }
+
   /** I(≤D). */
   ingresosHasta(d: FechaLocal): readonly Ingreso[] {
     return this._ingresos.filter((i) => !i.fecha.esPosteriorA(d));
@@ -274,8 +381,8 @@ export class Periodo {
   }
 
   /** RN-03 y RN-04: la fecha de un movimiento está entre el inicio del período y hoy. */
-  private verificarFecha(fecha: FechaLocal, hoy: FechaLocal): void {
-    const mensaje = `La fecha tiene que estar entre el ${this.inicio.ddmm()} y el ${hoy.ddmm()}.`;
+  private verificarFecha(fecha: FechaLocal, hoy: FechaLocal, campo = 'La fecha'): void {
+    const mensaje = `${campo} tiene que estar entre el ${this.inicio.ddmm()} y el ${hoy.ddmm()}.`;
     if (fecha.esAnteriorA(this.inicio)) throw new ReglaNegocioError('RN-03', mensaje);
     if (fecha.esPosteriorA(hoy)) throw new ReglaNegocioError('RN-04', mensaje);
   }

@@ -1,3 +1,4 @@
+import { unFijo } from '../../../testing/builders/fijo.builder';
 import { fecha, pesos } from '../../../testing/fechas';
 import { Categoria } from '../catalogo/categoria';
 import { Concepto } from '../catalogo/concepto';
@@ -82,5 +83,64 @@ describe('SugeridorCategoria', () => {
 
   it('RN-16: sin gastos propone "Otros"', () => {
     expect(SugeridorCategoria.sugerir('Uber', [])).toBe('Otros');
+  });
+
+  // H4.3 — D-N2: en P09, la categoría del fijo más reciente con ese concepto; si no hay,
+  // la de RN-16 (último gasto variable); si tampoco, `null`: sin historial, P09 deja la categoría elegida.
+  describe('sugerirParaFijo (P09, D-N2)', () => {
+    const fijo = (concepto: string, categoria: Categoria, alta: string) =>
+      unFijo().id(`f-${++siguiente}`).concepto(concepto).categoria(categoria).desde(alta).build();
+
+    it('D-N2: propone la categoría del fijo con ese concepto', () => {
+      const fijos = [fijo('Gimnasio', 'Salud', '2026-10-01')];
+      expect(SugeridorCategoria.sugerirParaFijo('Gimnasio', fijos, [])).toBe('Salud');
+    });
+
+    it('D-N2: gana el fijo con la fecha de alta más reciente', () => {
+      const fijos = [
+        fijo('Colegio', 'Educación', '2026-11-01'),
+        fijo('Colegio', 'Otros', '2026-10-01'),
+      ];
+      expect(SugeridorCategoria.sugerirParaFijo('Colegio', fijos, [])).toBe('Educación');
+    });
+
+    it('D-N2: con la misma fecha de alta, gana el último que se cargó (el último de la lista)', () => {
+      const fijos = [
+        fijo('Colegio', 'Otros', '2026-11-01'),
+        fijo('Colegio', 'Educación', '2026-11-01'),
+      ];
+      expect(SugeridorCategoria.sugerirParaFijo('Colegio', fijos, [])).toBe('Educación');
+    });
+
+    it('D-N2: el fijo gana aunque haya un gasto variable más reciente con ese concepto', () => {
+      const fijos = [fijo('Gimnasio', 'Salud', '2026-10-01')];
+      const gastos = [gasto('Gimnasio', 'Ocio', '2026-11-10', 1)];
+      expect(SugeridorCategoria.sugerirParaFijo('Gimnasio', fijos, gastos)).toBe('Salud');
+    });
+
+    it('D-N2, RN-16: sin fijos con ese concepto, propone la del último gasto variable', () => {
+      const fijos = [fijo('Alquiler', 'Hogar', '2026-10-01')];
+      const gastos = [
+        gasto('Netflix', 'Salidas', '2026-11-02', 1),
+        gasto('Netflix', 'Ocio', '2026-11-05', 2),
+      ];
+      expect(SugeridorCategoria.sugerirParaFijo('Netflix', fijos, gastos)).toBe('Ocio');
+    });
+
+    it('D-N2: sin fijos ni gastos con ese concepto no hay historial (null)', () => {
+      const fijos = [fijo('Alquiler', 'Salud', '2026-10-01')];
+      const gastos = [gasto('Uber', 'Transporte', '2026-11-02', 1)];
+      expect(SugeridorCategoria.sugerirParaFijo('Internet', fijos, gastos)).toBeNull();
+    });
+
+    it('D-N2, RN-34: compara los conceptos por equivalencia', () => {
+      const fijos = [fijo('Agua', 'Hogar', '2026-10-01'), fijo('ÁGUA', 'Salud', '2026-11-01')];
+      expect(SugeridorCategoria.sugerirParaFijo('  agua ', fijos, [])).toBe('Salud');
+    });
+
+    it.each([null, '', '   '])('D-N2: sin concepto (%j) no hay historial (null)', (concepto) => {
+      const fijos = [fijo('Alquiler', 'Salud', '2026-10-01')];
+      expect(SugeridorCategoria.sugerirParaFijo(concepto, fijos, [])).toBeNull();
+    });
   });
 });

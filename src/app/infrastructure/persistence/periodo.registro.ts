@@ -7,6 +7,7 @@ import { Ingreso } from '../../domain/periodo/ingreso';
 import { EstadoPeriodo, Periodo } from '../../domain/periodo/periodo';
 import { FechaLocal } from '../../domain/shared/fecha-local';
 import { Monto } from '../../domain/shared/monto';
+import { porOrden } from './orden';
 
 /**
  * Registros planos del agregado `Periodo`, con las tablas de la arquitectura §7.1:
@@ -37,6 +38,8 @@ export interface RegistroIngreso extends RegistroHijo {
 
 export interface RegistroGastoFijo extends RegistroHijo {
   concepto: string;
+  /** RN-33. Los guardados antes de la versión 4 de Dexie pasan a "Otros" (D-T3). */
+  categoria: string;
   estimadoCent: number;
   estado: EstadoFijo['tipo'];
   realCent: number | null;
@@ -79,6 +82,7 @@ export const aRegistro = (p: Periodo): RegistroPeriodoCompleto => {
     fijos: p.fijos.map((f, orden) => ({
       ...hijo(f.id, orden),
       concepto: f.concepto.texto,
+      categoria: f.categoria,
       estimadoCent: f.estimado.centavos,
       estado: f.estado.tipo,
       realCent: f.estado.tipo === 'pagado' ? f.estado.real.centavos : null,
@@ -95,9 +99,6 @@ export const aRegistro = (p: Periodo): RegistroPeriodoCompleto => {
     })),
   };
 };
-
-const porOrden = <T extends RegistroHijo>(registros: readonly T[]): T[] =>
-  [...registros].sort((a, b) => a.orden - b.orden);
 
 const estadoPeriodo = (r: RegistroPeriodo): EstadoPeriodo => {
   if (r.estado === 'abierto') return { tipo: 'abierto' };
@@ -141,6 +142,7 @@ export const desdeRegistro = (r: RegistroPeriodoCompleto): Periodo =>
       GastoFijo.reconstituir({
         id: f.id,
         concepto: Concepto.crear(f.concepto),
+        categoria: aCategoria(f.categoria),
         estimado: Monto.deCentavos(f.estimadoCent),
         fechaAlta: FechaLocal.de(f.fechaAlta),
         estado: estadoFijo(f),

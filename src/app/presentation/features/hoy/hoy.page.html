@@ -33,6 +33,9 @@
               >
             </button>
           }
+          @case ('cargar-fijos') {
+            <app-aviso-fijos (click)="irAFijos()" />
+          }
         }
       }
 

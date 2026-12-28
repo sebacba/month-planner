@@ -41,4 +41,45 @@ describe('FormulasFijos', () => {
   it('RN-13: sin fijos, no hay nada comprometido', () => {
     expect(FormulasFijos.fijosComprometidos([], fecha('2026-11-05'))).toBe(0);
   });
+
+  describe('totalesFijos (H4.2, fila Total de P07)', () => {
+    it('F03: suma los estimados de los no omitidos y los reales cargados', () => {
+      const otroPagado: FijoEnFecha = { ...pagado, estimado: 5_000, real: 6_000 };
+      expect(FormulasFijos.totalesFijos([pendiente, pagado, omitido, otroPagado])).toEqual({
+        estimado: 25_000,
+        real: 14_000,
+      });
+    });
+
+    it('F03: un fijo omitido no suma al estimado ni al real', () => {
+      expect(FormulasFijos.totalesFijos([omitido])).toEqual({ estimado: 0, real: 0 });
+    });
+
+    it('F03: los pendientes suman solo al estimado', () => {
+      expect(FormulasFijos.totalesFijos([pendiente, altaTarde])).toEqual({
+        estimado: 20_000,
+        real: 0,
+      });
+    });
+
+    it('F03: un fijo pagado suma su estimado y su real, sin importar la fecha de pago', () => {
+      expect(FormulasFijos.totalesFijos([pagado])).toEqual({ estimado: 10_000, real: 8_000 });
+    });
+
+    it('F03: sin fijos, los totales son cero', () => {
+      expect(FormulasFijos.totalesFijos([])).toEqual({ estimado: 0, real: 0 });
+    });
+  });
+
+  describe('diferenciaPago (H4.4, mensajes de P08)', () => {
+    it.each`
+      caso                        | estimado     | real         | esperado
+      ${'se pagó menos'}          | ${1_000_000} | ${800_000}   | ${{ tipo: 'menos', monto: 200_000 }}
+      ${'se pagó más'}            | ${1_000_000} | ${1_250_050} | ${{ tipo: 'mas', monto: 250_050 }}
+      ${'se pagó lo estimado'}    | ${1_000_000} | ${1_000_000} | ${{ tipo: 'igual', monto: 0 }}
+      ${'estimado cero, se pagó'} | ${0}         | ${500}       | ${{ tipo: 'mas', monto: 500 }}
+    `('RN-12: $caso', ({ estimado, real, esperado }) => {
+      expect(FormulasFijos.diferenciaPago(estimado, real)).toEqual(esperado);
+    });
+  });
 });

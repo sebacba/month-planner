@@ -167,4 +167,69 @@ describe('SugerirConceptosQuery', () => {
       });
     },
   );
+
+  // H4.3 — D-N2 y D-T2: en P09 (contexto `fijo`), la categoría sugerida es la del fijo más reciente
+  // con ese concepto; si no hay, la de RN-16; si tampoco, sin `categoria` (la hoja deja la elegida).
+  // La misma query, sin otra consulta.
+  describe('contexto fijo (P09, D-N2)', () => {
+    it('D-N2: propone la categoría del fijo más reciente con ese concepto, de cualquier período', async () => {
+      const query = await preparar({
+        gastos: ['Colegio'],
+        cerrado: (p) =>
+          p.conFijo((f) => f.concepto('Colegio').categoria('Otros').desde('2026-10-01')),
+        abierto: (p) => p.conFijo((f) => f.concepto('colegio').categoria('Educación')),
+      });
+      expect(await query.ejecutar('gasto', 'cole', 'fijo')).toEqual({
+        sugerencias: [{ texto: 'Colegio', usos: 2, categoria: 'Educación' }],
+        conceptoNuevo: true,
+      });
+    });
+
+    it('D-N2: el fijo gana aunque haya un gasto variable más reciente con ese concepto', async () => {
+      const query = await preparar({
+        gastos: ['Gimnasio'],
+        cerrado: (p) =>
+          p.conFijo((f) => f.concepto('Gimnasio').categoria('Salud').desde('2026-10-01')),
+        abierto: (p) => p.conGasto('2026-11-10', 100, 'Gimnasio', 'Ocio'),
+      });
+      const { sugerencias } = await query.ejecutar('gasto', 'gim', 'fijo');
+      expect(sugerencias[0]?.categoria).toBe('Salud');
+    });
+
+    it('D-N2, RN-16: sin fijos con ese concepto, propone la del último gasto variable', async () => {
+      const query = await preparar({
+        gastos: ['Netflix'],
+        abierto: (p) => p.conGasto('2026-11-03', 100, 'Netflix', 'Ocio'),
+      });
+      const { sugerencias } = await query.ejecutar('gasto', 'net', 'fijo');
+      expect(sugerencias[0]?.categoria).toBe('Ocio');
+    });
+
+    it('D-N2: sin fijos ni gastos con ese concepto, la sugerencia no trae categoría', async () => {
+      const query = await preparar({ gastos: ['Internet'], abierto: (p) => p });
+      const { sugerencias } = await query.ejecutar('gasto', 'inter', 'fijo');
+      expect(sugerencias).toEqual([{ texto: 'Internet', usos: 0 }]);
+      expect(sugerencias[0]).not.toHaveProperty('categoria');
+    });
+
+    it('D-N2: un historial que dice "Hogar" sí trae la categoría', async () => {
+      const query = await preparar({
+        gastos: ['Alquiler'],
+        abierto: (p) => p.conFijo((f) => f.concepto('Alquiler').categoria('Hogar')),
+      });
+      const { sugerencias } = await query.ejecutar('gasto', 'alq', 'fijo');
+      expect(sugerencias).toEqual([{ texto: 'Alquiler', usos: 1, categoria: 'Hogar' }]);
+    });
+
+    it('RN-16: en P05 (contexto variable, el de siempre) los fijos no aportan categoría', async () => {
+      const query = await preparar({
+        gastos: ['Gimnasio'],
+        abierto: (p) => p.conFijo((f) => f.concepto('Gimnasio').categoria('Salud')),
+      });
+      expect((await query.ejecutar('gasto', 'gim')).sugerencias[0]?.categoria).toBe('Otros');
+      expect((await query.ejecutar('gasto', 'gim', 'variable')).sugerencias[0]?.categoria).toBe(
+        'Otros',
+      );
+    });
+  });
 });

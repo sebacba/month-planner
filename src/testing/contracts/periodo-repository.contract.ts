@@ -11,7 +11,13 @@ export const instantanea = (p: Periodo) => ({
   arrastre: p.arrastre.centavos,
   estado: p.estado.tipo === 'cerrado' ? `cerrado ${p.estado.fechaCierre.iso}` : 'abierto',
   ingresos: p.ingresos.map((i) => [i.id, i.fecha.iso, i.concepto.texto, i.monto.centavos]),
-  fijos: p.fijos.map((f) => [f.id, f.concepto.texto, f.fechaAlta.iso, f.comoTerminos()]),
+  fijos: p.fijos.map((f) => [
+    f.id,
+    f.concepto.texto,
+    f.categoria,
+    f.fechaAlta.iso,
+    f.comoTerminos(),
+  ]),
   gastos: p.gastos.map((g) => [
     g.id,
     g.fecha.iso,
@@ -32,7 +38,7 @@ const periodoCompleto = () =>
     .conIngreso('2026-11-10', 12_500.5, 'Venta')
     .conFijo((f) => f.concepto('Alquiler').estimado(140_000))
     .conFijo((f) => f.concepto('Luz').estimado(10_000).pagado(8_000, '2026-11-03'))
-    .conFijo((f) => f.concepto('Gimnasio').estimado(0).omitido())
+    .conFijo((f) => f.concepto('Gimnasio').categoria('Salud').estimado(0).omitido())
     .conGasto('2026-11-01', 4_000, 'Uber', 'Transporte')
     .conGasto('2026-11-02', 7_000, null, 'Educación')
     .build();

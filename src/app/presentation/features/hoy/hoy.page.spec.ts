@@ -1,4 +1,4 @@
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { fireEvent, render, screen } from '@testing-library/angular';
 import { unPeriodo } from '../../../../testing/builders/periodo.builder';
@@ -247,6 +247,80 @@ describe('P02 — Hoy', () => {
         dia: expect.objectContaining({ diasRestantes: 17 }),
         finEstimado: expect.objectContaining({ iso: '2026-11-30' }),
       });
+    });
+  });
+
+  describe('RN-41: aviso "Cargá tus gastos fijos del mes" (H4.2)', () => {
+    const AVISO = 'Cargá tus gastos fijos del mes.';
+
+    it('sin fijos, muestra el aviso debajo del de ingresos', async () => {
+      await renderizar();
+      expect(screen.getByText(AVISO)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'Alquiler, servicios, tarjeta: se descuentan antes de calcular cuánto podés gastar por día.',
+        ),
+      ).toBeInTheDocument();
+      const ingresos = screen.getByText('Cargá tus ingresos del mes.');
+      const fijos = screen.getByText(AVISO);
+      expect(
+        ingresos.compareDocumentPosition(fijos) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('con ingresos y sin fijos, sigue el aviso de fijos', async () => {
+      await renderizar(conSueldo());
+      expect(screen.getByText(AVISO)).toBeInTheDocument();
+      expect(screen.queryByText('Cargá tus ingresos del mes.')).toBeNull();
+    });
+
+    it('va debajo de la alerta de disponible negativo', async () => {
+      await renderizar(conSueldo().conGasto('2026-11-14', 200_000));
+      const alerta = screen.getByRole('alert');
+      expect(
+        alerta.compareDocumentPosition(screen.getByText(AVISO)) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('tocar el aviso lleva a la pestaña Fijos', async () => {
+      const { fixture } = await renderizar();
+      const router = fixture.debugElement.injector.get(Router);
+      const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      fireEvent.click(screen.getByText(AVISO));
+      expect(navegar).toHaveBeenCalled();
+      expect(String(navegar.mock.calls[0]?.[0])).toBe('/fijos');
+    });
+
+    it('con un fijo, aunque esté omitido, el aviso no aparece', async () => {
+      await renderizar(conSueldo().conFijo((f) => f.omitido()));
+      expect(screen.queryByText(AVISO)).toBeNull();
+    });
+
+    it('al agregar el primer fijo (desde Fijos), el aviso de Hoy desaparece', async () => {
+      const { store } = await renderizar(conSueldo());
+      expect(screen.getByText(AVISO)).toBeInTheDocument();
+      await store.agregarFijo({
+        concepto: 'Alquiler',
+        estimado: 1_000_000,
+        categoria: 'Hogar',
+        enPlantilla: false,
+      });
+      await vi.waitFor(() => expect(screen.queryByText(AVISO)).toBeNull());
+    });
+  });
+
+  describe('H4.5: los fijos en Hoy (RN-13, RN-22)', () => {
+    it('RN-13: el presupuesto de hoy descuenta los fijos comprometidos', async () => {
+      await renderizar(conSueldo().conFijo((f) => f.estimado(68_000)));
+      // (170.000 − 68.000) ÷ 17 días = 6.000
+      expect(screen.getByTestId('puedo-gastar')).toHaveTextContent('$ 6.000');
+      expect(screen.getByTestId('disponible-periodo')).toHaveTextContent('$ 102.000');
+    });
+
+    it('RN-12: un fijo pagado por menos de lo estimado cuenta por el real', async () => {
+      await renderizar(conSueldo().conFijo((f) => f.estimado(68_000).pagado(51_000, '2026-11-14')));
+      // (170.000 − 51.000) ÷ 17 días = 7.000
+      expect(screen.getByTestId('puedo-gastar')).toHaveTextContent('$ 7.000');
     });
   });
 });

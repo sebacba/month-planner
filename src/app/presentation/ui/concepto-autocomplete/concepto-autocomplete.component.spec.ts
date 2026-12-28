@@ -194,3 +194,53 @@ describe('ConceptoAutocomplete', () => {
     expect(anfitrion.elegidos).toEqual([{ texto: 'Sueldo', nuevo: false }]);
   });
 });
+
+// H4.3 — D-T2: en P09 el campo pide las sugerencias con el contexto `fijo` (categoría según D-N2).
+describe('ConceptoAutocomplete en P09 (contexto fijo)', () => {
+  @Component({
+    imports: [ConceptoAutocompleteComponent],
+    template: `
+      <app-concepto-autocomplete
+        etiqueta="Concepto"
+        tipo="gasto"
+        contexto="fijo"
+        [(valor)]="valor"
+        (elegido)="elegidos.push($event)"
+      />
+    `,
+  })
+  class AnfitrionFijoComponent {
+    readonly valor = signal('');
+    readonly elegidos: ConceptoElegido[] = [];
+  }
+
+  it('D-T2: pide las sugerencias con el contexto del campo', async () => {
+    const puertos = puertosEnMemoria('2026-11-14');
+    await puertos.catalogos.guardar(unCatalogo('gasto', 'Colegio'));
+    await render(AnfitrionFijoComponent, { providers: [...proveerPuertos(puertos)] });
+    const store = TestBed.inject(PeriodoStore);
+    const sugerir = vi.spyOn(store, 'sugerirConceptos');
+    const campo = screen.getByLabelText('Concepto') as HTMLInputElement;
+    campo.value = 'col';
+    fireEvent.input(campo);
+    await waitFor(() => expect(sugerir).toHaveBeenCalledWith('gasto', 'col', 'fijo'));
+  });
+
+  it('D-N2: elegir un concepto emite la categoría del fijo más reciente', async () => {
+    const puertos = puertosEnMemoria('2026-11-14');
+    await puertos.catalogos.guardar(unCatalogo('gasto', 'Colegio'));
+    await puertos.periodos.guardar(
+      unPeriodo()
+        .conFijo((f) => f.concepto('Colegio').categoria('Educación'))
+        .build(),
+    );
+    const vista = await render(AnfitrionFijoComponent, { providers: [...proveerPuertos(puertos)] });
+    const campo = screen.getByLabelText('Concepto') as HTMLInputElement;
+    campo.value = 'col';
+    fireEvent.input(campo);
+    fireEvent.pointerDown(await screen.findByRole('option', { name: /Colegio/ }));
+    expect(vista.fixture.componentInstance.elegidos).toEqual([
+      { texto: 'Colegio', nuevo: false, categoria: 'Educación' },
+    ]);
+  });
+});

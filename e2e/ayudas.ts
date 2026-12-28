@@ -45,6 +45,42 @@ export const cargarGasto = async (
   await expect(hoja).toHaveCount(0);
 };
 
+/** P07: la pestaña Fijos. Ionic deja las otras pestañas en el DOM, ocultas (DT-22). */
+export const paginaFijos = (page: Page) => page.locator('app-fijos-page');
+
+/** Una fila de la tabla de Fijos (P07), por su concepto. */
+export const filaFijo = (page: Page, concepto: string) =>
+  paginaFijos(page).getByTestId('fijo-item').filter({ hasText: concepto });
+
+/** P09 desde «Agregar gasto fijo» de la pestaña Fijos, que ya tiene que estar abierta. */
+export const agregarFijo = async (
+  page: Page,
+  datos: { concepto: string; estimado: string; categoria?: string; plantilla?: boolean },
+) => {
+  await paginaFijos(page).getByText('Agregar gasto fijo').click();
+  const hoja = page.locator('ion-modal');
+  await hoja.getByLabel('Concepto').fill(datos.concepto);
+  await hoja.getByLabel('Monto estimado').pressSequentially(datos.estimado);
+  if (datos.categoria !== undefined) {
+    await hoja.getByRole('button', { name: datos.categoria, exact: true }).click();
+  }
+  if (datos.plantilla === false)
+    await hoja.getByLabel(/Agregarlo también a la plantilla/).uncheck();
+  await hoja.getByText('Agregar gasto fijo').click();
+  await expect(hoja).toHaveCount(0);
+};
+
+/** P08 desde la fila del fijo: carga (o borra, con '') el monto real y guarda. */
+export const cargarReal = async (page: Page, concepto: string, real: string) => {
+  await filaFijo(page, concepto).click();
+  const hoja = page.locator('ion-modal');
+  const campo = hoja.getByLabel('Monto real');
+  await campo.fill('');
+  if (real !== '') await campo.pressSequentially(real);
+  await hoja.getByText('Guardar', { exact: true }).click();
+  await expect(hoja).toHaveCount(0);
+};
+
 /** Cambia de pestaña con la barra inferior. */
 export const irA = async (page: Page, pestana: 'Hoy' | 'Movimientos' | 'Fijos' | 'Historial') => {
   await page.locator('ion-tab-bar').getByText(pestana, { exact: true }).click();
