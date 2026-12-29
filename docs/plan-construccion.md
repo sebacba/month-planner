@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.12 |
-| **Fecha** | 28/12/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.12 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.10 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.5 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.10 (aprobado) |
+| **Versión** | 1.13 |
+| **Fecha** | 29/12/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.13 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.11 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.6 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.11 (aprobado) |
 
 ---
 
@@ -142,7 +142,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ✅ Terminada |
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ✅ Terminada |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ✅ Terminada |
-| 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
+| 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | 🔍 En revisión del usuario |
 | 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
 | 7 | `iteracion-7-android-en-el-telefono` | **MVP completo** instalado en tu teléfono Android, con SQLite | M1 (regresión) · **M3** · M2 (opcional) | ⏳ Pendiente |
 
@@ -169,7 +169,7 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | 2 | F05, F06, F07 | P02, P04 y P05 (alta y edición), P06 | RN-15, RN-17, RN-22 (UI), RN-29 a RN-33 | E2E-06, E2E-10 (Movimientos) |
 | 3 | F11 | P04, P05 (autocompletado) | RN-16, RN-34 a RN-39 | E2E-02, E2E-03 |
 | 4 | F02, F03 | P07, P08, P09 | RN-07 a RN-13, RN-22 (fijos), RN-41 (fijos) | E2E-04, E2E-01 (completo), E2E-10 (Fijos) |
-| 5 | F01 (fin estimado), F08 | P10 (período abierto), P12 | RN-17, RN-18, RN-42, RN-45 | E2E-09 |
+| 5 | F01 (fin estimado), F08 | P10 (período abierto), P12 | RN-17, RN-18, RN-42, RN-45 | E2E-09, E2E-10 (Historial) |
 | 6 | F01 (consulta), F09 | P10 (cerrados), P11, P13, P14 | RN-05, RN-06, RN-25 a RN-28, RN-40, RN-44 | E2E-05, E2E-08 |
 | 7 | F10 (nativo) | Todas, en el teléfono | RN-02 (índice en base), todas en regresión | Smoke en emulador (CI) |
 
@@ -222,6 +222,12 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | DT-41 | **`PlantillaRepository.guardar` reemplaza la plantilla completa**, con un campo `orden`, a diferencia del catálogo, que solo agrega (DT-27). | Es una sola lista corta, y actualizar un elemento (pregunta resuelta 27) cambia uno que ya estaba. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.4) |
 | DT-42 | **Detalles de presentación de los fijos:** un solo componente para el aviso de Hoy y de Fijos (`AvisoFijosComponent`); columnas de montos de 92 px y concepto en varias líneas; P08 ubica el error del real por `MENSAJE_REAL_MAYOR_A_CERO`, porque el estimado y el real comparten la RN-11; la nota fija de P08 se oculta con el fijo omitido, como en el prototipo. | Diseño funcional P07 y P08, y §6.2 (cada error debajo de su campo). | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.5) |
 | DT-43 | **El mensaje temporal usa colores propios, iguales en claro y en oscuro** (`--mp-mensaje-*`), y el chip elegido usa el color de texto de los botones primarios. Un e2e (`contraste.spec.ts`) exige un contraste de 4,5 en los dos modos. | Los tokens de marca se invierten en oscuro: el mensaje salía gris claro y «Deshacer» casi no se leía (1,59), igual que la categoría elegida (2,45). | ✅ Aplicada (iteración 4, corrección de la Tarea 6; diseño funcional v1.5 §2.2 y §2.4) |
+| DT-44 | **La fecha vacía o incompleta de P12 llega al dominio como `null`**, y `Periodo.cambiarFinEstimado` la rechaza con el mismo mensaje que una pasada. La hoja no arma ningún mensaje: su `hoy` solo define el mínimo del selector. | El mensaje usa siempre el día del `Reloj` al guardar (pregunta resuelta 38). Si lo armara la hoja, usaría el día en que se abrió. | ✅ Aplicada (iteración 5, arquitectura v1.11 §6.2 y §6.5) |
+| DT-45 | **`pasoFinEstimado` y `contarSemaforos` van a `formulas/`** (`fechas.ts` y `alertas.ts`). La página solo elige entre "excedido" y "excedidos". | DR-7: una regla de fechas y una cantidad que ve el usuario, igual que `contarUsos` (DT-24). | ✅ Aplicada (iteración 5, arquitectura v1.11 §6.3) |
+| DT-46 | **La arquitectura se alinea con las firmas del código:** `HistorialQuery` no recibe el id y devuelve `HistorialDto` (encabezado, conteo y filas), y `CambiarFinEstimado` devuelve la fecha guardada. | La página necesita también el encabezado y el conteo, y el mensaje de P12 usa la fecha. El id llega en la iteración 6, con los períodos cerrados. | ✅ Aplicada (iteración 5, arquitectura v1.11 §6.4) |
+| DT-47 | **Un solo encabezado para Hoy y para Historial, `EncabezadoPeriodoComponent`**, que avisa con un *output*; cada página abre P12. | Igual que `AvisoFijosComponent` (DT-42): el componente de `ui/` no conoce las hojas. | ✅ Aplicada (iteración 5, arquitectura v1.11 §6.5) |
+| DT-48 | **Fondo al 10 % en las píldoras del semáforo (antes, 16 %) y en el aviso de atención.** | Con más fondo, el texto verde y el amarillo no llegaban en claro al contraste de 4,5 (DT-43). Cambia apenas el aspecto de Hoy. Lo exige `contraste.spec.ts`. | ✅ Aplicada (iteración 5, diseño funcional v1.6 §2.4) |
+| DT-49 | **e2e con el mismo `data-testid` en dos pestañas:** después de cambiar de pestaña, se espera a que la página anterior se oculte antes de usarlo. | Complementa DT-22. Durante la transición de Ionic las dos páginas están visibles: el test de los montos de 8 cifras tomaba el botón «Fin estimado» de Hoy, que se ocultaba enseguida, y se quedaba sin tiempo. | ✅ Aplicada (iteración 5, `e2e/historial.spec.ts`) |
 
 ---
 
@@ -823,30 +829,55 @@ Vencimientos y alertas de vencidos (fuera del MVP), y la resolución de fijos si
 | `calculadora-presupuesto.spec.ts` (amplía) | `calcularRango` con días sin gastos; después del fin estimado (÷1) |
 | `historial.query.spec.ts` | Filas desde hoy hasta el inicio, conteo de las tres píldoras |
 | `panel-hoy.query.spec.ts` (amplía) | Aviso "Pasó el fin estimado" y orden de los avisos |
-| `historial.page.spec.ts`, `fin-estimado-sheet.spec.ts` | Validación visible, mensaje, tabla |
-| `e2e/fin-estimado.spec.ts` | **E2E-09**: cambiar el fin estimado recalcula el presupuesto y el historial, y renombra el período |
+| `formulas/fechas.spec.ts`, `formulas/alertas.spec.ts`, `formulas/index.spec.ts` (amplían) | `pasoFinEstimado`, `contarSemaforos` y la fachada |
+| `contracts/periodo-repository.contract.ts` (amplía) | El fin estimado nuevo se guarda y conserva los movimientos |
+| `periodo.store.spec.ts` (amplía) | El historial se recalcula después de cada cambio; una fecha inválida no cambia nada |
+| `historial.page.spec.ts`, `fin-estimado.component.spec.ts` | Validación visible, mensaje, tabla |
+| `encabezado-periodo.component.spec.ts`, `semaforo-pill.component.spec.ts` (amplía), `hoy.page.spec.ts` (amplía) | Encabezado compartido, píldora con texto propio, aviso y "Historial ›" |
+| `e2e/fin-estimado.spec.ts` | **E2E-09**: cambiar el fin estimado recalcula el presupuesto y el historial, y renombra el período; errores, recarga y aviso |
+| `e2e/historial.spec.ts` | Corregir un gasto viejo recalcula las filas; montos de 8 cifras a 360 px |
+| `e2e/listas-largas.spec.ts`, `e2e/contraste.spec.ts` (amplían) | **E2E-10** (Historial, 60 días); contraste de lo nuevo en claro y en oscuro |
 
 ### Fuera de alcance
 Períodos cerrados en el Historial y el detalle P11 (iteración 6).
 
 ### Guía de prueba manual
+Se arranca sin datos (ventana de incógnito, en un puerto que no sea el 8100) y se cambia de día con `?hoy=`. Período iniciado el 01/11/2026, con el ejemplo de la visión (§7): sueldo $300.000, Alquiler $140.000, Luz $10.000 pagada a $8.000 el 03/11, y gastos de $4.000 el 01/11 y $7.000 el 02/11.
+
 1. **M1 (con fecha simulada):**
-   1. Cargar gastos en tres días distintos y ver el historial con un día sin gastos incluido.
-   2. Cambiar el fin estimado a una fecha posterior: el presupuesto baja, el nombre del período cambia y las filas del historial se recalculan.
-   3. Intentar una fecha pasada y ver el mensaje de validación.
-   4. Simular un día posterior al fin estimado: aparece el aviso y todo el disponible queda para hoy.
-2. **Pantalla angosta:** con el perfil de 360 × 640, la tabla del historial se lee bien.
+   1. **Historial:** el 03/11, tocar "Historial ›" en Hoy. Hay tres filas, con el 03/11 sin gastos incluido; saldos de $5.036, -$1.966 y $1.000; "2 en ritmo", "0 al límite" y "1 excedido".
+   2. **Errores:** en "Fin estimado 30/11 ✎", guardar el 02/11 y después la fecha vacía. Las dos veces: "Elegí una fecha desde hoy, 03/11, en adelante.".
+   3. **Fecha posterior:** guardar el 10/12. Aparece el mensaje, el período pasa a llamarse "Período del 01/11 al 10/12", el presupuesto de hoy baja a $3.711 y las filas se recalculan ("2 excedidos").
+   4. **Fecha de hoy:** guardar el 03/11. Se acepta: 1 día restante, $141.000 y ningún aviso. Volver al 30/11 y recargar: el cambio se conserva.
+   5. **Corregir un gasto viejo:** pasar el del 02/11 a $5.000. Cambia su saldo ($34, "al límite") y también el presupuesto del 03/11 ($5.107).
+   6. **Aviso:** cargar $2.000 el 05/11. El 30/11 no hay aviso; el 02/12 sí, con 1 día restante y $141.000. Al tocarlo se abre P12 con el 30/11; guardar sin cambiarla da el error, y con el 10/12 el aviso desaparece y el presupuesto de hoy es $15.667.
+2. **Lista larga:** con el historial de 32 días, la última fila se ve completa.
+3. **Pantalla angosta y montos grandes:** en 360 × 640, en claro y en oscuro, la tabla del historial se lee bien con montos de 8 cifras.
+4. **Período sin datos:** con el fin estimado vencido, los avisos salen en orden (ingresos, fijos y fin estimado), y el Historial muestra las filas en $0, "al límite".
+
+### Resultado de la ejecución (28/12/2026)
+- **Modo de trabajo:** modo orquestado (sección 0), con una sesión por tarea. Los tests de las tres historias se escribieron juntos en la Tarea 3 y se vieron en rojo antes del código.
+- **Tests:** 1031 unitarios y de componentes (76 archivos) y 53 escenarios e2e en los dos perfiles (106 ejecuciones). Cobertura: dominio 100 % (25 archivos: 387/387 líneas, 152/152 ramas, 164/164 funciones, 426/426 sentencias), aplicación 100 %, infraestructura 100 % de líneas (91,2 % de ramas), presentación 98,2 % de líneas. Global: 98,7 % de líneas y 94,5 % de ramas.
+- **Rojo → verde (suite completa):** línea base de 963 unitarios y 70 e2e. Con los tests nuevos y los esqueletos que compilan, 1031 unitarios (60 en rojo) y 106 e2e (36 en rojo). Por historia, los rojos unitarios bajaron de 60 a 34 (H5.1), 26 (H5.2) y 0 (H5.3). Los 8 unitarios nuevos que ya pasaban se comprobaron rompiendo lo que verifican.
+- **Corrida final** (los pasos del CI): lint con capas sin violaciones, formato OK, 1031/1031, 106/106 e2e, build OK y `verificar:build` sin reloj simulado (28 archivos .js). El bundle inicial pesa 815,29 kB (191,53 kB transferidos), por debajo del aviso de 1 MB. Ninguna fórmula nueva fuera de `formulas/` (revisado a mano: DT-45), sin tests salteados y sin `eslint-disable` nuevos.
+- **Recorrido con la app real (29/12/2026):** un script siguió la guía de prueba en Chromium, con los resultados calculados antes a mano. Las 42 comprobaciones dieron lo esperado, sin errores ni advertencias en la consola. No reemplaza la prueba manual.
+- **Decisiones:** preguntas resueltas 34 a 46 y DT-44 a DT-49. La visión v1.11 aclara RN-42 y el diseño funcional v1.6 describe P02, P10 y P12 como quedaron, los dos sin cambios de comportamiento.
+- **Cambio de aspecto fuera de las historias:** las píldoras del semáforo de Hoy tienen el fondo apenas más claro (DT-48).
+- **Error que se encontró:** el test de los montos de 8 cifras tenía una carrera y fallaba en los dos perfiles. El test estaba mal: se agregó una espera, sin cambiar lo que mide (DT-49).
+- **Prueba manual M1 (29/12/2026):** la hizo el asistente en el Chrome del usuario (Claude in Chrome), en un iframe de 412 × 839 y de 360 × 640, con el mouse. Pasaron los 26 pasos de la guía detallada y el opcional (período sin datos), sin errores de la app. El usuario la aprobó sin pedir cambios.
+  - Para corregir en la iteración 6 (sección 12): "Días restantes" confunde con el fin estimado vencido (pregunta resuelta 46).
+  - Sin cubrir: la emulación táctil (la app se vio como escritorio, con ancho de teléfono) y la consola antes del paso 18, porque la lectura empezó ahí.
 
 ### Checklist de la iteración 5
-- [ ] Rama `iteracion-5-fin-estimado-e-historial` creada desde `main`
-- [ ] Tests de cada historia escritos y vistos en rojo
-- [ ] H5.1 Cambiar el fin estimado (P12)
-- [ ] H5.2 Aviso "Pasó el fin estimado"
-- [ ] H5.3 Historial del período abierto (P10)
-- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
-- [ ] Trazabilidad RN → test y documentación actualizadas
-- [ ] Revisión del usuario: ok
-- [ ] Prueba manual M1: ok
+- [x] Rama `iteracion-5-fin-estimado-e-historial` creada desde `main`
+- [x] Tests de cada historia escritos y vistos en rojo
+- [x] H5.1 Cambiar el fin estimado (P12)
+- [x] H5.2 Aviso "Pasó el fin estimado"
+- [x] H5.3 Historial del período abierto (P10)
+- [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [x] Trazabilidad RN → test y documentación actualizadas
+- [x] Revisión del usuario: ok
+- [x] Prueba manual M1: ok (29/12/2026)
 - [ ] Commit, push y PR (usuario) con el CI en verde
 - [ ] Merge a `main` (usuario)
 
@@ -1054,9 +1085,17 @@ Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por
 | Montos muy grandes en la tabla de P07 (iteración 4) | A más tardar en la 7 | $ 12.345.678 entra en las columnas de 92 px. $ 123.456.789 se lee entero, pero se sale unos 8 px de su columna y no queda alineado; no se probó con las dos columnas así. |
 | Test del error de P09 que no es de ningún campo (iteración 4) | A más tardar en la 7 | El mensaje arriba del botón está implementado y no tiene test; el mismo caso en P08 sí lo tiene. |
 | Teclado abierto en P08 y P09, y lista de 15 fijos con el dedo (iteración 4) | 7 (M3) | Hasta la iteración 6 se prueba solo en M1. |
-| «Hoy podés gastar» parte el número a 360 px con un negativo de 7 cifras, por ejemplo -$ 4.400.207 (iteración 4) | 7 (M3) | En el teléfono hay unos 15 px más, así que queda al límite: se mira ahí y se decide. |
+| «Hoy podés gastar» parte el número a 360 px con un negativo de 7 cifras, por ejemplo -$ 4.400.207 (iteración 4) | 7 (M3) | En el teléfono hay unos 15 px más, así que queda al límite: se mira ahí y se decide. Desde la iteración 5 es más probable: con el fin estimado vencido, todo el disponible pasa a un solo día. |
 | «Sin cargar» y los textos de ejemplo de los campos se leen poco: contraste 2,72 en oscuro y 3,83 en claro (iteración 4) | A más tardar en la 7 | Usan el gris del navegador. Mismo criterio que DT-43: 4,5. |
 | Toque real y selector de fecha del teléfono en P08 (iteración 4) | 7 (M3) | La prueba M1 se hizo con el mouse. |
+| Texto completo del aviso "Pasó el fin estimado" (iteración 5, pregunta resuelta 34) | 6 | Con el cierre disponible, el aviso pasa a decir "Cerrá el período o cambiá la fecha." (diseño funcional §6.1). |
+| Botón "Cerrar período" en Hoy y en Historial (iteración 5, pregunta resuelta 35) | 6 | Llega con P13 (H6.1). Los tests que comprueban que no está se cambian ahí. |
+| Texto de "Días restantes" con el fin estimado vencido (iteración 5, pregunta resuelta 46) | 6 | Dice "1 (hasta el 30/11, incluye hoy)" aunque hoy sea 02/12. Propuesta: "1 (solo hoy)". Se corrige junto con el texto completo del aviso, y también hay que cambiar el diseño funcional (P02). |
+| Mensaje de RN-05 al cambiar el fin estimado de un período cerrado (iteración 5) | 6 | Hoy dice "El período está cerrado: no se pueden cargar movimientos.", que no describe un cambio de fecha. Desde la app todavía no se llega a ese caso. |
+| Encabezado con el fin estimado en Movimientos y Fijos (iteración 5, pregunta resuelta 36) | Sin iteración asignada: se decide con el usuario | El diseño (§2.1 y §3) lo pone en cualquier pestaña. `EncabezadoPeriodoComponent` ya se puede usar en las otras dos. |
+| Montos de 9 cifras en la tabla del Historial (iteración 5, pregunta resuelta 44) | A más tardar en la 7 | A 360 px entran 8 cifras con signo en las tres columnas, sin margen. Mismo caso que la tabla de P07. |
+| Contraste del aviso informativo naranja en claro: 4,39 calculado (iteración 5) | A más tardar en la 7 | Son los avisos de carga inicial. Mismo criterio que DT-43: 4,5. |
+| Toque real, selector de fecha y teclado del teléfono en P12, y desplazamiento del Historial con el dedo (iteración 5) | 7 (M3) | Hasta la iteración 6 se prueba solo en M1. |
 
 ---
 
@@ -1124,6 +1163,23 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 31 | ¿Puede haber dos fijos con el mismo concepto en un período? (iteración 4) | Sí, por ejemplo dos cuotas | Diseño funcional v1.5 (P09) |
 | 32 | Un «Deshacer» tocado después de incluir y pagar el fijo borraba el pago (iteración 4) | Se corrige: solo se vuelve a incluir un fijo omitido (pedido del usuario) | DT-40; diseño funcional v1.5 (P08) |
 | 33 | E2E-10 (Fijos) esperaba que la última fila no se viera al terminar de cargar 15 fijos (iteración 4) | El test estaba mal: «Agregar gasto fijo» está debajo de la tabla y la página queda al final. Vuelve arriba antes de comprobar; las aserciones no cambian (aprobado por el usuario) | `e2e/listas-largas.spec.ts` |
+| 34 | (N1) El aviso dice "Cerrá el período o cambiá la fecha", pero cerrar llega en la iteración 6 (iteración 5) | Hasta la 6 dice "**Pasó el fin estimado (dd/mm).** Todo el disponible queda para hoy. Cambiá la fecha." ① | Diseño funcional v1.6 (§6.1); sección 12 |
+| 35 | (N2) ¿Se muestra el botón "Cerrar período" en Hoy y en Historial? (iteración 5) | No, hasta la 6 ① | Diseño funcional v1.6 (P02, P10); sección 12 |
+| 36 | (N3) ¿En qué pestañas va el encabezado con el fin estimado? (iteración 5) | En Hoy y en Historial. Movimientos y Fijos quedan como estaban ① | Diseño funcional v1.6 (§2.1, §3); DT-47; sección 12 |
+| 37 | (N4) ¿Qué fecha muestra P12 si el fin estimado ya pasó? (iteración 5) | La actual, con hoy como mínimo. Guardar sin cambiarla muestra el error de RN-42 ① | Diseño funcional v1.6 (P12) |
+| 38 | (N5) ¿Qué "hoy" vale si el día cambia con la hoja abierta? (iteración 5) | El día real al guardar, también en el mensaje de error ① | Visión v1.11 (RN-42); DT-44 |
+| 39 | (N6) ¿Qué muestra el Historial sin ingresos? (iteración 5) | La misma tabla. El enlace "Historial ›" de Hoy sigue oculto junto con los "Últimos días" (pregunta 14) ① | Diseño funcional v1.6 (P10) |
+| 40 | (N7) ¿Se puede guardar la misma fecha o una muy lejana? (iteración 5) | Sí, con el mismo mensaje de éxito y sin máximo ① | Visión v1.11 (RN-42) |
+| 41 | (N8) ¿"1 excedidos" o "1 excedido"? (iteración 5) | "1 excedido"; con 0 y con 2 o más, "excedidos" ① | Diseño funcional v1.6 (P10) |
+| 42 | (N9) Sin ingresos, los días sin gastos salen "al límite" en el Historial. ¿Se ocultan las píldoras? (iteración 5) | No: es lo que dice RN-21 con presupuesto ≤ 0 ② | Diseño funcional v1.6 (P10) |
+| 43 | (N10) ¿Qué letra usa la tabla del Historial en pantallas de menos de 400 px? (iteración 5) | 12 px, para que entren montos de 8 cifras; 13,6 px desde 400 px ② | Diseño funcional v1.6 (P10) |
+| 44 | (N11) ¿Se resuelven ahora los montos de 9 cifras en la tabla del Historial? (iteración 5) | No: a más tardar en la 7, junto con los de P07 ② | Sección 12 |
+| 45 | (N12) ¿Qué título lleva P12? El diseño no lo decía en texto (iteración 5) | "Fin estimado del período", el de la captura 17 ② | Diseño funcional v1.6 (P12) |
+| 46 | (N13) Con el fin estimado vencido, "Días restantes" dice "1 (hasta el 30/11, incluye hoy)" aunque hoy sea 02/12. ¿Se cambia ahora? (iteración 5) | No: cumple el diseño (P02). Se corrige en la 6, junto con el texto del aviso; propuesta: "1 (solo hoy)" ② | Sección 12 |
+
+**Iteración 5:** las respuestas 34 a 46 las decidió el orquestador.
+① El usuario las vio antes de arrancar (28/12/2026).
+② Revisadas por el usuario con la prueba manual (29/12/2026).
 
 ---
 
@@ -1146,3 +1202,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.10 | 30/11/2026 | La iteración 3 queda terminada (PR #3 mergeado, commit `798c586`) y se marcan sus ítems del usuario. Se adopta el **modo orquestado** probado en la iteración 3: la sección 0 pasa a ser el prompt de una sesión orquestadora que abre una sesión por tarea (plan, infraestructura, tests en rojo, código en verde, corrida final con documentación y prueba manual) y espera el ok del usuario entre una y otra. Lecciones incorporadas: cada sesión reporta y se queda quieta (en la iteración 3 la sesión de tests siguió con el código sin ok), el orquestador verifica cada resultado, las notas de traspaso entre sesiones, la prueba manual opcional con Claude in Chrome (sin toque real) y el commit, push y PR por el asistente solo si el usuario lo autoriza. Se ajustan la tabla de reglas (sección 1) y el ciclo de una iteración (sección 1.1). |
 | 1.11 | 28/12/2026 | Ejecución de la iteración 4, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-33 a DT-42 (`EditarFijo` en lugar de `PagarFijo`, categoría propuesta en P09, Dexie versión 4, H4.1 sin e2e hasta la 6, firmas alineadas, `nuevoId`, cifras de los fijos en `formulas/`, `revertirFijo` solo de un fijo omitido, plantilla que se guarda completa y detalles de presentación) y preguntas resueltas 24 a 33. H4.1 y H4.4 y la tabla de tests siguen los nombres reales; la guía de prueba suma errores, categoría propuesta y datos anteriores. Pendientes: O1 y O2 resueltos; nuevos: edición de la plantilla (antes de la 6), e2e de H4.1, «Deshacer» tardío sin mensaje, montos muy grandes, test del error general de P09 y teclado en P08 y P09. Bases: visión v1.10, diseño funcional v1.5 y arquitectura v1.10. Prueba manual M1 hecha en Chrome y corrección de dos defectos de contraste (DT-43); nuevos pendientes: el número grande de Hoy a 360 px, el contraste de los textos de ejemplo, y el toque y el selector de fecha en el teléfono. |
 | 1.12 | 28/12/2026 | La iteración 4 queda terminada (PR #4 mergeado, commit `331285e`) y se marcan sus ítems del usuario. |
+| 1.13 | 29/12/2026 | Ejecución de la iteración 5, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin commit, push, PR ni merge). Nuevas DT-44 a DT-49 (fecha vacía de P12 como `null`, `pasoFinEstimado` y `contarSemaforos` en `formulas/`, firmas alineadas, encabezado compartido, fondo de las píldoras al 10 % y espera entre pestañas en los e2e) y preguntas resueltas 34 a 46. La tabla de tests sigue los nombres reales, la cobertura del alcance suma E2E-10 (Historial) y la guía de prueba lleva datos concretos. Pendientes nuevos: texto completo del aviso, texto de "Días restantes" con el fin vencido, botón "Cerrar período" y mensaje de RN-05 (iteración 6), encabezado en Movimientos y Fijos, montos de 9 cifras en el Historial, contraste del aviso informativo y el uso de P12 y del Historial en el teléfono. Prueba manual M1 aprobada por el usuario (29/12/2026), hecha por el asistente en Chrome, sin errores. Bases: visión v1.11, diseño funcional v1.6 y arquitectura v1.11. |

@@ -11,7 +11,7 @@
 </p>
 <p align="center">
   <img src="docs/media/inicio.png" alt="Primer uso: inicio del primer período" width="240">
-  <img src="docs/media/hoy-vacio.png" alt="Pantalla Hoy recién iniciado el período, con el aviso para cargar los ingresos" width="240">
+  <img src="docs/media/hoy-vacio.png" alt="Pantalla Hoy recién iniciado el período, con los avisos para cargar los ingresos y los gastos fijos" width="240">
   <img src="docs/media/nuevo-ingreso.png" alt="Carga de un ingreso con monto, concepto y fecha" width="240">
 </p>
 
@@ -20,12 +20,14 @@
 - Iniciar un período mensual y cargar ingresos.
 - Ver **"Hoy podés gastar"**, con un semáforo, el desglose de la cuenta paso a paso y los últimos 7 días.
 - Cargar gastos por categoría; editarlos y eliminarlos con **Deshacer**.
+- Cambiar el **fin estimado** (hasta qué día tiene que alcanzar la plata), con un aviso cuando esa fecha ya pasó.
+- **Historial día por día** del período: presupuesto, gasto y saldo de cada día, recalculados con cada corrección.
 - Alerta cuando el disponible del período queda en negativo.
 - **Gastos fijos** del mes con monto estimado y real: pagarlos, omitirlos y guardarlos en una plantilla para los próximos períodos.
 - Conceptos con **autocompletado** y **categoría sugerida** según lo que ya cargaste.
 - Los datos se guardan en el dispositivo y sobreviven al cerrar la app.
 
-**Próximas iteraciones:** historial día por día, cierre de período con arrastre del saldo y la app nativa en el teléfono con SQLite.
+**Próximas iteraciones:** cierre de período con arrastre del saldo y la app nativa en el teléfono con SQLite.
 
 ## Stack
 
