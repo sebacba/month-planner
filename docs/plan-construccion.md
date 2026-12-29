@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.13 |
+| **Versión** | 1.14 |
 | **Fecha** | 29/12/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.13 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.14 |
 | **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.11 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.6 (aprobado) |
 | **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.11 (aprobado) |
 
@@ -142,7 +142,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ✅ Terminada |
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ✅ Terminada |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ✅ Terminada |
-| 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | 🔍 En revisión del usuario |
+| 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ✅ Terminada |
 | 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
 | 7 | `iteracion-7-android-en-el-telefono` | **MVP completo** instalado en tu teléfono Android, con SQLite | M1 (regresión) · **M3** · M2 (opcional) | ⏳ Pendiente |
 
@@ -878,8 +878,8 @@ Se arranca sin datos (ventana de incógnito, en un puerto que no sea el 8100) y 
 - [x] Trazabilidad RN → test y documentación actualizadas
 - [x] Revisión del usuario: ok
 - [x] Prueba manual M1: ok (29/12/2026)
-- [ ] Commit, push y PR (usuario) con el CI en verde
-- [ ] Merge a `main` (usuario)
+- [x] Commit, push y PR (autorizado por el usuario) con el CI en verde (PR #5)
+- [x] Merge a `main` (autorizado por el usuario) (commit `c27e920`)
 
 ---
 
@@ -1203,3 +1203,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.11 | 28/12/2026 | Ejecución de la iteración 4, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-33 a DT-42 (`EditarFijo` en lugar de `PagarFijo`, categoría propuesta en P09, Dexie versión 4, H4.1 sin e2e hasta la 6, firmas alineadas, `nuevoId`, cifras de los fijos en `formulas/`, `revertirFijo` solo de un fijo omitido, plantilla que se guarda completa y detalles de presentación) y preguntas resueltas 24 a 33. H4.1 y H4.4 y la tabla de tests siguen los nombres reales; la guía de prueba suma errores, categoría propuesta y datos anteriores. Pendientes: O1 y O2 resueltos; nuevos: edición de la plantilla (antes de la 6), e2e de H4.1, «Deshacer» tardío sin mensaje, montos muy grandes, test del error general de P09 y teclado en P08 y P09. Bases: visión v1.10, diseño funcional v1.5 y arquitectura v1.10. Prueba manual M1 hecha en Chrome y corrección de dos defectos de contraste (DT-43); nuevos pendientes: el número grande de Hoy a 360 px, el contraste de los textos de ejemplo, y el toque y el selector de fecha en el teléfono. |
 | 1.12 | 28/12/2026 | La iteración 4 queda terminada (PR #4 mergeado, commit `331285e`) y se marcan sus ítems del usuario. |
 | 1.13 | 29/12/2026 | Ejecución de la iteración 5, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin commit, push, PR ni merge). Nuevas DT-44 a DT-49 (fecha vacía de P12 como `null`, `pasoFinEstimado` y `contarSemaforos` en `formulas/`, firmas alineadas, encabezado compartido, fondo de las píldoras al 10 % y espera entre pestañas en los e2e) y preguntas resueltas 34 a 46. La tabla de tests sigue los nombres reales, la cobertura del alcance suma E2E-10 (Historial) y la guía de prueba lleva datos concretos. Pendientes nuevos: texto completo del aviso, texto de "Días restantes" con el fin vencido, botón "Cerrar período" y mensaje de RN-05 (iteración 6), encabezado en Movimientos y Fijos, montos de 9 cifras en el Historial, contraste del aviso informativo y el uso de P12 y del Historial en el teléfono. Prueba manual M1 aprobada por el usuario (29/12/2026), hecha por el asistente en Chrome, sin errores. Bases: visión v1.11, diseño funcional v1.6 y arquitectura v1.11. |
+| 1.14 | 29/12/2026 | La iteración 5 queda terminada (PR #5 mergeado, commit `c27e920`) y se marcan sus ítems del usuario. |
