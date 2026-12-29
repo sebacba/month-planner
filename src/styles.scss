@@ -21,6 +21,16 @@ ion-title,
   color: var(--mp-muted);
 }
 
+/* Texto que solo leen los lectores de pantalla (por ejemplo, el estado que se ve como un color). */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Contenido de cada pantalla: una columna con márgenes laterales (diseño funcional §2.1). */
 .pagina {
   padding: 16px 16px 32px;
@@ -35,6 +45,28 @@ ion-title,
   border-radius: 24px;
   padding: 18px 18px 20px;
   box-shadow: 0 8px 24px color-mix(in srgb, var(--mp-ink) 8%, transparent);
+}
+
+/* Título de una tarjeta. */
+.titulo-seccion {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+/*
+ * Botón que se ve como un enlace. El margen negativo compensa el relleno: el área táctil llega
+ * a 44 px sin mover lo que lo rodea.
+ */
+.boton-enlace {
+  margin: -13px 0;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  color: var(--mp-brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* ---------- Semáforo (RN-21): cada estado define su color ---------- */
@@ -74,6 +106,12 @@ ion-title,
 .aviso.informativo {
   color: var(--mp-brand);
   background: color-mix(in srgb, var(--mp-brand) 14%, var(--mp-surface));
+}
+
+/* Atención: banda amarilla. Con más fondo, el texto no llega al contraste mínimo en claro. */
+.aviso.atencion {
+  color: var(--mp-warn);
+  background: color-mix(in srgb, var(--mp-warn) 10%, var(--mp-surface));
 }
 
 /* Botón secundario: fondo verde suave con borde. */

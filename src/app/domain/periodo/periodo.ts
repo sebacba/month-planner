@@ -132,7 +132,7 @@ export class Periodo {
   private constructor(
     readonly id: string,
     readonly inicio: FechaLocal,
-    readonly finEstimado: FechaLocal,
+    private _finEstimado: FechaLocal,
     readonly arrastre: Monto,
     readonly estado: EstadoPeriodo,
     movimientos: Pick<DatosPeriodo, 'ingresos' | 'fijos' | 'gastos'>,
@@ -172,6 +172,11 @@ export class Periodo {
     );
   }
 
+  /** RN-42: último día hasta el que se reparte el presupuesto. */
+  get finEstimado(): FechaLocal {
+    return this._finEstimado;
+  }
+
   get ingresos(): readonly Ingreso[] {
     return Object.freeze([...this._ingresos]);
   }
@@ -192,6 +197,18 @@ export class Periodo {
   nombre(): string {
     const fin = this.estado.tipo === 'cerrado' ? this.estado.fechaCierre : this.finEstimado;
     return `Período del ${this.inicio.ddmm()} al ${fin.ddmm()}`;
+  }
+
+  /** P12 (RN-42): la fecha tiene que ser hoy o posterior. `null` si el campo quedó vacío o incompleto. */
+  cambiarFinEstimado(fecha: FechaLocal | null, hoy: FechaLocal): void {
+    this.verificarAbierto();
+    if (fecha === null || fecha.esAnteriorA(hoy)) {
+      throw new ReglaNegocioError(
+        'RN-42',
+        `Elegí una fecha desde hoy, ${hoy.ddmm()}, en adelante.`,
+      );
+    }
+    this._finEstimado = fecha;
   }
 
   /** F04: valida en el orden del formulario (monto, concepto y fecha). */

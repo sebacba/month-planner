@@ -7,6 +7,7 @@ import {
   irA,
   monto,
   paginaFijos,
+  paginaHistorial,
 } from './ayudas';
 
 const CANTIDAD = 20;
@@ -45,6 +46,32 @@ test('E2E-10 (Movimientos): una lista larga se desplaza y ningún gasto queda co
   await expect(ultima).not.toBeInViewport();
   await ultima.scrollIntoViewIfNeeded();
   await expect(ultima).toBeInViewport({ ratio: 1 });
+});
+
+const CANTIDAD_DIAS = 60;
+
+test('E2E-10 (Historial): un período de 60 días se desplaza y ningún día queda comprimido (O1, H5.3)', async ({
+  page,
+}) => {
+  await iniciarPeriodo(page, '2026-11-01');
+  await page.goto('/hoy?hoy=2026-12-30');
+  await irA(page, 'Historial');
+  const filas = paginaHistorial(page).getByTestId('historial-dia');
+  await expect(filas).toHaveCount(CANTIDAD_DIAS);
+  await expect(filas.first()).toContainText('mié 30/12');
+  await expect(filas.last()).toContainText('dom 01/11');
+
+  const alturas = await filas.evaluateAll((elementos) =>
+    elementos.map((e) => e.getBoundingClientRect().height),
+  );
+  expect(Math.min(...alturas)).toBeGreaterThan(0);
+  expect(Math.max(...alturas) - Math.min(...alturas)).toBeLessThan(1);
+
+  await expect(filas.last()).not.toBeInViewport();
+  await filas.last().scrollIntoViewIfNeeded();
+  await expect(filas.last()).toBeInViewport({ ratio: 1 });
+  await filas.first().scrollIntoViewIfNeeded();
+  await expect(filas.first()).toBeInViewport({ ratio: 1 });
 });
 
 const CANTIDAD_FIJOS = 15;

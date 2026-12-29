@@ -28,4 +28,14 @@ describe('Formulas (fachada)', () => {
     expect(Formulas.contarUsos).toBe(FormulasConceptos.contarUsos);
     expect(Formulas.sugerencias).toBe(FormulasConceptos.sugerencias);
   });
+
+  it('expone pasoFinEstimado (H5.2)', () => {
+    expect(Formulas.pasoFinEstimado).toBeTypeOf('function');
+    expect(Formulas.pasoFinEstimado).toBe(FormulasFechas.pasoFinEstimado);
+  });
+
+  it('expone contarSemaforos (H5.3)', () => {
+    expect(Formulas.contarSemaforos).toBeTypeOf('function');
+    expect(Formulas.contarSemaforos).toBe(FormulasAlertas.contarSemaforos);
+  });
 });

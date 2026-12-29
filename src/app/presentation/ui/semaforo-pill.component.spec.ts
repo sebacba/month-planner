@@ -12,4 +12,10 @@ describe('SemaforoPill (RN-21, diseño funcional §6.3)', () => {
     const pildora = screen.getByText(etiqueta);
     expect(pildora).toHaveClass('pildora', estado);
   });
+
+  it('H5.3: con un texto propio, lo muestra en lugar de la etiqueta', async () => {
+    await render(SemaforoPillComponent, { inputs: { estado: 'ok', texto: '2 en ritmo' } });
+    expect(screen.getByText('2 en ritmo')).toHaveClass('pildora', 'ok');
+    expect(screen.queryByText('En ritmo')).toBeNull();
+  });
 });

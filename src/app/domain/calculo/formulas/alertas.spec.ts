@@ -20,6 +20,18 @@ describe('FormulasAlertas', () => {
     },
   );
 
+  it('RN-21: sin días, el conteo de semáforos queda en cero', () => {
+    expect(FormulasAlertas.contarSemaforos([])).toEqual({ ok: 0, warn: 0, bad: 0 });
+  });
+
+  it('RN-21: cuenta los días de cada estado', () => {
+    expect(FormulasAlertas.contarSemaforos(['ok', 'bad', 'ok', 'warn'])).toEqual({
+      ok: 2,
+      warn: 1,
+      bad: 1,
+    });
+  });
+
   const terminos = (parcial: Partial<TerminosDia>): TerminosDia => ({
     arrastre: 0,
     ingresos: 0,

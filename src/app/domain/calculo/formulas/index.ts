@@ -18,7 +18,7 @@ export const Formulas = {
   ...FormulasConceptos,
 } as const;
 
-export type { CausaDisponibleNegativo, Semaforo } from './alertas';
+export type { CausaDisponibleNegativo, ConteoSemaforos, Semaforo } from './alertas';
 export type { ConceptoConUsos } from './conceptos';
 export type { TerminosDia } from './dia';
 export type { DiferenciaPago, FijoEnFecha, TotalesFijos } from './fijos';

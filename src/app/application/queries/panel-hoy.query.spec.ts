@@ -93,6 +93,35 @@ describe('PanelHoyQuery', () => {
     });
   });
 
+  describe('RN-42: aviso "Pasó el fin estimado" (H5.2)', () => {
+    const completo = () =>
+      unPeriodo().hasta('2026-11-30').conIngreso('2026-11-01', 1_000).conFijo();
+
+    it('el día del fin estimado todavía no avisa', async () => {
+      expect((await consultar('2026-11-30', completo()))?.avisos).toEqual([]);
+    });
+
+    it('desde el día siguiente, avisa', async () => {
+      expect((await consultar('2026-12-01', completo()))?.avisos).toEqual(['fin-estimado-vencido']);
+    });
+
+    it('RN-41: va al final, debajo de los avisos de carga inicial', async () => {
+      const panel = await consultar('2026-12-01', unPeriodo().hasta('2026-11-30'));
+      expect(panel?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos', 'fin-estimado-vencido']);
+    });
+
+    it('al cambiar el fin estimado, el aviso desaparece', async () => {
+      const { periodos, reloj } = puertosEnMemoria('2026-12-01');
+      const periodo = completo().build();
+      await periodos.guardar(periodo);
+      const query = new PanelHoyQuery(periodos, reloj);
+      expect((await query.ejecutar())?.avisos).toEqual(['fin-estimado-vencido']);
+      periodo.cambiarFinEstimado(reloj.hoy(), reloj.hoy());
+      await periodos.guardar(periodo);
+      expect((await query.ejecutar())?.avisos).toEqual([]);
+    });
+  });
+
   describe('H4.5: los fijos en el presupuesto (RN-12, RN-13)', () => {
     const conLuz = (luz: (p: ReturnType<typeof unPeriodo>) => ReturnType<typeof unPeriodo>) =>
       luz(unPeriodo().desde('2026-11-01').hasta('2026-11-30').conIngreso('2026-11-01', 300_000));

@@ -22,6 +22,18 @@ describe('FormulasFechas', () => {
   );
 
   it.each`
+    hoy             | esperado
+    ${'2026-11-29'} | ${false}
+    ${'2026-11-30'} | ${false}
+    ${'2026-12-01'} | ${true}
+  `(
+    'RN-42: el $hoy, con el fin estimado el 30/11, ¿pasó el fin estimado? $esperado',
+    ({ hoy, esperado }) => {
+      expect(FormulasFechas.pasoFinEstimado(fecha(hoy), fecha('2026-11-30'))).toBe(esperado);
+    },
+  );
+
+  it.each`
     inicio          | dia             | esperado
     ${'2026-11-01'} | ${'2026-11-01'} | ${1}
     ${'2026-11-01'} | ${'2026-11-14'} | ${14}

@@ -102,3 +102,17 @@ export class PeriodoBuilder {
 }
 
 export const unPeriodo = (): PeriodoBuilder => new PeriodoBuilder();
+
+/**
+ * Ejemplo de la sección 7 del documento de visión: del 01/11 al 30/11, sueldo $ 300.000, Alquiler $ 140.000,
+ * Luz $ 10.000 pagada a $ 8.000 el 03/11, y gastos de $ 4.000 (01/11) y $ 7.000 (02/11, parametrizable).
+ */
+export const unPeriodoComoElDeLaVision = (gastoDel02 = 7_000): PeriodoBuilder =>
+  unPeriodo()
+    .desde('2026-11-01')
+    .hasta('2026-11-30')
+    .conIngreso('2026-11-01', 300_000)
+    .conFijo((f) => f.concepto('Alquiler').estimado(140_000))
+    .conFijo((f) => f.concepto('Luz').estimado(10_000).pagado(8_000, '2026-11-03'))
+    .conGasto('2026-11-01', 4_000)
+    .conGasto('2026-11-02', gastoDel02);

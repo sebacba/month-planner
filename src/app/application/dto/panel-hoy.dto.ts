@@ -3,8 +3,8 @@ import { CausaDisponibleNegativo, Semaforo } from '../../domain/calculo/formulas
 import { FechaLocal } from '../../domain/shared/fecha-local';
 import { GastoDto } from './gasto.dto';
 
-/** Avisos de carga inicial del panel Hoy (RN-41), en el orden en que se muestran. */
-export type AvisoPanel = 'cargar-ingresos' | 'cargar-fijos';
+/** Avisos del panel Hoy (RN-41, RN-42), en el orden en que se muestran. */
+export type AvisoPanel = 'cargar-ingresos' | 'cargar-fijos' | 'fin-estimado-vencido';
 
 /** Un cuadrado de "Últimos días": la fecha y el semáforo de su saldo (RN-21). */
 export interface DiaSemaforoDto {
@@ -20,7 +20,7 @@ export interface PanelHoyDto {
   readonly hoy: FechaLocal;
   readonly inicio: FechaLocal;
   readonly finEstimado: FechaLocal;
-  /** RN-41, en el orden en que se muestran. */
+  /** RN-41 y RN-42, en el orden en que se muestran. */
   readonly avisos: readonly AvisoPanel[];
   /**
    * RN-22: causa del disponible del período negativo, o `null`.

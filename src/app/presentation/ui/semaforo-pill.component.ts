@@ -8,7 +8,7 @@ export const ETIQUETAS_SEMAFORO: Readonly<Record<Semaforo, string>> = {
   bad: 'Te pasaste',
 };
 
-/** Píldora del semáforo: texto y fondo del color del estado (diseño funcional §2.4). */
+/** Píldora del semáforo: texto y fondo del color del estado (diseño funcional §2.4). Con más fondo, el texto no llega al contraste mínimo. */
 @Component({
   selector: 'app-semaforo-pill',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,11 +21,13 @@ export const ETIQUETAS_SEMAFORO: Readonly<Record<Semaforo, string>> = {
       font-weight: 700;
       font-size: 0.9rem;
       color: var(--color-semaforo);
-      background: color-mix(in srgb, var(--color-semaforo) 16%, transparent);
+      background: color-mix(in srgb, var(--color-semaforo) 10%, transparent);
     }
   `,
 })
 export class SemaforoPillComponent {
   readonly estado = input.required<Semaforo>();
-  protected readonly etiqueta = computed(() => ETIQUETAS_SEMAFORO[this.estado()]);
+  /** Texto propio, en lugar de la etiqueta del estado (P10). */
+  readonly texto = input<string>();
+  protected readonly etiqueta = computed(() => this.texto() ?? ETIQUETAS_SEMAFORO[this.estado()]);
 }

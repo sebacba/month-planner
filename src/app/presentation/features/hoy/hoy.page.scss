@@ -1,25 +1,3 @@
-.encabezado {
-  margin-bottom: 16px;
-}
-
-.nombre {
-  font-size: 1.9rem;
-  line-height: 1.1;
-  margin: 8px 0 6px;
-}
-
-.subtitulo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 0;
-}
-
-.fin-estimado {
-  color: var(--mp-brand);
-  font-weight: 600;
-}
-
 .accesos {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -82,10 +60,8 @@
   padding-bottom: 14px;
 }
 
-.titulo-seccion {
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 0 0 12px;
+.encabezado-seccion {
+  margin-bottom: 12px;
 }
 
 .semana {

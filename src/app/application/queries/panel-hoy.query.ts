@@ -1,4 +1,5 @@
 import { CalculadoraPresupuesto } from '../../domain/calculo/calculadora-presupuesto';
+import { Formulas } from '../../domain/calculo/formulas';
 import { aGastoDto } from '../dto/gasto.dto';
 import { AvisoPanel, PanelHoyDto } from '../dto/panel-hoy.dto';
 import { PeriodoRepository } from '../ports/periodo.repository';
@@ -8,7 +9,7 @@ import { Reloj } from '../ports/reloj';
 const ULTIMOS_DIAS = 7;
 
 /**
- * Panel Hoy (F07, P02): coordina `CalculadoraPresupuesto` para hoy y los avisos de carga inicial (RN-41).
+ * Panel Hoy (F07, P02): coordina `CalculadoraPresupuesto` para hoy y los avisos (RN-41, RN-42).
  * No calcula: las cifras salen del dominio.
  */
 export class PanelHoyQuery {
@@ -25,6 +26,7 @@ export class PanelHoyQuery {
     const avisos: AvisoPanel[] = [];
     if (!tieneIngresos) avisos.push('cargar-ingresos');
     if (!periodo.tieneFijos()) avisos.push('cargar-fijos');
+    if (Formulas.pasoFinEstimado(hoy, periodo.finEstimado)) avisos.push('fin-estimado-vencido');
     const dia = CalculadoraPresupuesto.calcularDia(periodo, hoy);
     return {
       nombre: periodo.nombre(),

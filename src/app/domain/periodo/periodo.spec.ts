@@ -60,6 +60,61 @@ describe('Periodo', () => {
     });
   });
 
+  describe('cambiar el fin estimado (H5.1, P12)', () => {
+    const HOY_3 = fecha('2026-11-03');
+    const MENSAJE = 'Elegí una fecha desde hoy, 03/11, en adelante.';
+    const periodo = () => unPeriodo().desde('2026-11-01').hasta('2026-11-30').build();
+
+    it('RN-42: cambia la fecha hasta la que se reparte el presupuesto', () => {
+      const p = periodo();
+      p.cambiarFinEstimado(fecha('2026-12-10'), HOY_3);
+      expect(p.finEstimado.iso).toBe('2026-12-10');
+    });
+
+    it('RN-42: acepta la fecha de hoy', () => {
+      const p = periodo();
+      p.cambiarFinEstimado(HOY_3, HOY_3);
+      expect(p.finEstimado.iso).toBe('2026-11-03');
+    });
+
+    it('RN-42: rechaza una fecha anterior a hoy y no cambia nada', () => {
+      const p = periodo();
+      const cambiar = () => p.cambiarFinEstimado(fecha('2026-11-02'), HOY_3);
+      expect(cambiar).toThrowRegla('RN-42');
+      expect(cambiar).toThrow(MENSAJE);
+      expect(p.finEstimado.iso).toBe('2026-11-30');
+    });
+
+    it('RN-42: rechaza la fecha vacía o incompleta con el mismo mensaje', () => {
+      const p = periodo();
+      const cambiar = () => p.cambiarFinEstimado(null, HOY_3);
+      expect(cambiar).toThrowRegla('RN-42');
+      expect(cambiar).toThrow(MENSAJE);
+      expect(p.finEstimado.iso).toBe('2026-11-30');
+    });
+
+    it('RN-42 (N7): acepta la misma fecha y una muy lejana', () => {
+      const p = periodo();
+      p.cambiarFinEstimado(fecha('2026-11-30'), HOY_3);
+      expect(p.finEstimado.iso).toBe('2026-11-30');
+      p.cambiarFinEstimado(fecha('2030-01-01'), HOY_3);
+      expect(p.finEstimado.iso).toBe('2030-01-01');
+    });
+
+    it('RN-45: el nombre del período pasa a usar la fecha nueva', () => {
+      const p = periodo();
+      p.cambiarFinEstimado(fecha('2026-12-10'), HOY_3);
+      expect(p.nombre()).toBe('Período del 01/11 al 10/12');
+    });
+
+    it('RN-05: un período cerrado lo rechaza, aunque la fecha también sea inválida', () => {
+      const p = unPeriodo().desde('2026-11-01').hasta('2026-11-30').cerradoEl('2026-11-03').build();
+      expect(() => p.cambiarFinEstimado(fecha('2026-12-10'), HOY_3)).toThrowRegla('RN-05');
+      expect(() => p.cambiarFinEstimado(null, HOY_3)).toThrowRegla('RN-05');
+      expect(p.finEstimado.iso).toBe('2026-11-30');
+    });
+  });
+
   describe('registrar un ingreso', () => {
     it('RN-14: agrega el ingreso con el concepto limpio', () => {
       const p = unPeriodo().build();

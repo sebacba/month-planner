@@ -7,11 +7,13 @@ import { GastoDto } from '../../../application/dto/gasto.dto';
 import { CausaDisponibleNegativo } from '../../../domain/calculo/formulas';
 import { PeriodoStore } from '../../state/periodo.store';
 import { AvisoFijosComponent } from '../../ui/aviso-fijos.component';
+import { EncabezadoPeriodoComponent } from '../../ui/encabezado-periodo.component';
 import { FechaPipe } from '../../ui/fecha.pipe';
 import { GastoItemComponent } from '../../ui/gasto-item.component';
 import { HojasService } from '../../ui/hojas.service';
 import { MontoPipe } from '../../ui/monto.pipe';
 import { ETIQUETAS_SEMAFORO, SemaforoPillComponent } from '../../ui/semaforo-pill.component';
+import { FinEstimadoComponent } from '../fin-estimado/fin-estimado.component';
 import { GastoFormComponent } from '../gasto/gasto-form.component';
 import { IngresoFormComponent } from '../ingreso/ingreso-form.component';
 import { DesgloseSheetComponent } from './desglose-sheet.component';
@@ -24,8 +26,8 @@ const CAUSAS: Readonly<Record<CausaDisponibleNegativo, string>> = {
 
 /**
  * P02 — Hoy (F07): encabezado, «+ Ingreso» y «+ Gasto», alerta de disponible negativo (RN-22)
- * o aviso de ingresos y aviso de fijos (RN-41), tarjeta principal y últimos días (ocultos sin ingresos, O3),
- * disponible del período, días restantes y gastos de hoy.
+ * o aviso de ingresos, aviso de fijos (RN-41) y de fin estimado vencido (RN-42), tarjeta principal
+ * y últimos días (ocultos sin ingresos, O3), disponible del período, días restantes y gastos de hoy.
  */
 @Component({
   selector: 'app-hoy-page',
@@ -38,6 +40,7 @@ const CAUSAS: Readonly<Record<CausaDisponibleNegativo, string>> = {
     SemaforoPillComponent,
     GastoItemComponent,
     AvisoFijosComponent,
+    EncabezadoPeriodoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hoy.page.html',
@@ -84,6 +87,11 @@ export class HoyPage implements OnInit {
     void this.router.navigateByUrl('/fijos');
   }
 
+  /** F08: "Historial ›" de los últimos días. */
+  protected irAHistorial(): void {
+    void this.router.navigateByUrl('/historial');
+  }
+
   protected async nuevoGasto(): Promise<void> {
     const panel = this.panel();
     if (panel === null) return;
@@ -104,6 +112,16 @@ export class HoyPage implements OnInit {
       gasto,
     });
     if (guardado) await this.store.recargarPanel();
+  }
+
+  /** P12, desde el encabezado o desde el aviso. Al guardar, el store ya recalcula el panel. */
+  protected cambiarFin(): void {
+    const panel = this.panel();
+    if (panel === null) return;
+    void this.hojas.abrir(FinEstimadoComponent, {
+      hoy: panel.hoy,
+      finEstimado: panel.finEstimado,
+    });
   }
 
   protected verDesglose(): void {
