@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.11 |
+| **Versión** | 1.12 |
 | **Fecha** | 28/12/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.11 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.12 |
 | **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.10 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.5 (aprobado) |
 | **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.10 (aprobado) |
 
@@ -141,7 +141,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | 1 | `iteracion-1-hoy-e-ingresos` | Iniciar el período, cargar ingresos y ver "Hoy podés gastar" | M1 | ✅ Terminada |
 | 2 | `iteracion-2-gastos-y-movimientos` | Cargar gastos y ver, corregir y eliminar movimientos | M1 | ✅ Terminada |
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ✅ Terminada |
-| 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | 🔍 En revisión del usuario |
+| 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ✅ Terminada |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ⏳ Pendiente |
 | 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
 | 7 | `iteracion-7-android-en-el-telefono` | **MVP completo** instalado en tu teléfono Android, con SQLite | M1 (regresión) · **M3** · M2 (opcional) | ⏳ Pendiente |
@@ -778,8 +778,8 @@ Vencimientos y alertas de vencidos (fuera del MVP), y la resolución de fijos si
 - [x] Trazabilidad RN → test y documentación actualizadas
 - [x] Revisión del usuario: ok
 - [x] Prueba manual M1: ok (28/12/2026)
-- [ ] Commit, push y PR (usuario) con el CI en verde
-- [ ] Merge a `main` (usuario)
+- [x] Commit, push y PR (autorizado por el usuario) con el CI en verde (PR #4)
+- [x] Merge a `main` (autorizado por el usuario) (commit `331285e`)
 
 ---
 
@@ -1145,3 +1145,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.9 | 29/11/2026 | Ejecución de la iteración 3, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-24 a DT-32 (fórmulas de conceptos, usos de todos los períodos, Dexie versión 3 con su migración, `guardar` del catálogo que solo agrega, el caso de uso resuelve el concepto, autocompletado propio, lista en el flujo, sin `aria-label` y `creadoEn` como selección) y preguntas resueltas 15 a 23 (decisiones de negocio de la iteración, "0 usos" y la corrección del E2E-03). La tabla de tests de la iteración 3 corrige los nombres de los specs (`dexie-db.spec.ts`, `concepto-autocomplete.component.spec.ts`) y suma los agregados; la guía de prueba suma la migración y los puntos a mirar de la lista. Pendientes nuevos: spec propio de `catalogo.registro.ts` y el equivalente exacto afuera de las 5 sugerencias. Prueba manual M1 aprobada (29/11/2026), hecha por el asistente en Chrome, sin errores; se anotan sus observaciones (Esc cierra la hoja y guardar sin elegir la sugerencia deja Otros, RN-16) y dos pendientes que quedan sin probar: el toque real sobre los chips con la lista abierta (iteración 7) y la pantalla baja con 5 sugerencias más «Usar». Bases: visión v1.9, diseño funcional v1.4 y arquitectura v1.9. |
 | 1.10 | 30/11/2026 | La iteración 3 queda terminada (PR #3 mergeado, commit `798c586`) y se marcan sus ítems del usuario. Se adopta el **modo orquestado** probado en la iteración 3: la sección 0 pasa a ser el prompt de una sesión orquestadora que abre una sesión por tarea (plan, infraestructura, tests en rojo, código en verde, corrida final con documentación y prueba manual) y espera el ok del usuario entre una y otra. Lecciones incorporadas: cada sesión reporta y se queda quieta (en la iteración 3 la sesión de tests siguió con el código sin ok), el orquestador verifica cada resultado, las notas de traspaso entre sesiones, la prueba manual opcional con Claude in Chrome (sin toque real) y el commit, push y PR por el asistente solo si el usuario lo autoriza. Se ajustan la tabla de reglas (sección 1) y el ciclo de una iteración (sección 1.1). |
 | 1.11 | 28/12/2026 | Ejecución de la iteración 4, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin los ítems del usuario). Nuevas DT-33 a DT-42 (`EditarFijo` en lugar de `PagarFijo`, categoría propuesta en P09, Dexie versión 4, H4.1 sin e2e hasta la 6, firmas alineadas, `nuevoId`, cifras de los fijos en `formulas/`, `revertirFijo` solo de un fijo omitido, plantilla que se guarda completa y detalles de presentación) y preguntas resueltas 24 a 33. H4.1 y H4.4 y la tabla de tests siguen los nombres reales; la guía de prueba suma errores, categoría propuesta y datos anteriores. Pendientes: O1 y O2 resueltos; nuevos: edición de la plantilla (antes de la 6), e2e de H4.1, «Deshacer» tardío sin mensaje, montos muy grandes, test del error general de P09 y teclado en P08 y P09. Bases: visión v1.10, diseño funcional v1.5 y arquitectura v1.10. Prueba manual M1 hecha en Chrome y corrección de dos defectos de contraste (DT-43); nuevos pendientes: el número grande de Hoy a 360 px, el contraste de los textos de ejemplo, y el toque y el selector de fecha en el teléfono. |
+| 1.12 | 28/12/2026 | La iteración 4 queda terminada (PR #4 mergeado, commit `331285e`) y se marcan sus ítems del usuario. |
