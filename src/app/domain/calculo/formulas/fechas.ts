@@ -14,4 +14,8 @@ export const FormulasFechas = {
 
   /** "Día N" del encabezado (P02): el día de inicio es el día 1. */
   diaDelPeriodo: (inicio: FechaLocal, d: FechaLocal): number => inicio.diasHasta(d) + 1,
+
+  /** RN-42: hoy es posterior al fin estimado. El último día todavía no pasó. */
+  pasoFinEstimado: (hoy: FechaLocal, finEstimado: FechaLocal): boolean =>
+    hoy.esPosteriorA(finEstimado),
 };

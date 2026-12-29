@@ -86,6 +86,17 @@ export const describeContratoPeriodoRepository = (
       expect(recuperado?.ingresos.map((i) => i.id)).toEqual(['nuevo']);
     });
 
+    it('RN-42: cambiar el fin estimado se guarda y conserva los movimientos', async () => {
+      const original = periodoCompleto();
+      await repo.guardar(original);
+      const recuperado = (await repo.abierto()) as Periodo;
+      recuperado.cambiarFinEstimado(fecha('2026-12-10'), fecha('2026-11-14'));
+      await repo.guardar(recuperado);
+      const esperado = { ...instantanea(original), finEstimado: '2026-12-10' };
+      expect(instantanea((await repo.abierto()) as Periodo)).toEqual(esperado);
+      expect(instantanea((await repo.porId('completo')) as Periodo)).toEqual(esperado);
+    });
+
     it('lo recuperado es una copia: cambiarlo sin guardar no modifica lo guardado', async () => {
       await repo.guardar(unPeriodo().id('p').build());
       const copia = await repo.porId('p');

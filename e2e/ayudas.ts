@@ -4,6 +4,9 @@ import { expect, Page } from '@playwright/test';
 export const monto = (texto: string) =>
   new RegExp(texto.replace('$ ', '\\$\\s').replace(/\./g, '\\.'));
 
+/** Como `monto`, pero el elemento no puede tener nada más: distingue "$ 7.000" de "-$ 7.000". */
+export const montoExacto = (texto: string) => new RegExp(`^\\s*${monto(texto).source}\\s*$`);
+
 /** P01: abre la app con la fecha simulada (DT-7) e inicia el período. */
 export const iniciarPeriodo = async (page: Page, hoy: string) => {
   await page.goto(`/?hoy=${hoy}`);
@@ -84,6 +87,41 @@ export const cargarReal = async (page: Page, concepto: string, real: string) => 
 /** Cambia de pestaña con la barra inferior. */
 export const irA = async (page: Page, pestana: 'Hoy' | 'Movimientos' | 'Fijos' | 'Historial') => {
   await page.locator('ion-tab-bar').getByText(pestana, { exact: true }).click();
+};
+
+/** P10: la pestaña Historial. Ionic deja las otras pestañas en el DOM, ocultas (DT-22). */
+export const paginaHistorial = (page: Page) => page.locator('app-historial-page');
+
+/** Una fila de la tabla del Historial (P10), por su día: "lun 02/11". */
+export const filaHistorial = (page: Page, dia: string) =>
+  paginaHistorial(page).getByTestId('historial-dia').filter({ hasText: dia });
+
+/** Los tres montos de una fila del Historial, en el orden de las columnas. */
+export const comprobarFila = async (
+  page: Page,
+  dia: string,
+  [presupuesto, gasto, saldo]: [string, string, string],
+) => {
+  const fila = filaHistorial(page, dia);
+  await expect(fila.getByTestId('dia-presupuesto')).toHaveText(montoExacto(presupuesto));
+  await expect(fila.getByTestId('dia-gasto')).toHaveText(montoExacto(gasto));
+  await expect(fila.getByTestId('dia-saldo')).toHaveText(montoExacto(saldo));
+};
+
+/** Abre P12 desde el encabezado de la pestaña visible (Hoy o Historial). */
+export const abrirFinEstimado = async (page: Page) => {
+  await page.getByTestId('cambiar-fin').filter({ visible: true }).click();
+  const hoja = page.locator('ion-modal');
+  await expect(hoja.getByLabel('Fecha')).toBeVisible();
+  return hoja;
+};
+
+/** P12 completo: pone la fecha, guarda y espera a que se cierre la hoja. */
+export const cambiarFin = async (page: Page, iso: string) => {
+  const hoja = await abrirFinEstimado(page);
+  await hoja.getByLabel('Fecha').fill(iso);
+  await hoja.getByText('Guardar', { exact: true }).click();
+  await expect(hoja).toHaveCount(0);
 };
 
 /** H3.3: opción de la lista de sugerencias del campo Concepto, en la hoja abierta. */

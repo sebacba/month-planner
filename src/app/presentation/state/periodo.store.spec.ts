@@ -112,6 +112,92 @@ describe('PeriodoStore', () => {
     expect(store.panel()?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos']);
   });
 
+  describe('Fin estimado (H5.1)', () => {
+    it('RN-17, RN-45: cambiarlo actualiza Hoy y el historial al instante', async () => {
+      const { store } = await preparar();
+      await store.registrarIngreso({ monto: 30_000_000, concepto: 'Sueldo', fecha: '2026-11-01' });
+      expect((await store.cambiarFinEstimado('2026-12-10')).iso).toBe('2026-12-10');
+      expect(store.panel()?.nombre).toBe('Período del 01/11 al 10/12');
+      expect(store.panel()?.dia.diasRestantes).toBe(27);
+      expect(store.historial()?.nombre).toBe('Período del 01/11 al 10/12');
+      // El 01/11 pasa de 300.000 ÷ 30 a 300.000 ÷ 40.
+      expect(store.historial()?.dias.at(-1)?.presupuesto).toBeCloseToPesos(7_500);
+    });
+
+    it('RN-42: una fecha inválida propaga el error y no cambia nada', async () => {
+      const { store } = await preparar();
+      await store.recargarPanel();
+      await store.recargarHistorial();
+      const antes = { panel: store.panel(), historial: store.historial() };
+      expect(antes.historial?.nombre).toBe('Período del 01/11 al 30/11');
+      await expect(store.cambiarFinEstimado('2026-11-13')).rejects.toMatchObject({
+        codigo: 'RN-42',
+      });
+      expect(store.panel()).toBe(antes.panel);
+      expect(store.historial()).toBe(antes.historial);
+    });
+  });
+
+  describe('Historial (H5.3, P10)', () => {
+    /** El gasto del día `dia` según el historial, en centavos. */
+    const gastoDel = (store: PeriodoStore, dia: string) =>
+      store.historial()?.dias.find((d) => d.fecha.iso === dia)?.gasto;
+
+    it('carga el historial del período abierto', async () => {
+      const { store } = await preparar();
+      expect(store.historial()).toBeNull();
+      await store.recargarHistorial();
+      expect(store.historial()?.nombre).toBe('Período del 01/11 al 30/11');
+      expect(store.historial()?.dias).toHaveLength(14);
+    });
+
+    it('RN-17: registrar, editar, eliminar y deshacer un gasto lo recalculan', async () => {
+      const { store } = await preparar();
+      await store.registrarIngreso({ monto: 30_000_000, concepto: 'Sueldo', fecha: '2026-11-01' });
+      const presupuestoDeHoy = () => store.historial()?.dias[0]?.presupuesto;
+
+      const gasto = await store.registrarGasto({
+        monto: 400_000,
+        categoria: 'Otros',
+        fecha: '2026-11-13',
+      });
+      expect(gastoDel(store, '2026-11-13')).toBe(400_000);
+      expect(presupuestoDeHoy()).toBeCloseToPesos(296_000 / 17);
+
+      await store.editarGasto(gasto.id, {
+        monto: 1_100_000,
+        categoria: 'Otros',
+        fecha: '2026-11-13',
+      });
+      expect(gastoDel(store, '2026-11-13')).toBe(1_100_000);
+      expect(presupuestoDeHoy()).toBeCloseToPesos(17_000);
+
+      const deshacer = await store.eliminarGasto(gasto.id);
+      expect(gastoDel(store, '2026-11-13')).toBe(0);
+      expect(presupuestoDeHoy()).toBeCloseToPesos(300_000 / 17);
+
+      await deshacer();
+      expect(gastoDel(store, '2026-11-13')).toBe(1_100_000);
+      expect(presupuestoDeHoy()).toBeCloseToPesos(17_000);
+    });
+
+    it('RN-12, RN-17: pagar un fijo lo recalcula desde la fecha de pago', async () => {
+      const { store } = await preparar();
+      await store.registrarIngreso({ monto: 30_000_000, concepto: 'Sueldo', fecha: '2026-11-01' });
+      const fijo = await store.agregarFijo({
+        concepto: 'Luz',
+        estimado: 4_500_000,
+        categoria: 'Hogar',
+        enPlantilla: false,
+      });
+      // (300.000 − 45.000) ÷ 17 días.
+      expect(store.historial()?.dias[0]?.presupuesto).toBeCloseToPesos(15_000);
+      await store.editarFijo(fijo.id, { estimado: 4_500_000, real: 2_800_000 });
+      // (300.000 − 28.000) ÷ 17 días.
+      expect(store.historial()?.dias[0]?.presupuesto).toBeCloseToPesos(16_000);
+    });
+  });
+
   describe('Conceptos (H3.3)', () => {
     it('RN-35, RN-36, RN-16: sugiere los conceptos de gastos con sus usos y la categoría sugerida', async () => {
       const { store } = await preparar();

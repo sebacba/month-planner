@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { AgregarFijo } from '../../application/commands/agregar-fijo';
+import { CambiarFinEstimado } from '../../application/commands/cambiar-fin-estimado';
 import { EditarFijo } from '../../application/commands/editar-fijo';
 import { EditarGasto } from '../../application/commands/editar-gasto';
 import { EditarIngreso } from '../../application/commands/editar-ingreso';
@@ -13,6 +14,7 @@ import { RevertirFijo } from '../../application/commands/revertir-fijo';
 import { RestaurarGasto } from '../../application/commands/restaurar-gasto';
 import { RestaurarIngreso } from '../../application/commands/restaurar-ingreso';
 import { FijoEditadoDto, FijosDto } from '../../application/dto/fijos.dto';
+import { HistorialDto } from '../../application/dto/historial.dto';
 import { MovimientosDto } from '../../application/dto/movimientos.dto';
 import { EdicionGastoDto, NuevoGastoDto } from '../../application/dto/nuevo-gasto.dto';
 import { EdicionFijoDto, NuevoFijoDto } from '../../application/dto/nuevo-fijo.dto';
@@ -21,6 +23,7 @@ import { ContextoConcepto, SugerenciasDto } from '../../application/dto/sugerenc
 import { PanelHoyDto } from '../../application/dto/panel-hoy.dto';
 import { EstadoApp, EstadoAppQuery } from '../../application/queries/estado-app.query';
 import { FijosQuery } from '../../application/queries/fijos.query';
+import { HistorialQuery } from '../../application/queries/historial.query';
 import { MovimientosQuery } from '../../application/queries/movimientos.query';
 import { PanelHoyQuery } from '../../application/queries/panel-hoy.query';
 import { SugerirConceptosQuery } from '../../application/queries/sugerir-conceptos.query';
@@ -28,6 +31,7 @@ import { TipoConcepto } from '../../domain/catalogo/catalogo-conceptos';
 import { GastoFijo } from '../../domain/periodo/gasto-fijo';
 import { GastoVariable } from '../../domain/periodo/gasto-variable';
 import { Ingreso } from '../../domain/periodo/ingreso';
+import { FechaLocal } from '../../domain/shared/fecha-local';
 import {
   CATALOGO_REPOSITORY,
   ID_GENERATOR,
@@ -51,7 +55,7 @@ export interface Omision {
 /**
  * Fachada de la UI (arquitectura §6.5): invoca los casos de uso y expone el estado con signals.
  * No hace cuentas: las cifras llegan calculadas desde la capa de aplicación.
- * Después de cada cambio recalcula Hoy, Movimientos y Fijos al instante (RN-17).
+ * Después de cada cambio recalcula Hoy, Movimientos, Fijos e Historial al instante (RN-17).
  */
 @Injectable({ providedIn: 'root' })
 export class PeriodoStore {
@@ -67,6 +71,7 @@ export class PeriodoStore {
   private readonly movimientosQuery = new MovimientosQuery(this.periodos, this.reloj);
   private readonly sugerirConceptosQuery = new SugerirConceptosQuery(this.periodos, this.catalogos);
   private readonly fijosQuery = new FijosQuery(this.periodos, this.reloj);
+  private readonly historialQuery = new HistorialQuery(this.periodos, this.reloj);
   private readonly iniciarPeriodoUc = new IniciarPeriodo(
     this.periodos,
     this.plantilla,
@@ -116,10 +121,17 @@ export class PeriodoStore {
   private readonly omitirFijoUc = new OmitirFijo(this.periodos, this.reloj, this.uow);
   private readonly revertirFijoUc = new RevertirFijo(this.periodos, this.uow);
 
+  private readonly cambiarFinEstimadoUc = new CambiarFinEstimado(
+    this.periodos,
+    this.reloj,
+    this.uow,
+  );
+
   private readonly _estado = signal<EstadoApp | null>(null);
   private readonly _panel = signal<PanelHoyDto | null>(null);
   private readonly _movimientos = signal<MovimientosDto | null>(null);
   private readonly _fijos = signal<FijosDto | null>(null);
+  private readonly _historial = signal<HistorialDto | null>(null);
 
   /** Qué pantalla corresponde mostrar (RN-43). */
   readonly estado = this._estado.asReadonly();
@@ -129,6 +141,8 @@ export class PeriodoStore {
   readonly movimientos = this._movimientos.asReadonly();
   /** Fijos (P07) del período abierto. */
   readonly fijos = this._fijos.asReadonly();
+  /** Historial (P10) del período abierto. */
+  readonly historial = this._historial.asReadonly();
 
   async cargarEstado(): Promise<EstadoApp> {
     const estado = await this.estadoApp.ejecutar();
@@ -146,6 +160,10 @@ export class PeriodoStore {
 
   async recargarFijos(): Promise<void> {
     this._fijos.set(await this.fijosQuery.ejecutar());
+  }
+
+  async recargarHistorial(): Promise<void> {
+    this._historial.set(await this.historialQuery.ejecutar());
   }
 
   /** «Iniciar período». Devuelve el nombre del período creado (RN-45). */
@@ -211,6 +229,11 @@ export class PeriodoStore {
     await this.yRecargar(this.revertirFijoUc.ejecutar(id));
   }
 
+  /** P12 (RN-42): cambia el fin estimado, recalcula todo (RN-17) y devuelve la fecha guardada. */
+  async cambiarFinEstimado(fecha: string | null): Promise<FechaLocal> {
+    return this.yRecargar(this.cambiarFinEstimadoUc.ejecutar(fecha));
+  }
+
   /**
    * Autocompletado del concepto (P04, P05, P09): sugerencias del catálogo del tipo, con usos y categoría
    * (RN-16 en P05, D-N2 en P09 con `contexto` `fijo`; RN-35 a RN-38).
@@ -224,10 +247,15 @@ export class PeriodoStore {
   }
 
   private async recargar(): Promise<void> {
-    await Promise.all([this.recargarPanel(), this.recargarMovimientos(), this.recargarFijos()]);
+    await Promise.all([
+      this.recargarPanel(),
+      this.recargarMovimientos(),
+      this.recargarFijos(),
+      this.recargarHistorial(),
+    ]);
   }
 
-  /** Espera el cambio y, si salió bien, recalcula Hoy, Movimientos y Fijos. */
+  /** Espera el cambio y, si salió bien, recalcula todas las pantallas. */
   private async yRecargar<T>(cambio: Promise<T>): Promise<T> {
     const resultado = await cambio;
     await this.recargar();

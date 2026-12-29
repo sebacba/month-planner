@@ -1,12 +1,17 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import {
+  abrirFinEstimado,
   agregarFijo,
+  cargarGasto,
+  cargarIngreso,
   cerrarHojaSinGuardar,
   filaFijo,
+  filaHistorial,
   iniciarPeriodo,
   irA,
   monto,
   paginaFijos,
+  paginaHistorial,
 } from './ayudas';
 
 /** WCAG AA para texto normal. */
@@ -87,6 +92,27 @@ const comprobarBanda = async (banda: Locator) => {
     .toBeGreaterThanOrEqual(CONTRASTE_TEXTO);
 };
 
+const comprobarTexto = async (elemento: Locator, nombre: string) => {
+  await expect(elemento).toBeVisible();
+  expect
+    .soft((await medirColores(elemento)).texto, `contraste: ${nombre}`)
+    .toBeGreaterThanOrEqual(CONTRASTE_TEXTO);
+};
+
+/**
+ * Deja abierto el Historial con el 01/11 en ritmo, el 02/11 al límite y el 03/11 excedido:
+ * sueldo $ 300.000; $ 4.000 de $ 10.000, $ 10.000 de $ 10.207 y $ 12.000 de $ 10.214.
+ */
+const conUnDiaDeCadaEstado = async (page: Page) => {
+  await page.getByText('+ Ingreso').click();
+  await cargarIngreso(page, '300000', 'Sueldo');
+  await page.goto('/hoy?hoy=2026-11-03');
+  await cargarGasto(page, { monto: '4000', fecha: '2026-11-01' });
+  await cargarGasto(page, { monto: '10000', fecha: '2026-11-02' });
+  await cargarGasto(page, { monto: '12000', fecha: '2026-11-03' });
+  await irA(page, 'Historial');
+};
+
 for (const modo of ['light', 'dark'] as const) {
   test.describe(`contraste en modo ${modo === 'light' ? 'claro' : 'oscuro'}`, () => {
     test.use({ colorScheme: modo });
@@ -131,6 +157,54 @@ for (const modo of ['light', 'dark'] as const) {
       expect
         .soft((await medirColores(elegida)).texto, 'contraste del chip elegido en P09')
         .toBeGreaterThanOrEqual(CONTRASTE_TEXTO);
+    });
+
+    test('H5.1: el enlace del fin estimado se lee', async ({ page }) => {
+      await comprobarTexto(page.getByTestId('cambiar-fin'), 'enlace del fin estimado');
+    });
+
+    test('H5.1: el error de P12 se lee', async ({ page }) => {
+      const hoja = await abrirFinEstimado(page);
+      await hoja.getByLabel('Fecha').fill('');
+      await hoja.getByText('Guardar', { exact: true }).click();
+      await comprobarTexto(hoja.getByRole('alert'), 'error de P12');
+    });
+
+    test('H5.2: el aviso "Pasó el fin estimado" se lee', async ({ page }) => {
+      await page.goto('/hoy?hoy=2026-12-02');
+      await comprobarTexto(page.getByTestId('aviso-fin-estimado'), 'aviso del fin estimado');
+    });
+
+    test('H5.3, RN-21: las tres píldoras del historial se leen', async ({ page }) => {
+      await conUnDiaDeCadaEstado(page);
+      for (const [estado, texto] of [
+        ['ok', '1 en ritmo'],
+        ['warn', '1 al límite'],
+        ['bad', '1 excedido'],
+      ] as const) {
+        const pildora = paginaHistorial(page).getByTestId(`conteo-${estado}`).getByText(texto);
+        await comprobarTexto(pildora, `píldora "${texto}"`);
+      }
+    });
+
+    test('H5.3, RN-21: los colores del saldo y el encabezado de la tabla se leen', async ({
+      page,
+    }) => {
+      await conUnDiaDeCadaEstado(page);
+      for (const [dia, estado] of [
+        ['dom 01/11', 'ok'],
+        ['lun 02/11', 'warn'],
+        ['mar 03/11', 'bad'],
+      ] as const) {
+        const saldo = filaHistorial(page, dia).getByTestId('dia-saldo');
+        await expect(saldo).toHaveClass(new RegExp(`\\b${estado}\\b`));
+        await comprobarTexto(saldo, `saldo del ${dia}`);
+      }
+      const columnas = paginaHistorial(page).getByRole('columnheader');
+      await expect(columnas).toHaveCount(4);
+      for (const columna of await columnas.all()) {
+        await comprobarTexto(columna, 'encabezado de la tabla');
+      }
     });
   });
 }

@@ -75,6 +75,50 @@ describe('CalculadoraPresupuesto — ejemplo del documento de visión §7 (golde
   });
 });
 
+describe('CalculadoraPresupuesto — el fin estimado sobre el ejemplo de §7 (iteración 5)', () => {
+  const HOY = fecha('2026-11-03');
+  const rangoConFin = (fin: string) => {
+    const periodo = ejemploSeccion7();
+    periodo.cambiarFinEstimado(fecha(fin), HOY);
+    return CalculadoraPresupuesto.calcularRango(periodo, HOY);
+  };
+
+  it('RN-17, RN-42: alargarlo al 10/12 recalcula también los días anteriores', () => {
+    const [del01, del02, del03] = rangoConFin('2026-12-10');
+    // 40, 39 y 38 días restantes.
+    expect([del01, del02, del03].map((d) => d?.diasRestantes)).toEqual([40, 39, 38]);
+    expect(del01?.presupuesto).toBeCloseToPesos(3_750);
+    expect(del01?.saldo).toBeCloseToPesos(-250);
+    expect(del02?.presupuesto).toBeCloseToPesos(3_743.59);
+    expect(del02?.saldo).toBeCloseToPesos(-3_256.41);
+    expect(del03?.presupuesto).toBeCloseToPesos(3_710.53);
+    expect(del03?.saldo).toBeCloseToPesos(3_710.53);
+    expect([del01, del02, del03].map((d) => d?.semaforo)).toEqual(['bad', 'bad', 'ok']);
+  });
+
+  it('RN-17, RN-18: acortarlo a hoy deja todo el disponible para hoy', () => {
+    const [del01, del02, del03] = rangoConFin('2026-11-03');
+    expect([del01, del02, del03].map((d) => d?.diasRestantes)).toEqual([3, 2, 1]);
+    expect(del01?.presupuesto).toBeCloseToPesos(50_000);
+    expect(del01?.saldo).toBeCloseToPesos(46_000);
+    expect(del02?.presupuesto).toBeCloseToPesos(73_000);
+    expect(del02?.saldo).toBeCloseToPesos(66_000);
+    expect(del03?.presupuesto).toBeCloseToPesos(141_000);
+    expect(del03?.saldo).toBeCloseToPesos(141_000);
+    expect([del01, del02, del03].map((d) => d?.semaforo)).toEqual(['ok', 'ok', 'ok']);
+  });
+
+  it('RN-18, RN-42: desde el fin estimado, cada día sin gastos tiene todo el disponible', () => {
+    const rango = CalculadoraPresupuesto.calcularRango(ejemploSeccion7(), fecha('2026-12-02'));
+    const ultimos = rango.slice(-3);
+    expect(ultimos.map((d) => d.fecha.iso)).toEqual(['2026-11-30', '2026-12-01', '2026-12-02']);
+    for (const dia of ultimos) {
+      expect(dia.diasRestantes).toBe(1);
+      expect(dia.presupuesto).toBeCloseToPesos(141_000);
+    }
+  });
+});
+
 describe('CalculadoraPresupuesto', () => {
   it('RN-14: un ingreso cuenta desde su fecha, no antes', () => {
     const p = unPeriodo().conIngreso('2026-11-01', 30_000).conIngreso('2026-11-05', 60_000).build();

@@ -6,13 +6,17 @@ import { puertosEnMemoria } from '../../../../testing/puertos-en-memoria';
 import { PeriodoStore } from '../../state/periodo.store';
 import { proveerPuertos } from '../../state/puertos';
 import { HojasService } from '../../ui/hojas.service';
+import { FinEstimadoComponent } from '../fin-estimado/fin-estimado.component';
 import { GastoFormComponent } from '../gasto/gasto-form.component';
 import { IngresoFormComponent } from '../ingreso/ingreso-form.component';
 import { DesgloseSheetComponent } from './desglose-sheet.component';
 import { HoyPage } from './hoy.page';
 
-const renderizar = async (periodo = unPeriodo().desde('2026-11-01').hasta('2026-11-30')) => {
-  const puertos = puertosEnMemoria('2026-11-14');
+const renderizar = async (
+  periodo = unPeriodo().desde('2026-11-01').hasta('2026-11-30'),
+  hoy = '2026-11-14',
+) => {
+  const puertos = puertosEnMemoria(hoy);
   await puertos.periodos.guardar(periodo.build());
   const hojas = { abrir: vi.fn().mockResolvedValue(false) };
   const vista = await render(HoyPage, {
@@ -306,6 +310,73 @@ describe('P02 — Hoy', () => {
         enPlantilla: false,
       });
       await vi.waitFor(() => expect(screen.queryByText(AVISO)).toBeNull());
+    });
+  });
+
+  describe('H5.1: cambiar el fin estimado', () => {
+    it('RN-42: tocar "Fin estimado 30/11" abre P12', async () => {
+      const { hojas } = await renderizar(conSueldo());
+      fireEvent.click(screen.getByRole('button', { name: 'Fin estimado 30/11' }));
+      expect(hojas.abrir).toHaveBeenCalledExactlyOnceWith(FinEstimadoComponent, {
+        hoy: expect.objectContaining({ iso: '2026-11-14' }),
+        finEstimado: expect.objectContaining({ iso: '2026-11-30' }),
+      });
+    });
+  });
+
+  describe('H5.2: aviso "Pasó el fin estimado" (RN-42)', () => {
+    const texto = (e: HTMLElement) => e.textContent?.replace(/\s+/g, ' ').trim();
+
+    it('avisa qué pasa con el disponible, sin ofrecer cerrar el período (N1)', async () => {
+      await renderizar(conSueldo(), '2026-12-01');
+      expect(texto(screen.getByTestId('aviso-fin-estimado'))).toBe(
+        'Pasó el fin estimado (30/11). Todo el disponible queda para hoy. Cambiá la fecha.',
+      );
+      expect(screen.queryByText(/Cerrá el período/)).toBeNull();
+    });
+
+    it('RN-22, RN-41: va debajo de la alerta de disponible negativo y del aviso de fijos', async () => {
+      await renderizar(conSueldo().conGasto('2026-11-14', 200_000), '2026-12-01');
+      const aviso = screen.getByTestId('aviso-fin-estimado');
+      const alerta = screen.getByRole('alert');
+      const fijos = screen.getByText('Cargá tus gastos fijos del mes.');
+      for (const anterior of [alerta, fijos]) {
+        expect(
+          anterior.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      }
+    });
+
+    it('tocarlo abre P12', async () => {
+      const { hojas } = await renderizar(conSueldo(), '2026-12-01');
+      fireEvent.click(screen.getByTestId('aviso-fin-estimado'));
+      expect(hojas.abrir).toHaveBeenCalledExactlyOnceWith(FinEstimadoComponent, {
+        hoy: expect.objectContaining({ iso: '2026-12-01' }),
+        finEstimado: expect.objectContaining({ iso: '2026-11-30' }),
+      });
+    });
+
+    it('N2: con el fin estimado vencido tampoco hay un botón "Cerrar período"', async () => {
+      await renderizar(conSueldo(), '2026-12-01');
+      expect(screen.getByTestId('aviso-fin-estimado')).toBeInTheDocument();
+      expect(screen.queryByText(/Cerrar período/)).toBeNull();
+    });
+  });
+
+  describe('H5.3: acceso al historial (F08)', () => {
+    it('"Historial ›" lleva a la pestaña Historial', async () => {
+      const { fixture } = await renderizar(conSueldo());
+      const router = fixture.debugElement.injector.get(Router);
+      const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      fireEvent.click(screen.getByText('Historial ›'));
+      expect(navegar).toHaveBeenCalled();
+      expect(String(navegar.mock.calls[0]?.[0])).toBe('/historial');
+    });
+
+    it('N6: sin ingresos no aparece, igual que los últimos días', async () => {
+      await renderizar();
+      expect(screen.queryByText('Últimos días')).toBeNull();
+      expect(screen.queryByText('Historial ›')).toBeNull();
     });
   });
 

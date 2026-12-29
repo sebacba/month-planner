@@ -1,13 +1,12 @@
 <ion-content>
   @if (panel(); as p) {
     <div class="pagina">
-      <header class="encabezado">
-        <h1 class="display nombre">{{ p.nombre }}</h1>
-        <p class="subtitulo">
-          <span class="texto-secundario">Día {{ p.dia.diaDelPeriodo }}</span>
-          <span class="fin-estimado">Fin estimado {{ p.finEstimado | fecha }}</span>
-        </p>
-      </header>
+      <app-encabezado-periodo
+        [nombre]="p.nombre"
+        [dia]="p.dia.diaDelPeriodo"
+        [finEstimado]="p.finEstimado"
+        (cambiarFin)="cambiarFin()"
+      />
 
       <div class="accesos">
         <ion-button class="secundario" fill="clear" (click)="nuevoIngreso()">+ Ingreso</ion-button>
@@ -35,6 +34,20 @@
           }
           @case ('cargar-fijos') {
             <app-aviso-fijos (click)="irAFijos()" />
+          }
+          @case ('fin-estimado-vencido') {
+            <button
+              type="button"
+              class="aviso atencion"
+              data-testid="aviso-fin-estimado"
+              (click)="cambiarFin()"
+            >
+              <ion-icon name="alert-circle-outline" aria-hidden="true" />
+              <span
+                ><strong>Pasó el fin estimado ({{ p.finEstimado | fecha }}).</strong> Todo el
+                disponible queda para hoy. Cambiá la fecha.</span
+              >
+            </button>
           }
         }
       }
@@ -109,7 +122,10 @@
 
       @if (p.mostrarTarjeta) {
         <section class="tarjeta ultimos" aria-labelledby="ultimos-titulo">
-          <h2 class="titulo-seccion" id="ultimos-titulo">Últimos días</h2>
+          <div class="fila encabezado-seccion">
+            <h2 class="titulo-seccion" id="ultimos-titulo">Últimos días</h2>
+            <button type="button" class="boton-enlace" (click)="irAHistorial()">Historial ›</button>
+          </div>
           <ol class="semana">
             @for (d of p.ultimosDias; track d.fecha.iso) {
               <li class="dia-semana">
