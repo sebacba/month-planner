@@ -41,8 +41,11 @@ export const esFechaCompleta = (valor: string): boolean => /^\d{4}-\d{2}-\d{2}$/
 export const textoDelEvento = (evento: Event): string => (evento.target as HTMLInputElement).value;
 
 /** Mensaje de fecha fuera de rango (diseño funcional §6.2). */
-export const mensajeDeRango = (inicio: { ddmm(): string }, hoy: { ddmm(): string }): string =>
-  `La fecha tiene que estar entre el ${inicio.ddmm()} y el ${hoy.ddmm()}.`;
+export const mensajeDeRango = (
+  inicio: { ddmm(): string },
+  hoy: { ddmm(): string },
+  campo = 'La fecha',
+): string => `${campo} tiene que estar entre el ${inicio.ddmm()} y el ${hoy.ddmm()}.`;
 
 export interface PasosEliminacion {
   confirmar: () => Promise<boolean>;

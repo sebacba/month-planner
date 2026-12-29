@@ -1,3 +1,4 @@
+import { unFijo } from '../../../testing/builders/fijo.builder';
 import { unPeriodo } from '../../../testing/builders/periodo.builder';
 import { fecha, pesos } from '../../../testing/fechas';
 import { Periodo } from './periodo';
@@ -27,6 +28,22 @@ describe('Periodo', () => {
       expect(p.estado).toEqual({ tipo: 'abierto' });
       expect(p.estaAbierto()).toBe(true);
       expect([p.ingresos, p.fijos, p.gastos]).toEqual([[], [], []]);
+    });
+
+    it('RN-07: un período iniciado con fijos de la plantilla los trae, en su orden', () => {
+      const fijos = [
+        unFijo().id('a').concepto('Alquiler').desde('2026-12-01').build(),
+        unFijo().id('b').concepto('Luz').desde('2026-12-01').build(),
+      ];
+      const p = Periodo.iniciar({
+        id: 'p-2',
+        inicio: fecha('2026-12-01'),
+        finEstimado: fecha('2026-12-31'),
+        arrastre: pesos(0),
+        fijos,
+      });
+      expect(p.fijos.map((f) => f.id)).toEqual(['a', 'b']);
+      expect(p.tieneFijos()).toBe(true);
     });
   });
 
@@ -341,6 +358,305 @@ describe('Periodo', () => {
     });
   });
 
+  describe('agregar un fijo (H4.3, P09)', () => {
+    const fijo = (
+      datos: Partial<{ concepto: string; categoria: string; estimado: number | null }> = {},
+    ) => ({
+      id: 'fijo-nuevo',
+      concepto: datos.concepto ?? 'Internet',
+      categoria: datos.categoria ?? 'Hogar',
+      estimado:
+        datos.estimado === undefined
+          ? pesos(9_000)
+          : datos.estimado === null
+            ? null
+            : pesos(datos.estimado),
+    });
+
+    it('RN-08: agrega un fijo pendiente con fecha de alta hoy, su categoría y el concepto limpio', () => {
+      const p = unPeriodo().build();
+      const f = p.agregarFijo(
+        fijo({ concepto: '  Internet   fibra ', categoria: 'Educación' }),
+        HOY,
+      );
+      expect(f.id).toBe('fijo-nuevo');
+      expect(f.concepto.texto).toBe('Internet fibra');
+      expect(f.categoria).toBe('Educación');
+      expect(f.estimado.centavos).toBe(900_000);
+      expect(f.fechaAlta.iso).toBe('2026-11-14');
+      expect(f.estado).toEqual({ tipo: 'pendiente' });
+      expect(p.fijos).toEqual([f]);
+    });
+
+    it('RN-11: el estimado puede ser cero', () => {
+      const p = unPeriodo().build();
+      expect(p.agregarFijo(fijo({ estimado: 0 }), HOY).estimado.centavos).toBe(0);
+    });
+
+    it('se agrega al final, después de los que ya estaban', () => {
+      const p = unPeriodo().conFijo().conFijo().build();
+      p.agregarFijo(fijo(), HOY);
+      expect(p.fijos.map((f) => f.id)).toEqual(['fijo-1', 'fijo-2', 'fijo-nuevo']);
+    });
+
+    it('D-N7: se permiten dos fijos con el mismo concepto', () => {
+      const p = unPeriodo().build();
+      p.agregarFijo({ ...fijo({ concepto: 'Cuota' }), id: 'a' }, HOY);
+      p.agregarFijo({ ...fijo({ concepto: 'cuota' }), id: 'b' }, HOY);
+      expect(p.fijos.map((f) => f.concepto.texto)).toEqual(['Cuota', 'cuota']);
+    });
+
+    it.each`
+      regla      | datos                           | mensaje
+      ${'RN-29'} | ${{ concepto: '' }}             | ${'Escribí un concepto para el gasto fijo.'}
+      ${'RN-29'} | ${{ concepto: '   ' }}          | ${'Escribí un concepto para el gasto fijo.'}
+      ${'RN-39'} | ${{ concepto: 'x'.repeat(41) }} | ${'El concepto puede tener hasta 40 caracteres.'}
+      ${'RN-11'} | ${{ estimado: null }}           | ${'Ingresá el monto estimado (puede ser cero).'}
+      ${'RN-11'} | ${{ estimado: -1 }}             | ${'Ingresá un monto estimado válido (puede ser cero).'}
+      ${'RN-33'} | ${{ categoria: '' }}            | ${'Elegí una categoría.'}
+      ${'RN-32'} | ${{ categoria: 'Mascotas' }}    | ${'La categoría «Mascotas» no existe.'}
+    `('$regla: rechaza el fijo ($mensaje) y no lo agrega', ({ regla, datos, mensaje }) => {
+      const p = unPeriodo().build();
+      const agregar = () => p.agregarFijo(fijo(datos), HOY);
+      expect(agregar).toThrowRegla(regla);
+      expect(agregar).toThrow(mensaje);
+      expect(p.fijos).toEqual([]);
+      expect(p.tieneFijos()).toBe(false);
+    });
+
+    it('valida en el orden del formulario: concepto, estimado y categoría', () => {
+      const p = unPeriodo().build();
+      const todoMal = { concepto: '', estimado: null, categoria: '' };
+      expect(() => p.agregarFijo(fijo(todoMal), HOY)).toThrowRegla('RN-29');
+      expect(() => p.agregarFijo(fijo({ ...todoMal, concepto: 'Luz' }), HOY)).toThrowRegla('RN-11');
+      expect(() =>
+        p.agregarFijo(fijo({ ...todoMal, concepto: 'Luz', estimado: 1 }), HOY),
+      ).toThrowRegla('RN-33');
+    });
+
+    it('RN-41: con el primer fijo, el período ya tiene fijos', () => {
+      const p = unPeriodo().build();
+      expect(p.tieneFijos()).toBe(false);
+      p.agregarFijo(fijo(), HOY);
+      expect(p.tieneFijos()).toBe(true);
+    });
+
+    it('RN-05: un período cerrado rechaza los cambios', () => {
+      const p = unPeriodo().cerradoEl('2026-11-10').build();
+      expect(() => p.agregarFijo(fijo(), HOY)).toThrowRegla('RN-05');
+    });
+  });
+
+  describe('editar un fijo: pagar, corregir y revertir (H4.4, P08)', () => {
+    /** fijo-1 Luz pendiente · fijo-2 Alquiler pagado el 05/11 · fijo-3 Gimnasio omitido. */
+    const conFijos = () =>
+      unPeriodo()
+        .conFijo((f) => f.concepto('Luz').estimado(10_000))
+        .conFijo((f) => f.concepto('Alquiler').estimado(140_000).pagado(140_000, '2026-11-05'))
+        .conFijo((f) => f.concepto('Gimnasio').estimado(9_000).omitido())
+        .build();
+    const pago = (real: number, iso = '2026-11-14') => ({ real: pesos(real), fecha: fecha(iso) });
+    const fijoDe = (p: Periodo, id: string) => p.fijos.find((f) => f.id === id);
+
+    it('RN-10: cargar el monto real de un fijo pendiente lo paga en la fecha indicada', () => {
+      const p = conFijos();
+      const f = p.editarFijo('fijo-1', { estimado: pesos(10_000), pago: pago(8_000) }, HOY);
+      expect(f.id).toBe('fijo-1');
+      expect(f.estado).toEqual({ tipo: 'pagado', real: pesos(8_000), fechaPago: HOY });
+      expect(fijoDe(p, 'fijo-1')?.estado.tipo).toBe('pagado');
+    });
+
+    it('RN-10: corregir el monto real o la fecha de un fijo ya pagado', () => {
+      const p = conFijos();
+      p.editarFijo('fijo-2', { estimado: pesos(140_000), pago: pago(130_000, '2026-11-10') }, HOY);
+      expect(fijoDe(p, 'fijo-2')?.estado).toEqual({
+        tipo: 'pagado',
+        real: pesos(130_000),
+        fechaPago: fecha('2026-11-10'),
+      });
+    });
+
+    it('RN-10: borrar el monto real vuelve el fijo a pendiente', () => {
+      const p = conFijos();
+      p.editarFijo('fijo-2', { estimado: pesos(140_000), pago: null }, HOY);
+      expect(fijoDe(p, 'fijo-2')?.estado).toEqual({ tipo: 'pendiente' });
+    });
+
+    it('RN-11: cambia el estimado de un fijo pendiente, que sigue pendiente', () => {
+      const p = conFijos();
+      p.editarFijo('fijo-1', { estimado: pesos(12_000), pago: null }, HOY);
+      expect(fijoDe(p, 'fijo-1')?.estimado.centavos).toBe(1_200_000);
+      expect(fijoDe(p, 'fijo-1')?.estado).toEqual({ tipo: 'pendiente' });
+    });
+
+    it('RN-11: cambia el estimado y el pago en la misma operación', () => {
+      const p = conFijos();
+      p.editarFijo('fijo-1', { estimado: pesos(0), pago: pago(500) }, HOY);
+      expect(fijoDe(p, 'fijo-1')?.estimado.centavos).toBe(0);
+      expect(fijoDe(p, 'fijo-1')?.estado.tipo).toBe('pagado');
+    });
+
+    it('RN-09: un fijo omitido cambia su estimado y sigue omitido', () => {
+      const p = conFijos();
+      p.editarFijo('fijo-3', { estimado: pesos(1_000), pago: null }, HOY);
+      expect(fijoDe(p, 'fijo-3')?.estimado.centavos).toBe(100_000);
+      expect(fijoDe(p, 'fijo-3')?.estado).toEqual({ tipo: 'omitido' });
+    });
+
+    it('RN-09: un fijo omitido no se puede pagar', () => {
+      const p = conFijos();
+      expect(() =>
+        p.editarFijo('fijo-3', { estimado: pesos(9_000), pago: pago(9_000) }, HOY),
+      ).toThrowRegla('RN-09');
+      expect(fijoDe(p, 'fijo-3')?.estado).toEqual({ tipo: 'omitido' });
+    });
+
+    it('D-N6: la fecha de pago puede ser anterior a la fecha de alta, dentro del período', () => {
+      const p = unPeriodo()
+        .conFijo((f) => f.desde('2026-11-10'))
+        .build();
+      p.editarFijo('fijo-1', { estimado: pesos(10_000), pago: pago(10_000, '2026-11-05') }, HOY);
+      expect(fijoDe(p, 'fijo-1')?.estado.tipo).toBe('pagado');
+    });
+
+    it('RN-03: acepta como fecha de pago el inicio del período y hoy', () => {
+      const p = conFijos();
+      p.editarFijo('fijo-1', { estimado: pesos(10_000), pago: pago(1, '2026-11-01') }, HOY);
+      p.editarFijo('fijo-2', { estimado: pesos(140_000), pago: pago(1, '2026-11-14') }, HOY);
+      expect(p.fijos.map((f) => f.estado.tipo)).toEqual(['pagado', 'pagado', 'omitido']);
+    });
+
+    it.each`
+      regla      | estimado  | real    | fechaPago       | mensaje
+      ${'RN-11'} | ${null}   | ${null} | ${null}         | ${'Ingresá el monto estimado (puede ser cero).'}
+      ${'RN-11'} | ${-1}     | ${null} | ${null}         | ${'Ingresá un monto estimado válido (puede ser cero).'}
+      ${'RN-11'} | ${12_000} | ${0}    | ${'2026-11-14'} | ${'El monto real tiene que ser mayor a cero.'}
+      ${'RN-03'} | ${12_000} | ${1}    | ${'2026-10-31'} | ${'La fecha de pago tiene que estar entre el 01/11 y el 14/11.'}
+      ${'RN-04'} | ${12_000} | ${1}    | ${'2026-11-15'} | ${'La fecha de pago tiene que estar entre el 01/11 y el 14/11.'}
+    `(
+      '$regla: rechaza la edición ($mensaje) y no cambia nada',
+      ({ regla, estimado, real, fechaPago, mensaje }) => {
+        const p = conFijos();
+        const cambios = {
+          estimado: estimado === null ? null : pesos(estimado),
+          pago: real === null ? null : pago(real, fechaPago),
+        };
+        const editar = () => p.editarFijo('fijo-2', cambios, HOY);
+        expect(editar).toThrowRegla(regla);
+        expect(editar).toThrow(mensaje);
+        expect(fijoDe(p, 'fijo-2')?.estimado.centavos).toBe(14_000_000);
+        expect(fijoDe(p, 'fijo-2')?.estado).toEqual({
+          tipo: 'pagado',
+          real: pesos(140_000),
+          fechaPago: fecha('2026-11-05'),
+        });
+      },
+    );
+
+    it('valida en el orden del formulario: estimado, monto real y fecha de pago', () => {
+      const p = conFijos();
+      const editar = (estimado: number | null, real: number, iso: string) => () =>
+        p.editarFijo(
+          'fijo-1',
+          { estimado: estimado === null ? null : pesos(estimado), pago: pago(real, iso) },
+          HOY,
+        );
+      expect(editar(null, 0, '2026-12-01')).toThrowRegla('RN-11');
+      expect(editar(1, 0, '2026-12-01')).toThrow('El monto real tiene que ser mayor a cero.');
+      expect(editar(1, 1, '2026-12-01')).toThrowRegla('RN-04');
+    });
+
+    it('conserva el lugar del fijo en la lista', () => {
+      const p = conFijos();
+      p.editarFijo('fijo-2', { estimado: pesos(1), pago: null }, HOY);
+      expect(p.fijos.map((f) => f.id)).toEqual(['fijo-1', 'fijo-2', 'fijo-3']);
+    });
+
+    it('un fijo que no existe no se puede editar', () => {
+      const p = conFijos();
+      expect(() => p.editarFijo('no-existe', { estimado: pesos(1), pago: null }, HOY)).toThrow(
+        'No existe el fijo no-existe.',
+      );
+    });
+
+    it('RN-05: un período cerrado no permite editar fijos', () => {
+      const p = unPeriodo().conFijo().cerradoEl('2026-11-10').build();
+      expect(() => p.editarFijo('fijo-1', { estimado: pesos(1), pago: null }, HOY)).toThrowRegla(
+        'RN-05',
+      );
+    });
+  });
+
+  describe('omitir e incluir un fijo (H4.4, P08)', () => {
+    const conFijos = () =>
+      unPeriodo()
+        .conFijo((f) => f.concepto('Alquiler'))
+        .conFijo((f) => f.concepto('Luz').pagado(8_000, '2026-11-03'))
+        .conFijo((f) => f.concepto('Gimnasio').omitido())
+        .build();
+
+    it('RN-09: «Omitir este mes» deja de contar un fijo pendiente', () => {
+      const p = conFijos();
+      const f = p.omitirFijo('fijo-1');
+      expect(f.id).toBe('fijo-1');
+      expect(p.fijos[0]?.estado).toEqual({ tipo: 'omitido' });
+    });
+
+    it('RN-09, D-N1: un fijo con monto real cargado no se puede omitir', () => {
+      const p = conFijos();
+      expect(() => p.omitirFijo('fijo-2')).toThrowRegla('RN-09');
+      expect(p.fijos[1]?.estado.tipo).toBe('pagado');
+    });
+
+    it('RN-09: «Incluir este mes» vuelve a pendiente un fijo omitido', () => {
+      const p = conFijos();
+      const f = p.revertirFijo('fijo-3');
+      expect(f.estado).toEqual({ tipo: 'pendiente' });
+      expect(p.fijos[2]?.estado).toEqual({ tipo: 'pendiente' });
+    });
+
+    it('RN-09: «Deshacer» el omitir: omitir y revertir deja el fijo como estaba', () => {
+      const p = conFijos();
+      p.omitirFijo('fijo-1');
+      p.revertirFijo('fijo-1');
+      expect(p.fijos[0]?.estado).toEqual({ tipo: 'pendiente' });
+    });
+
+    it('RN-09: incluir o «Deshacer» no borra el pago de un fijo con monto real cargado', () => {
+      const p = conFijos();
+      const pago = p.fijos[1]?.estado;
+      expect(() => p.revertirFijo('fijo-2')).toThrowRegla('RN-09');
+      expect(pago?.tipo).toBe('pagado');
+      expect(p.fijos[1]?.estado).toEqual(pago);
+    });
+
+    it('RN-09: revertir un fijo pendiente no es válido', () => {
+      expect(() => conFijos().revertirFijo('fijo-1')).toThrowRegla('RN-09');
+    });
+
+    it('RN-41: un período con un solo fijo, omitido, igual tiene fijos', () => {
+      const p = unPeriodo().conFijo().build();
+      p.omitirFijo('fijo-1');
+      expect(p.tieneFijos()).toBe(true);
+    });
+
+    it('un fijo que no existe no se puede omitir ni revertir', () => {
+      const p = conFijos();
+      expect(() => p.omitirFijo('no-existe')).toThrow('No existe el fijo no-existe.');
+      expect(() => p.revertirFijo('no-existe')).toThrow('No existe el fijo no-existe.');
+    });
+
+    it('RN-05: un período cerrado no permite omitir ni revertir', () => {
+      const p = unPeriodo()
+        .conFijo()
+        .conFijo((f) => f.omitido())
+        .cerradoEl('2026-11-10')
+        .build();
+      expect(() => p.omitirFijo('fijo-1')).toThrowRegla('RN-05');
+      expect(() => p.revertirFijo('fijo-2')).toThrowRegla('RN-05');
+    });
+  });
+
   describe('selección de movimientos para el cálculo', () => {
     const p = unPeriodo()
       .conIngreso('2026-11-01', 100)
@@ -367,6 +683,17 @@ describe('Periodo', () => {
     it('RN-41: sabe si tiene ingresos', () => {
       expect(p.tieneIngresos()).toBe(true);
       expect(unPeriodo().build().tieneIngresos()).toBe(false);
+    });
+
+    it('RN-41: sabe si tiene fijos, en cualquier estado (H4.2)', () => {
+      expect(unPeriodo().build().tieneFijos()).toBe(false);
+      expect(unPeriodo().conFijo().build().tieneFijos()).toBe(true);
+      expect(
+        unPeriodo()
+          .conFijo((f) => f.omitido())
+          .build()
+          .tieneFijos(),
+      ).toBe(true);
     });
   });
 

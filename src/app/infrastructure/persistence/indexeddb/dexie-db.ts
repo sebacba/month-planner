@@ -9,6 +9,7 @@ import {
   RegistroIngreso,
   RegistroPeriodo,
 } from '../periodo.registro';
+import { RegistroItemPlantilla } from '../plantilla.registro';
 
 /** Movimiento guardado con concepto, tal como lo lee la migración de la versión 3. */
 interface ConConcepto {
@@ -20,6 +21,15 @@ interface ConConcepto {
 /** T3: en el orden en que se cargaron (por `orden` y, en los gastos variables, por `creadoEn`). */
 const enOrdenDeCarga = <T extends ConConcepto>(movimientos: T[]): T[] =>
   [...movimientos].sort((a, b) => a.orden - b.orden || (a.creadoEn ?? 0) - (b.creadoEn ?? 0));
+
+/** RN-33: los movimientos guardados sin categoría pasan a "Otros" (DT-16 en los gastos, D-T3 en los fijos). */
+const completarCategoria = (tx: Transaction, tabla: 'gastosVariables' | 'gastosFijos') =>
+  tx
+    .table<{ categoria?: string }>(tabla)
+    .toCollection()
+    .modify((movimiento) => {
+      movimiento.categoria ??= CATEGORIA_POR_DEFECTO;
+    });
 
 /**
  * Versión 3 (H3.5, DT-6): pasa al catálogo los conceptos de los movimientos que ya existen.
@@ -58,6 +68,7 @@ export class MonthPlannerDb extends Dexie {
   declare readonly gastosFijos: Table<RegistroGastoFijo, string>;
   declare readonly gastosVariables: Table<RegistroGastoVariable, string>;
   declare readonly conceptos: Table<RegistroConcepto, [string, string]>;
+  declare readonly plantilla: Table<RegistroItemPlantilla, string>;
 
   constructor(nombre = 'month-planner', opciones?: DexieOptions) {
     super(nombre, opciones);
@@ -68,20 +79,24 @@ export class MonthPlannerDb extends Dexie {
       gastosVariables: 'id, periodoId, [periodoId+fecha]',
     });
     // Iteración 2: los gastos variables tienen categoría (RN-33). Los guardados sin ella pasan a "Otros".
-    this.version(2).upgrade((tx) =>
-      tx
-        .table<Partial<RegistroGastoVariable>>('gastosVariables')
-        .toCollection()
-        .modify((gasto) => {
-          gasto.categoria ??= CATEGORIA_POR_DEFECTO;
-        }),
-    );
+    this.version(2).upgrade((tx) => completarCategoria(tx, 'gastosVariables'));
     // Iteración 3: catálogo de conceptos con la clave (tipo, normalizado) (RN-34 a RN-38).
     this.version(3).stores({ conceptos: '[tipo+normalizado], tipo' }).upgrade(migrarConceptos);
+    // Iteración 4: plantilla de fijos (RN-07) y categoría de los fijos (RN-33).
+    this.version(4)
+      .stores({ plantilla: 'id' })
+      .upgrade((tx) => completarCategoria(tx, 'gastosFijos'));
   }
 
-  /** Todas las tablas, para las transacciones que abarcan el agregado completo y el catálogo (T4). */
+  /** Todas las tablas, para las transacciones que abarcan el agregado, el catálogo (T4) y la plantilla (DT-26). */
   get tablas(): Table[] {
-    return [this.periodos, this.ingresos, this.gastosFijos, this.gastosVariables, this.conceptos];
+    return [
+      this.periodos,
+      this.ingresos,
+      this.gastosFijos,
+      this.gastosVariables,
+      this.conceptos,
+      this.plantilla,
+    ];
   }
 }

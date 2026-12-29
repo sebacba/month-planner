@@ -20,6 +20,9 @@ export type Categoria = (typeof CATEGORIAS)[number];
 /** RN-16: categoría con la que arranca un gasto variable mientras no haya otra. */
 export const CATEGORIA_POR_DEFECTO: Categoria = 'Otros';
 
+/** P09 (D-N2): categoría con la que arranca un gasto fijo nuevo mientras no haya otra. */
+export const CATEGORIA_POR_DEFECTO_FIJO: Categoria = 'Hogar';
+
 const esCategoria = (valor: string): valor is Categoria =>
   (CATEGORIAS as readonly string[]).includes(valor);
 

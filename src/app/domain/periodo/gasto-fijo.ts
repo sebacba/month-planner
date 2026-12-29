@@ -1,13 +1,19 @@
 import { FijoEnFecha } from '../calculo/formulas/fijos';
+import { Categoria } from '../catalogo/categoria';
 import { Concepto } from '../catalogo/concepto';
 import { FechaLocal } from '../shared/fecha-local';
 import { Monto } from '../shared/monto';
 import { ReglaNegocioError } from '../shared/regla-negocio.error';
 import { EstadoFijo } from './estado-fijo';
 
+/** RN-11: mensaje del monto real. P08 lo usa para ubicarlo, porque el estimado comparte la regla. */
+export const MENSAJE_REAL_MAYOR_A_CERO = 'El monto real tiene que ser mayor a cero.';
+
 export interface DatosGastoFijo {
   id: string;
   concepto: Concepto;
+  /** RN-33: exactamente una categoría de la lista cerrada. */
+  categoria: Categoria;
   estimado: Monto;
   fechaAlta: FechaLocal;
   estado: EstadoFijo;
@@ -21,7 +27,8 @@ export class GastoFijo {
   private constructor(
     readonly id: string,
     readonly concepto: Concepto,
-    readonly estimado: Monto,
+    readonly categoria: Categoria,
+    private _estimado: Monto,
     readonly fechaAlta: FechaLocal,
     private _estado: EstadoFijo,
   ) {}
@@ -31,14 +38,36 @@ export class GastoFijo {
   }
 
   static reconstituir(datos: DatosGastoFijo): GastoFijo {
-    if (datos.estimado.esNegativo()) {
+    GastoFijo.verificarEstimado(datos.estimado);
+    return new GastoFijo(
+      datos.id,
+      datos.concepto,
+      datos.categoria,
+      datos.estimado,
+      datos.fechaAlta,
+      datos.estado,
+    );
+  }
+
+  /** RN-11: el estimado de un fijo (y el de un elemento de la plantilla) es ≥ 0. */
+  static verificarEstimado(estimado: Monto): void {
+    if (estimado.esNegativo()) {
       throw new ReglaNegocioError('RN-11', 'Ingresá un monto estimado válido (puede ser cero).');
     }
-    return new GastoFijo(datos.id, datos.concepto, datos.estimado, datos.fechaAlta, datos.estado);
+  }
+
+  get estimado(): Monto {
+    return this._estimado;
   }
 
   get estado(): EstadoFijo {
     return this._estado;
+  }
+
+  /** RN-11: P08 permite corregir el monto estimado (≥ 0) en cualquier estado. */
+  cambiarEstimado(estimado: Monto): void {
+    GastoFijo.verificarEstimado(estimado);
+    this._estimado = estimado;
   }
 
   /** RN-10: registra el pago. Sin monto real, se toma el estimado. */
@@ -47,7 +76,7 @@ export class GastoFijo {
       throw new ReglaNegocioError('RN-09', 'Solo se puede pagar un gasto fijo pendiente.');
     }
     if (!real.esPositivo()) {
-      throw new ReglaNegocioError('RN-11', 'El monto real tiene que ser mayor a cero.');
+      throw new ReglaNegocioError('RN-11', MENSAJE_REAL_MAYOR_A_CERO);
     }
     this._estado = { tipo: 'pagado', real, fechaPago: fecha };
   }

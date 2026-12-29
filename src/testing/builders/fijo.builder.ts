@@ -1,3 +1,4 @@
+import { Categoria } from '../../app/domain/catalogo/categoria';
 import { Concepto } from '../../app/domain/catalogo/concepto';
 import { EstadoFijo } from '../../app/domain/periodo/estado-fijo';
 import { GastoFijo } from '../../app/domain/periodo/gasto-fijo';
@@ -5,11 +6,12 @@ import { fecha, pesos } from '../fechas';
 
 /**
  * Builder de gastos fijos (arquitectura §9.4).
- * Montos en pesos y fechas en ISO. Por defecto: "Fijo" de $ 10.000, pendiente, con alta el 01/11/2026.
+ * Montos en pesos y fechas en ISO. Por defecto: "Fijo" de $ 10.000, de "Hogar", pendiente, con alta el 01/11/2026.
  */
 export class FijoBuilder {
   private _id = 'fijo-1';
   private _concepto = 'Fijo';
+  private _categoria: Categoria = 'Hogar';
   private _estimado = 10_000;
   private _fechaAlta = '2026-11-01';
   private _estado: EstadoFijo = { tipo: 'pendiente' };
@@ -21,6 +23,11 @@ export class FijoBuilder {
 
   concepto(texto: string): this {
     this._concepto = texto;
+    return this;
+  }
+
+  categoria(categoria: Categoria): this {
+    this._categoria = categoria;
     return this;
   }
 
@@ -48,6 +55,7 @@ export class FijoBuilder {
     return GastoFijo.reconstituir({
       id: this._id,
       concepto: Concepto.crear(this._concepto),
+      categoria: this._categoria,
       estimado: pesos(this._estimado),
       fechaAlta: fecha(this._fechaAlta),
       estado: this._estado,

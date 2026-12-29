@@ -230,6 +230,16 @@ ion-button.destructivo {
   --box-shadow: none;
 }
 
+/* Mensaje temporal (diseño funcional §2.4). El borde lo separa del fondo de la app en modo oscuro. */
+ion-toast.mensaje-temporal {
+  --background: var(--mp-mensaje-fondo);
+  --color: var(--mp-mensaje-texto);
+  --button-color: var(--mp-mensaje-accion);
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: color-mix(in srgb, var(--mp-mensaje-texto) 35%, transparent);
+}
+
 /* Botón "Eliminar" del diálogo de confirmación (RN-31). */
 ion-alert .boton-destructivo {
   color: var(--mp-bad) !important;

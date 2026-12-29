@@ -25,9 +25,9 @@ describe('PeriodoStore', () => {
   it('RN-41: al registrar un ingreso, el panel se recalcula al instante', async () => {
     const { store } = await preparar();
     await store.recargarPanel();
-    expect(store.panel()?.avisos).toEqual(['cargar-ingresos']);
+    expect(store.panel()?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos']);
     await store.registrarIngreso({ monto: 17_000_000, concepto: 'Sueldo' });
-    expect(store.panel()?.avisos).toEqual([]);
+    expect(store.panel()?.avisos).toEqual(['cargar-fijos']);
     expect(store.panel()?.dia.saldo).toBeCloseToPesos(10_000);
   });
 
@@ -88,9 +88,9 @@ describe('PeriodoStore', () => {
     it('RN-31, RN-41: eliminar el único ingreso vuelve a mostrar el aviso; deshacer lo restaura', async () => {
       const { store } = await conMovimientos();
       const deshacer = await store.eliminarIngreso('id-1');
-      expect(store.panel()?.avisos).toEqual(['cargar-ingresos']);
+      expect(store.panel()?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos']);
       await deshacer();
-      expect(store.panel()?.avisos).toEqual([]);
+      expect(store.panel()?.avisos).toEqual(['cargar-fijos']);
       expect(store.movimientos()?.ingresos.map((i) => i.id)).toEqual(['id-1']);
     });
   });
@@ -109,7 +109,7 @@ describe('PeriodoStore', () => {
     await expect(store.registrarIngreso({ monto: 0, concepto: 'Sueldo' })).rejects.toMatchObject({
       codigo: 'RN-14',
     });
-    expect(store.panel()?.avisos).toEqual(['cargar-ingresos']);
+    expect(store.panel()?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos']);
   });
 
   describe('Conceptos (H3.3)', () => {
@@ -152,6 +152,120 @@ describe('PeriodoStore', () => {
       expect((await store.sugerirConceptos('gasto', 'piz')).sugerencias).toEqual([
         { texto: 'Pizza', usos: 1, categoria: 'Salidas' },
       ]);
+    });
+  });
+
+  describe('Fijos (H4.2 a H4.5)', () => {
+    const conSueldo = async () => {
+      const r = await preparar();
+      await r.store.registrarIngreso({
+        monto: 30_000_000,
+        concepto: 'Sueldo',
+        fecha: '2026-11-01',
+      });
+      return r;
+    };
+    const alquiler = {
+      concepto: 'Alquiler',
+      estimado: 14_000_000,
+      categoria: 'Hogar',
+      enPlantilla: true,
+    };
+
+    it('carga los fijos del período abierto', async () => {
+      const { store } = await preparar();
+      expect(store.fijos()).toBeNull();
+      await store.recargarFijos();
+      expect(store.fijos()?.sinFijos).toBe(true);
+      expect(store.fijos()?.fijos).toEqual([]);
+    });
+
+    it('RN-41, RN-13: agregar un fijo recalcula Hoy y Fijos al instante', async () => {
+      const { store } = await conSueldo();
+      const fijo = await store.agregarFijo(alquiler);
+      expect(fijo.concepto.texto).toBe('Alquiler');
+      expect(store.panel()?.avisos).toEqual([]);
+      expect(store.panel()?.dia.fijosComprometidos).toBe(14_000_000);
+      expect(store.fijos()?.sinFijos).toBe(false);
+      expect(store.fijos()?.totales).toEqual({ estimado: 14_000_000, real: 0 });
+    });
+
+    it('RN-07: con la casilla tildada, el fijo queda en la plantilla', async () => {
+      const { store, puertos } = await conSueldo();
+      await store.agregarFijo(alquiler);
+      expect((await puertos.plantilla.obtener()).items.map((i) => i.concepto.texto)).toEqual([
+        'Alquiler',
+      ]);
+    });
+
+    it('RN-12: pagar por menos de lo estimado devuelve la diferencia y sube el presupuesto de hoy', async () => {
+      const { store } = await conSueldo();
+      const fijo = await store.agregarFijo(alquiler);
+      const antes = store.panel()?.dia.presupuesto ?? 0;
+      const r = await store.editarFijo(fijo.id, { estimado: 14_000_000, real: 13_000_000 });
+      expect(r).toEqual({ concepto: 'Alquiler', diferencia: { tipo: 'menos', monto: 1_000_000 } });
+      expect((store.panel()?.dia.presupuesto ?? 0) - antes).toBeCloseTo(1_000_000 / 17);
+      expect(store.fijos()?.totales.real).toBe(13_000_000);
+    });
+
+    it('RN-31, RN-09: omitir devuelve lo liberado y «Deshacer» lo vuelve a contar', async () => {
+      const { store } = await conSueldo();
+      const fijo = await store.agregarFijo(alquiler);
+      const omision = await store.omitirFijo(fijo.id);
+      expect(omision.concepto).toBe('Alquiler');
+      expect(omision.liberado).toBe(14_000_000);
+      expect(store.panel()?.dia.fijosComprometidos).toBe(0);
+      expect(store.fijos()?.fijos[0]?.estado).toBe('omitido');
+      await omision.deshacer();
+      expect(store.panel()?.dia.fijosComprometidos).toBe(14_000_000);
+      expect(store.fijos()?.fijos[0]?.estado).toBe('pendiente');
+    });
+
+    it('RN-09: un «Deshacer» tardío no borra el pago cargado después de volver a incluir el fijo', async () => {
+      const { store } = await conSueldo();
+      const fijo = await store.agregarFijo(alquiler);
+      const omision = await store.omitirFijo(fijo.id);
+      await store.incluirFijo(fijo.id);
+      await store.editarFijo(fijo.id, { estimado: 14_000_000, real: 13_000_000 });
+      await expect(omision.deshacer()).rejects.toMatchObject({ codigo: 'RN-09' });
+      await store.recargarFijos();
+      expect(store.fijos()?.fijos[0]).toMatchObject({ estado: 'pagado', real: 13_000_000 });
+      expect(store.fijos()?.totales.real).toBe(13_000_000);
+    });
+
+    it('RN-09: «Incluir este mes» vuelve a contar un fijo omitido', async () => {
+      const { store } = await conSueldo();
+      const fijo = await store.agregarFijo(alquiler);
+      await store.omitirFijo(fijo.id);
+      await store.incluirFijo(fijo.id);
+      expect(store.fijos()?.fijos[0]?.estado).toBe('pendiente');
+      expect(store.panel()?.dia.fijosComprometidos).toBe(14_000_000);
+    });
+
+    it('RN-17: un ingreso registrado desde Hoy también recalcula Fijos', async () => {
+      const { store } = await preparar();
+      await store.recargarFijos();
+      await store.agregarFijo(alquiler);
+      await store.registrarIngreso({ monto: 100, concepto: 'Venta' });
+      expect(store.fijos()?.fijos).toHaveLength(1);
+    });
+
+    it('un fijo inválido no cambia Fijos y propaga el error de la regla', async () => {
+      const { store } = await conSueldo();
+      await store.recargarFijos();
+      await expect(store.agregarFijo({ ...alquiler, concepto: '' })).rejects.toMatchObject({
+        codigo: 'RN-29',
+      });
+      expect(store.fijos()?.sinFijos).toBe(true);
+    });
+
+    it('D-T2, D-N2: en P09 (contexto fijo) sugiere con la categoría del fijo', async () => {
+      const { store } = await conSueldo();
+      await store.agregarFijo({ ...alquiler, categoria: 'Educación' });
+      expect(await store.sugerirConceptos('gasto', 'alq', 'fijo')).toEqual({
+        sugerencias: [{ texto: 'Alquiler', usos: 1, categoria: 'Educación' }],
+        conceptoNuevo: true,
+      });
     });
   });
 });

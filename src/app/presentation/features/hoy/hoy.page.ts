@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { IonButton, IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline } from 'ionicons/icons';
 import { GastoDto } from '../../../application/dto/gasto.dto';
 import { CausaDisponibleNegativo } from '../../../domain/calculo/formulas';
 import { PeriodoStore } from '../../state/periodo.store';
+import { AvisoFijosComponent } from '../../ui/aviso-fijos.component';
 import { FechaPipe } from '../../ui/fecha.pipe';
 import { GastoItemComponent } from '../../ui/gasto-item.component';
 import { HojasService } from '../../ui/hojas.service';
@@ -22,7 +24,7 @@ const CAUSAS: Readonly<Record<CausaDisponibleNegativo, string>> = {
 
 /**
  * P02 — Hoy (F07): encabezado, «+ Ingreso» y «+ Gasto», alerta de disponible negativo (RN-22)
- * o aviso de ingresos (RN-41), tarjeta principal y últimos días (ocultos sin ingresos, O3),
+ * o aviso de ingresos y aviso de fijos (RN-41), tarjeta principal y últimos días (ocultos sin ingresos, O3),
  * disponible del período, días restantes y gastos de hoy.
  */
 @Component({
@@ -35,6 +37,7 @@ const CAUSAS: Readonly<Record<CausaDisponibleNegativo, string>> = {
     FechaPipe,
     SemaforoPillComponent,
     GastoItemComponent,
+    AvisoFijosComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hoy.page.html',
@@ -43,6 +46,7 @@ const CAUSAS: Readonly<Record<CausaDisponibleNegativo, string>> = {
 export class HoyPage implements OnInit {
   private readonly store = inject(PeriodoStore);
   private readonly hojas = inject(HojasService);
+  private readonly router = inject(Router);
 
   protected readonly panel = this.store.panel;
   protected readonly etiquetas = ETIQUETAS_SEMAFORO;
@@ -73,6 +77,11 @@ export class HoyPage implements OnInit {
       hoy: panel.hoy,
     });
     if (guardado) await this.store.recargarPanel();
+  }
+
+  /** RN-41: en Hoy, el aviso de fijos lleva a la pestaña Fijos. */
+  protected irAFijos(): void {
+    void this.router.navigateByUrl('/fijos');
   }
 
   protected async nuevoGasto(): Promise<void> {

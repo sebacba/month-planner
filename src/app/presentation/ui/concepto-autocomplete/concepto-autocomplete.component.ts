@@ -8,7 +8,11 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { SugerenciaDto, SugerenciasDto } from '../../../application/dto/sugerencia.dto';
+import {
+  ContextoConcepto,
+  SugerenciaDto,
+  SugerenciasDto,
+} from '../../../application/dto/sugerencia.dto';
 import { TipoConcepto } from '../../../domain/catalogo/catalogo-conceptos';
 import { Categoria } from '../../../domain/catalogo/categoria';
 import { limpiarTexto } from '../../../domain/shared/texto-normalizado';
@@ -22,7 +26,10 @@ export interface ConceptoElegido {
   readonly texto: string;
   /** RN-37: `true` si eligió «Usar «texto»». */
   readonly nuevo: boolean;
-  /** RN-16: en los gastos, la categoría sugerida para el concepto elegido. */
+  /**
+   * En los gastos, la categoría sugerida para el concepto elegido (RN-16 en P05, D-N2 en P09).
+   * En P09 falta si el concepto no tiene historial: la hoja deja la categoría que ya estaba.
+   */
   readonly categoria?: Categoria;
 }
 
@@ -151,6 +158,8 @@ export class ConceptoAutocompleteComponent {
   readonly etiqueta = input.required<string>();
   /** RN-35: de qué catálogo sugiere. */
   readonly tipo = input.required<TipoConcepto>();
+  /** D-T2: para qué se pide el concepto; en P09 (`fijo`), la categoría sugerida sigue D-N2. */
+  readonly contexto = input<ContextoConcepto>('variable');
   readonly placeholder = input('');
   readonly conError = input(false);
   /** Texto del campo. */
@@ -203,10 +212,11 @@ export class ConceptoAutocompleteComponent {
   }
 
   private async buscar(texto: string, busqueda: number): Promise<void> {
-    const { sugerencias, conceptoNuevo }: SugerenciasDto = await this.store.sugerirConceptos(
-      this.tipo(),
-      texto,
-    );
+    const contexto = this.contexto();
+    // `variable` es el contexto por defecto de la consulta: solo P09 lo indica.
+    const { sugerencias, conceptoNuevo }: SugerenciasDto = await (contexto === 'variable'
+      ? this.store.sugerirConceptos(this.tipo(), texto)
+      : this.store.sugerirConceptos(this.tipo(), texto, contexto));
     if (busqueda !== this.busqueda) return;
     this.lista.set({ sugerencias, usar: conceptoNuevo ? limpiarTexto(texto) : null });
   }

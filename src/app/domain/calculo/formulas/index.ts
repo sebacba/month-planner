@@ -21,4 +21,4 @@ export const Formulas = {
 export type { CausaDisponibleNegativo, Semaforo } from './alertas';
 export type { ConceptoConUsos } from './conceptos';
 export type { TerminosDia } from './dia';
-export type { FijoEnFecha } from './fijos';
+export type { DiferenciaPago, FijoEnFecha, TotalesFijos } from './fijos';

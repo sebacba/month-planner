@@ -65,4 +65,23 @@ describe('P03 — Cómo se calcula hoy', () => {
     fireEvent.click(screen.getByText('Entendido'));
     expect(modal.dismiss).toHaveBeenCalled();
   });
+
+  it('H4.5, RN-12: la línea de fijos muestra lo comprometido, con el real de los pagados', async () => {
+    const conLuzPagada = CalculadoraPresupuesto.calcularDia(
+      unPeriodo()
+        .hasta('2026-11-30')
+        .conIngreso('2026-11-01', 300_000)
+        .conFijo((f) => f.estimado(140_000))
+        .conFijo((f) => f.estimado(10_000).pagado(8_000, '2026-11-03'))
+        .build(),
+      fecha('2026-11-03'),
+    );
+    const modal = { dismiss: vi.fn().mockResolvedValue(true) };
+    await render(DesgloseSheetComponent, {
+      inputs: { dia: conLuzPagada, finEstimado: fecha('2026-11-30') },
+      providers: [provideIonicAngular({}), { provide: ModalController, useValue: modal }],
+    });
+    expect(valor('Gastos fijos comprometidos')).toBe('$ 148.000');
+    expect(valor('Disponible al empezar el día')).toBe('$ 152.000');
+  });
 });

@@ -1,0 +1,61 @@
+/* Tabla de fijos (P07): el concepto se parte en varias líneas y los montos quedan alineados. */
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 92px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
+  background: none;
+  color: var(--mp-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+button.fila {
+  cursor: pointer;
+}
+
+.encabezado,
+.total {
+  min-height: 44px;
+  background: color-mix(in srgb, var(--mp-ok) 12%, var(--mp-surface));
+}
+
+.encabezado {
+  color: var(--mp-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.total {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.importe {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.titulo {
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vacio {
+  border-bottom: 1px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
+}

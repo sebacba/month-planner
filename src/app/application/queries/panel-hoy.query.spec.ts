@@ -28,13 +28,15 @@ describe('PanelHoyQuery', () => {
 
   it('RN-41: sin ingresos, muestra el aviso "Cargá tus ingresos del mes" y oculta la tarjeta (O3)', async () => {
     const panel = await consultar('2026-11-14');
-    expect(panel?.avisos).toEqual(['cargar-ingresos']);
+    // H4.2: sin fijos, también avisa de los fijos, debajo del de ingresos.
+    expect(panel?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos']);
     expect(panel?.mostrarTarjeta).toBe(false);
   });
 
   it('RN-41: con el primer ingreso, el aviso desaparece y se muestra la tarjeta', async () => {
     const panel = await consultar('2026-11-14', unPeriodo().conIngreso('2026-11-14', 170_000));
-    expect(panel?.avisos).toEqual([]);
+    // H4.2: queda el de fijos, porque el período todavía no tiene ninguno.
+    expect(panel?.avisos).toEqual(['cargar-fijos']);
     expect(panel?.mostrarTarjeta).toBe(true);
   });
 
@@ -61,6 +63,67 @@ describe('PanelHoyQuery', () => {
         .conGasto('2026-11-02', 7_000),
     );
     expect(panel?.dia.presupuesto).toBeCloseToPesos(5_035.71, 2);
+  });
+
+  describe('RN-41: aviso "Cargá tus gastos fijos del mes" (H4.2)', () => {
+    it('sin fijos, avisa debajo del aviso de ingresos', async () => {
+      const panel = await consultar('2026-11-14');
+      expect(panel?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos']);
+    });
+
+    it('con ingresos y sin fijos, queda solo el aviso de fijos', async () => {
+      const panel = await consultar('2026-11-14', unPeriodo().conIngreso('2026-11-01', 1_000));
+      expect(panel?.avisos).toEqual(['cargar-fijos']);
+    });
+
+    it('con el primer fijo, el aviso desaparece', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        unPeriodo().conIngreso('2026-11-01', 1_000).conFijo(),
+      );
+      expect(panel?.avisos).toEqual([]);
+    });
+
+    it('un fijo omitido alcanza para que el aviso desaparezca', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        unPeriodo().conFijo((f) => f.omitido()),
+      );
+      expect(panel?.avisos).toEqual(['cargar-ingresos']);
+    });
+  });
+
+  describe('H4.5: los fijos en el presupuesto (RN-12, RN-13)', () => {
+    const conLuz = (luz: (p: ReturnType<typeof unPeriodo>) => ReturnType<typeof unPeriodo>) =>
+      luz(unPeriodo().desde('2026-11-01').hasta('2026-11-30').conIngreso('2026-11-01', 300_000));
+
+    it('RN-13: el presupuesto descuenta los fijos comprometidos', async () => {
+      const panel = await consultar(
+        '2026-11-01',
+        conLuz((p) => p.conFijo((f) => f.estimado(150_000))),
+      );
+      expect(panel?.dia.fijosComprometidos).toBe(15_000_000);
+      expect(panel?.dia.presupuesto).toBeCloseToPesos(5_000);
+    });
+
+    it('RN-12: pagar un fijo por menos de lo estimado sube el presupuesto desde la fecha de pago', async () => {
+      const periodo = () =>
+        conLuz((p) => p.conFijo((f) => f.estimado(10_000).pagado(8_000, '2026-11-03')));
+      const antes = await consultar('2026-11-02', periodo());
+      const desde = await consultar('2026-11-03', periodo());
+      expect(antes?.dia.fijosComprometidos).toBe(1_000_000);
+      expect(desde?.dia.fijosComprometidos).toBe(800_000);
+      expect(desde?.dia.presupuesto).toBeCloseToPesos(292_000 / 28);
+    });
+
+    it('RN-12: un fijo agregado hoy cuenta desde hoy', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        conLuz((p) => p.conFijo((f) => f.estimado(17_000).desde('2026-11-14'))),
+      );
+      expect(panel?.dia.fijosComprometidos).toBe(1_700_000);
+      expect(panel?.dia.presupuesto).toBeCloseToPesos(283_000 / 17);
+    });
   });
 
   describe('RN-22: alerta de disponible negativo', () => {
@@ -100,7 +163,7 @@ describe('PanelHoyQuery', () => {
     it('RN-41: sin ingresos, el aviso de ingresos va en lugar de la alerta', async () => {
       const panel = await consultar('2026-11-14', unPeriodo().conGasto('2026-11-14', 1_000));
       expect(panel?.dia.disponiblePeriodo).toBeLessThan(0);
-      expect(panel?.avisos).toEqual(['cargar-ingresos']);
+      expect(panel?.avisos).toEqual(['cargar-ingresos', 'cargar-fijos']);
       expect(panel?.alerta).toBeNull();
     });
   });

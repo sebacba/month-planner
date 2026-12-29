@@ -3,8 +3,8 @@ import { CausaDisponibleNegativo, Semaforo } from '../../domain/calculo/formulas
 import { FechaLocal } from '../../domain/shared/fecha-local';
 import { GastoDto } from './gasto.dto';
 
-/** Avisos de carga inicial del panel Hoy (RN-41). El de fijos llega en la iteración 4. */
-export type AvisoPanel = 'cargar-ingresos';
+/** Avisos de carga inicial del panel Hoy (RN-41), en el orden en que se muestran. */
+export type AvisoPanel = 'cargar-ingresos' | 'cargar-fijos';
 
 /** Un cuadrado de "Últimos días": la fecha y el semáforo de su saldo (RN-21). */
 export interface DiaSemaforoDto {

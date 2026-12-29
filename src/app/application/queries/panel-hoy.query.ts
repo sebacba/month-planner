@@ -22,7 +22,9 @@ export class PanelHoyQuery {
     if (periodo === null) return null;
     const hoy = this.reloj.hoy();
     const tieneIngresos = periodo.tieneIngresos();
-    const avisos: AvisoPanel[] = tieneIngresos ? [] : ['cargar-ingresos'];
+    const avisos: AvisoPanel[] = [];
+    if (!tieneIngresos) avisos.push('cargar-ingresos');
+    if (!periodo.tieneFijos()) avisos.push('cargar-fijos');
     const dia = CalculadoraPresupuesto.calcularDia(periodo, hoy);
     return {
       nombre: periodo.nombre(),

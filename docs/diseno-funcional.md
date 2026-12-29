@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Diseño funcional del MVP (pantallas, flujos y comportamiento) |
-| **Versión** | 1.4 |
-| **Fecha** | 29/11/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.2 a v1.4 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.9 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.9 (aprobado) |
+| **Versión** | 1.5 |
+| **Fecha** | 28/12/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.2 a v1.5 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.10 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.10 (aprobado) |
 | **Prototipo** | Artefacto "Month Planner", versión 9 |
 
 ---
@@ -60,6 +60,9 @@ Fondo verde claro y naranja terracota sobrio para los elementos que se pueden to
 | `ok` | `#2E7639` | `#6CC97A` | Semáforo verde ("En ritmo") |
 | `warn` | `#876500` | `#DDBE4E` | Semáforo amarillo ("Al límite"), avisos de atención |
 | `bad` | `#AE2447` | `#EF859C` | Semáforo rojo ("Te pasaste"), alertas, acciones destructivas |
+| `mensaje-fondo` | `#333333` | `#333333` | Banda del mensaje temporal |
+| `mensaje-texto` | `#F2F2F2` | `#F2F2F2` | Texto del mensaje temporal |
+| `mensaje-accion` | `#E3935A` | `#E3935A` | "Deshacer" en el mensaje temporal |
 
 La app tiene que soportar **modo claro y oscuro**, según la configuración del teléfono.
 
@@ -74,16 +77,16 @@ Los montos usan **números tabulares** para que queden alineados en columnas.
 ### 2.4 Componentes
 | Componente | Aspecto | Dónde se usa |
 |---|---|---|
-| **Botón primario** | Fondo naranja, texto blanco | Acción principal: "Guardar", "+ Gasto", "Iniciar período", "Nuevo período" |
+| **Botón primario** | Fondo naranja; texto blanco en claro y casi negro (`#111B12`) en oscuro | Acción principal: "Guardar", "+ Gasto", "Iniciar período", "Nuevo período" |
 | **Botón secundario** | Fondo verde suave con borde | "+ Ingreso", "Agregar gasto fijo", "Cerrar período" (fuera del cierre) |
 | **Botón destructivo** | Fondo rosado, texto carmesí | "Eliminar", confirmación final de "Cerrar período" |
 | **Aviso informativo** | Banda naranja suave con ícono (!) | Avisos de carga inicial (RN-41) |
 | **Aviso de atención** | Banda amarilla | "Pasó el fin estimado", fijos sin monto real al cerrar |
 | **Alerta** | Banda carmesí | Disponible negativo, advertencia de cierre |
 | **Píldora de semáforo** | Texto y fondo del color del estado | "En ritmo", "Al límite", "Te pasaste" |
-| **Chips de categoría** | Píldoras; la elegida en naranja | Formularios de gasto y de fijo |
+| **Chips de categoría** | Píldoras; la elegida en naranja, con el mismo color de texto que el botón primario | Formularios de gasto y de fijo |
 | **Autocompletado** | Lista debajo del campo, con cantidad de usos y la opción "Usar «texto»" | Campo Concepto |
-| **Mensaje temporal (toast)** | Banda oscura abajo, desaparece sola; algunos con "Deshacer" | Confirmación de acciones |
+| **Mensaje temporal (toast)** | Banda oscura abajo, en claro y en oscuro, con borde fino y texto claro; desaparece sola; algunos con "Deshacer", en naranja claro | Confirmación de acciones |
 
 ### 2.5 Formatos
 | Dato | Formato | Ejemplo |
@@ -250,13 +253,14 @@ stateDiagram-v2
 **Propósito:** ver y administrar los compromisos del período con la misma lógica que la planilla (F03, D9).
 
 **Contenido**
-- **Aviso** "Cargá tus gastos fijos del mes…", solo si el período no tiene ningún fijo (RN-41). Al tocarlo se abre P09.
-- **Tabla** con las columnas **Concepto** (con la categoría debajo) · **Estimado** · **Real**:
+- **Aviso** "Cargá tus gastos fijos del mes…", solo si el período no tiene ningún fijo, ni siquiera omitido (RN-41). Al tocarlo se abre P09.
+- **Tabla** con las columnas **Concepto** (con la categoría debajo) · **Estimado** · **Real**, en el orden en que se cargaron los fijos. Un concepto largo se parte en varias líneas y los montos quedan alineados. Tocar un fijo abre P08:
   - Real vacío: se muestra "—" y cuenta el estimado.
   - Real cargado: se muestra el monto y cuenta el real desde la fecha de pago (RN-12).
   - Omitido: el estimado aparece tachado, Real dice "Omitido" y no cuenta.
+- **Estado vacío:** "Todavía no hay gastos fijos.", con el total y la nota en $ 0.
 - **Fila Total:** suma de los estimados de los fijos no omitidos y suma de los reales cargados.
-- **Nota:** "Hoy se descuentan $X del disponible…" con el monto comprometido de hoy (RN-13).
+- **Nota:** "Hoy se descuentan $X del disponible: el monto real de los fijos que ya cargaste y el estimado del resto. Tocá un fijo para cargar su monto real.", con el monto comprometido de hoy (RN-13).
 - Botón **Agregar gasto fijo**, que abre P09.
 
 **No se muestran** estados, agrupaciones ni vencimientos (RN-23 eliminada).
@@ -266,21 +270,27 @@ stateDiagram-v2
 ### P08 — Editar fijo (hoja)
 <img src="img/diseno-funcional/13-editar-fijo.png" width="300" alt="Edición de un gasto fijo">
 
+**Título:** el concepto, con la categoría debajo. Ninguno de los dos se edita.
+
 | Campo | Comportamiento |
 |---|---|
-| Monto estimado | Editable, debe ser ≥ 0 (RN-11). |
+| Monto estimado | Editable, debe ser ≥ 0 (RN-11). Se puede cambiar con el fijo sin pagar, pagado u omitido. No cambia la plantilla. |
 | Monto real | Vacío ("Sin cargar") mientras no se pagó. **Cargarlo equivale a pagar** el fijo y **borrarlo lo vuelve a pendiente** (RN-10). Debe ser > 0. |
-| Fecha de pago | Por defecto hoy. Rango: del inicio del período a hoy. |
+| Fecha de pago | Por defecto hoy. Rango: del inicio del período a hoy (RN-03, RN-04). Puede ser anterior a la fecha de alta del fijo. Solo se usa con el monto real cargado: sin él, una fecha vacía no impide guardar. |
 
 - **Nota fija:** "Mientras no cargues el monto real, se descuenta el estimado. Si borrás el monto real, vuelve a contar el estimado."
+- **Montos:** se formatean con separador de miles mientras se escriben (O2).
+- **Errores:** cada uno aparece debajo de su campo (§6.2), la hoja no se cierra y no se guarda ningún cambio. El error se va al corregir el campo.
 - **Acciones:**
-  - **Guardar** (primario).
-  - **Omitir este mes**: el fijo deja de contar, con "Deshacer" en el mensaje. Si está omitido, el botón dice **Incluir este mes** y la hoja oculta el monto real.
+  - **Guardar** (primario): guarda el estimado y el pago juntos.
+  - **Omitir este mes**: el fijo deja de contar, con "Deshacer" en el mensaje. Solo aparece si el fijo no tiene un monto real guardado: para omitir uno pagado, primero se borra el monto real y se guarda (RN-09).
+  - **Incluir este mes**: reemplaza a "Omitir este mes" si el fijo está omitido. En ese caso la hoja oculta el monto real, la fecha de pago y la nota fija; el estimado se sigue pudiendo editar.
+  - **"Deshacer"** solo vuelve a incluir un fijo que sigue omitido. Si mientras se ve el mensaje el fijo se incluyó y se pagó, tocarlo no hace nada, no borra el pago y no muestra ningún mensaje.
 - **Mensajes:**
   - "<Concepto>: $X menos de lo estimado, que vuelven a tu disponible."
   - "<Concepto>: $X más de lo estimado."
-  - "<Concepto> guardado."
-  - "<Concepto> omitido. Se liberan $X. [Deshacer]"
+  - "<Concepto> guardado.", si el real es igual al estimado o no hay monto real.
+  - "<Concepto> omitido. Se liberan $X. [Deshacer]", donde $X es lo que el fijo descontaba hoy.
   - "<Concepto> vuelve a contar este mes."
 
 ---
@@ -290,12 +300,19 @@ stateDiagram-v2
 
 | Campo | Obligatorio | Comportamiento |
 |---|---|---|
-| Concepto | Sí | Autocompletado del catálogo de gastos. Al elegir uno existente, propone su categoría. |
-| Monto estimado | Sí | ≥ 0. |
-| Categoría | Sí | Chips. Por defecto "Hogar". |
-| "Agregarlo también a la plantilla…" | — | Tildado por defecto. Si queda tildado, el fijo se copia en los próximos períodos (RN-07). |
+| Concepto | Sí | Autocompletado del catálogo de **gastos**, igual que en P05 (puntos 1, 2, 4 y 5). Texto de ejemplo: "Por ejemplo Internet". La categoría que propone se explica abajo. |
+| Monto estimado | Sí | ≥ 0 (RN-11). Se formatea mientras se escribe (O2). |
+| Categoría | Sí | 8 chips de la lista cerrada (RN-32, RN-33). Por defecto "Hogar". |
+| "Agregarlo también a la plantilla, para que aparezca en los próximos meses" | — | Casilla tildada por defecto. Si queda tildada, el fijo se copia en los próximos períodos (RN-07). Si la plantilla ya tiene un concepto equivalente, no se duplica: se actualizan su estimado y su categoría. |
+
+**Categoría propuesta** (visión v1.10, RN-16)
+1. Al elegir una sugerencia, la categoría pasa a la del **fijo más reciente** con ese concepto, de cualquier período. Si no hay ninguno, a la del último **gasto variable** con ese concepto. Reemplaza a la que se haya elegido a mano; después se puede cambiar.
+2. Si el concepto no tiene historial ("0 usos"), la categoría queda como estaba: "Hogar" o la elegida a mano.
+3. **«Usar «texto»»** tampoco cambia la categoría. Es distinto de P05, donde pasa a "Otros".
 
 - **Fecha de alta:** hoy (RN-08). El fijo empieza a contar desde hoy.
+- **Conceptos repetidos:** se permiten dos fijos con el mismo concepto en un período, por ejemplo dos cuotas.
+- **Acción:** **Agregar gasto fijo** (primario). Los errores aparecen debajo de su campo (§6.2) y la hoja no se cierra.
 - **Mensaje:** "<Concepto> agregado a los fijos".
 
 ---
@@ -424,7 +441,7 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | Ingreso sin concepto | Escribí un concepto, por ejemplo «Sueldo». |
 | Concepto de más de 40 caracteres (RN-39) | El concepto puede tener hasta 40 caracteres. El campo no deja escribir más, así que en la práctica no aparece. |
 | Fijo sin concepto | Escribí un concepto para el gasto fijo. |
-| Estimado inválido | Ingresá el monto estimado (puede ser cero). / Ingresá un monto estimado válido (puede ser cero). |
+| Estimado inválido | Vacío: Ingresá el monto estimado (puede ser cero). · Negativo: Ingresá un monto estimado válido (puede ser cero). El campo no deja escribir el signo menos, así que en la práctica el segundo no aparece. |
 | Real ≤ 0 | El monto real tiene que ser mayor a cero. |
 | Fecha de pago fuera de rango | La fecha de pago tiene que estar entre el dd/mm y el dd/mm. |
 | Cierre con fijos sin resolver | Cargá el monto real de esos fijos o confirmá que se cierren con el estimado. |
@@ -451,8 +468,8 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | P05 Gasto | F05, F06, F11 | RN-15, RN-16, RN-17, RN-29, RN-31, RN-32 a RN-39 |
 | P06 Movimientos | F04, F05 | RN-25 (arrastre informado) |
 | P07 Fijos | F02, F03 | RN-12, RN-13, RN-41 |
-| P08 Editar fijo | F03 | RN-09 a RN-12 |
-| P09 Nuevo fijo | F02, F03, F11 | RN-07, RN-08, RN-33 |
+| P08 Editar fijo | F03 | RN-03, RN-04, RN-09 a RN-12 |
+| P09 Nuevo fijo | F02, F03, F11 | RN-07, RN-08, RN-11, RN-16 (categoría propuesta), RN-29, RN-32 a RN-39 |
 | P10 Historial | F08 | RN-17, RN-19, RN-21 |
 | P11 Período cerrado | F01, F08 | RN-05, RN-45 |
 | P12 Fin estimado | F01 | RN-42, RN-45 |
@@ -477,7 +494,7 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | # | Observación | Propuesta para el MVP |
 |---|---|---|
 | O1 | Cuando el contenido no entraba en la pantalla, las listas se comprimían en vez de desplazarse (por ejemplo, el último fijo cortado). | **Corregido** en el prototipo (versión 9). Hay que cubrirlo con un test de interfaz. |
-| O2 | En "Editar fijo", el monto estimado se muestra sin separador de miles ("12000"). | Formatear los montos de los campos mientras se escribe. |
+| O2 | En "Editar fijo", el monto estimado se muestra sin separador de miles ("12000"). | **Resuelta:** los montos de los campos se formatean mientras se escriben, en los ingresos (iteración 1), los gastos (2) y los fijos (4). |
 | O3 | Con un período recién iniciado, el monto principal muestra "$ 0 · Al límite", lo que puede confundir. | **Resuelta (v1.1):** la tarjeta principal se oculta hasta que haya ingresos y queda solo el aviso de carga (P02). |
 | O4 | El título "Período del dd/mm al dd/mm" ocupa dos líneas en pantallas angostas. | Aceptable. Validar en dispositivos reales. |
 
@@ -493,3 +510,4 @@ P14 → **Reiniciar período** → el período vuelve con todos sus datos y se s
 | 1.2 | 22/11/2026 | Iteración 1: el orden de los avisos de P02 se alinea con la visión (F07): primero el de ingresos o la alerta de disponible negativo, después el de fijos y por último "Pasó el fin estimado". Se agrega el mensaje de RN-39 al catálogo (§6.2). Se actualizan las referencias a la visión v1.7 y a la arquitectura v1.7. |
 | 1.3 | 23/11/2026 | Iteración 2: la alerta "Disponible negativo" mira el disponible del período y aparece en el mismo momento (P02, §6.1; visión v1.8, RN-22). Sin ingresos, Hoy oculta la tarjeta y los "Últimos días", y muestra igual los gastos de hoy para poder corregirlos (P02, decisión del usuario). El estado vacío de los gastos de hoy usa el mismo "+" que el botón «+ Gasto». Se actualizan las referencias a la visión v1.8 y a la arquitectura v1.8. |
 | 1.4 | 29/11/2026 | Iteración 3: el autocompletado de P05 se alinea con las aclaraciones de la visión v1.9, sin cambios de comportamiento. Los usos se cuentan en todos los períodos y se muestra "0 usos"; la ñ se conserva; "piz" ofrece «Usar «piz»» junto a "Pizza"; elegir una sugerencia o «Usar» precompleta la categoría aunque se haya elegido otra, y borrar el concepto no la cambia; el alta implícita vale también en la edición y al guardar sin tocar «Usar»; la lista va debajo del campo y corre las categorías hacia abajo. P04 remite al mismo comportamiento. Se actualizan las referencias a la visión v1.9 y a la arquitectura v1.9. |
+| 1.5 | 28/12/2026 | Iteración 4: P07, P08 y P09 como quedaron construidas. P07: nota completa, estado vacío y orden de los fijos. P08: título y categoría sin edición, errores debajo de su campo, «Omitir este mes» solo sin monto real guardado, «Incluir este mes» sin monto real, fecha ni nota, y «Deshacer» que no borra un pago. P09: texto de la casilla, plantilla sin conceptos repetidos, categoría propuesta (con historial reemplaza a la elegida; sin historial o con «Usar» queda la que estaba) y dos fijos con el mismo concepto permitidos. Trazabilidad de P08 y P09 y O2 resuelta. Se actualizan las referencias a la visión v1.10 y a la arquitectura v1.10. §2.2 y §2.4: colores del mensaje temporal, iguales en los dos modos, y texto del botón primario y del chip elegido en modo oscuro. |

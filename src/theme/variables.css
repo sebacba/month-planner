@@ -29,6 +29,11 @@
   --mp-warn: #876500;
   --mp-bad: #ae2447;
 
+  /* Mensaje temporal (diseño funcional §2.4): banda oscura en los dos modos, no se redefine en oscuro */
+  --mp-mensaje-fondo: #333333;
+  --mp-mensaje-texto: #f2f2f2;
+  --mp-mensaje-accion: #e3935a;
+
   /* Tipografía (diseño funcional §2.3) */
   --mp-font-display: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
   --mp-font-text: 'Figtree', system-ui, sans-serif;
