@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.16 |
+| **Versión** | 1.17 |
 | **Fecha** | 30/12/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.16 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.17 |
 | **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.12 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.8 (aprobado) |
 | **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.13 (aprobado) |
 
@@ -143,7 +143,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ✅ Terminada |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ✅ Terminada |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ✅ Terminada |
-| 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | 🔍 En revisión del usuario |
+| 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ✅ Terminada |
 | 7 | `iteracion-7-android-en-el-telefono` | **MVP completo** instalado en tu teléfono Android, con SQLite | M1 (regresión) · **M3** · M2 (opcional) | ⏳ Pendiente |
 
 Estados: ⏳ Pendiente · 🔨 En curso · 🔍 En revisión del usuario · ✅ Terminada (prueba manual ok y mergeada).
@@ -1007,8 +1007,8 @@ Reabrir períodos anteriores al último (fuera del MVP) y SQLite nativo (iteraci
 - [x] Trazabilidad RN → test y documentación actualizadas
 - [x] Revisión del usuario: ok (30/12/2026)
 - [x] Prueba manual M1: ok (29 y 30/12/2026), hecha por el asistente en el Chrome del usuario
-- [ ] Commit, push y PR (usuario) con el CI en verde
-- [ ] Merge a `main` (usuario)
+- [x] Commit, push y PR (autorizado por el usuario) con el CI en verde (PR #6)
+- [x] Merge a `main` (autorizado por el usuario) (commit `21d0370`)
 
 ---
 
@@ -1295,3 +1295,4 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.14 | 29/12/2026 | La iteración 5 queda terminada (PR #5 mergeado, commit `c27e920`) y se marcan sus ítems del usuario. |
 | 1.15 | 29/12/2026 | Ejecución de la iteración 6, en modo orquestado: estado "En curso" (falta la prueba manual), resultado de la ejecución y checklist marcado, sin los ítems que dependen del usuario ni la prueba manual. Nuevas DT-50 a DT-59 (orden de cierre, Dexie versión 5, períodos cerrados completos y consulta de P11, recorrido del cierre, un guard por estado, «Deshacer» que caduca, gesto en las hojas largas, componentes y estilos compartidos, y agrupación por concepto) y preguntas resueltas 47 a 61. La tabla de tests sigue los nombres reales y la cobertura del alcance suma RN-45 y E2E-10 a E2E-13. Pendientes: resueltos los cinco asignados a la 6; la edición de la plantilla queda sin iteración; nuevos: migración en un navegador real, gesto en las otras hojas largas, mensajes que tapan botones o pestañas, rendimiento con muchos cerrados y uso en el teléfono. Bases: visión v1.12, diseño funcional v1.7 y arquitectura v1.12. |
 | 1.16 | 30/12/2026 | Prueba manual M1 de la iteración 6, hecha por el asistente en Chrome, y corrección 1: estado "En revisión del usuario", resultado con las dos rondas, la corrección, lo que quedó sin cubrir y la vuelta a `main`, y checklist con la prueba manual marcada. Cantidades de tests con el código definitivo (1260 unitarios y 150 e2e). Nueva DT-60 (una sola hoja a la vez), E2E-14 y preguntas resueltas 62 y 63, decididas por el orquestador. Pendientes: resuelta la migración en un navegador real; ampliados los mensajes que tapan botones, el número grande de Hoy y el contraste del naranja; nuevos: Atrás con una hoja abierta, toque perdido al cerrar una hoja, tres casos con dos pestañas (L3 a L5), observaciones de aspecto y redacción, `cargarReal` y dos diferencias viejas de la arquitectura. Bases: visión v1.12, diseño funcional v1.8 y arquitectura v1.13. |
+| 1.17 | 30/12/2026 | La iteración 6 queda terminada (PR #6 mergeado, commit `21d0370`) y se marcan sus ítems del usuario. |
