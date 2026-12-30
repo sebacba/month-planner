@@ -3,11 +3,11 @@
 | | |
 |---|---|
 | **Documento** | Plan de construcción del MVP: iteraciones, historias, tests y checklists |
-| **Versión** | 1.14 |
-| **Fecha** | 29/12/2026 |
-| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.14 |
-| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.11 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.6 (aprobado) |
-| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.11 (aprobado) |
+| **Versión** | 1.16 |
+| **Fecha** | 30/12/2026 |
+| **Estado** | ✅ Aprobado (14/11/2026), con los cambios de las v1.1 a v1.16 |
+| **Base funcional** | [`vision-y-alcance-mvp.md`](vision-y-alcance-mvp.md) v1.12 (aprobado) · [`diseno-funcional.md`](diseno-funcional.md) v1.8 (aprobado) |
+| **Base técnica** | [`arquitectura.md`](arquitectura.md) v1.13 (aprobado) |
 
 ---
 
@@ -143,7 +143,7 @@ Construir el MVP en **iteraciones cortas, cada una con una versión funcional** 
 | 3 | `iteracion-3-conceptos` | Conceptos con autocompletado y categoría sugerida | M1 | ✅ Terminada |
 | 4 | `iteracion-4-gastos-fijos` | Listado de fijos con estimado y real, plantilla, pagar y omitir | M1 | ✅ Terminada |
 | 5 | `iteracion-5-fin-estimado-e-historial` | Cambiar el fin estimado y ver el historial día por día | M1 | ✅ Terminada |
-| 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | ⏳ Pendiente |
+| 6 | `iteracion-6-cierre-y-nuevo-periodo` | Ciclo completo: cerrar, nuevo período con arrastre, reiniciar y consultar cerrados | M1 | 🔍 En revisión del usuario |
 | 7 | `iteracion-7-android-en-el-telefono` | **MVP completo** instalado en tu teléfono Android, con SQLite | M1 (regresión) · **M3** · M2 (opcional) | ⏳ Pendiente |
 
 Estados: ⏳ Pendiente · 🔨 En curso · 🔍 En revisión del usuario · ✅ Terminada (prueba manual ok y mergeada).
@@ -170,7 +170,7 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | 3 | F11 | P04, P05 (autocompletado) | RN-16, RN-34 a RN-39 | E2E-02, E2E-03 |
 | 4 | F02, F03 | P07, P08, P09 | RN-07 a RN-13, RN-22 (fijos), RN-41 (fijos) | E2E-04, E2E-01 (completo), E2E-10 (Fijos) |
 | 5 | F01 (fin estimado), F08 | P10 (período abierto), P12 | RN-17, RN-18, RN-42, RN-45 | E2E-09, E2E-10 (Historial) |
-| 6 | F01 (consulta), F09 | P10 (cerrados), P11, P13, P14 | RN-05, RN-06, RN-25 a RN-28, RN-40, RN-44 | E2E-05, E2E-08 |
+| 6 | F01 (consulta), F09 | P02, P03 y P06 (arrastre y cierre), P10 (cerrados), P11, P13, P14 | RN-05, RN-06, RN-25 a RN-28, RN-40, RN-44, RN-45 | E2E-05, E2E-08, E2E-10 (P11 y P13), E2E-11, E2E-12, E2E-13, E2E-14 |
 | 7 | F10 (nativo) | Todas, en el teléfono | RN-02 (índice en base), todas en regresión | Smoke en emulador (CI) |
 
 ---
@@ -214,7 +214,7 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | DT-33 | **«Guardar» de P08 es un solo caso de uso, `EditarFijo`**, en lugar de `PagarFijo`: en la misma unidad de trabajo cambia el estimado y paga, corrige el pago o vuelve a pendiente. `Periodo.editarFijo` es todo o nada: edita una copia y la reemplaza al final. `OmitirFijo` y `RevertirFijo` quedan aparte. | La hoja tiene un solo botón: con dos casos de uso, si el segundo fallaba quedaba guardado el primero. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.2 y §6.4) |
 | DT-34 | **La categoría propuesta en P09 sale de la misma `SugerirConceptosQuery`**, con un contexto `fijo` (`variable` por defecto), y de `SugeridorCategoria.sugerirParaFijo`, que devuelve `null` sin historial; en ese caso la sugerencia no trae `categoria` y la hoja conserva la que tenía. `TipoConcepto` no cambia. | Una sola consulta por tecla (DT-28) y el mismo catálogo de gastos (RN-35). P05 sigue igual. Preguntas resueltas 25 y 26. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.4 y §6.5) |
 | DT-35 | **Dexie, esquema versión 4:** tabla `plantilla` con clave `id`, sumada a `tablas`, y categoría en los gastos fijos. La migración pone "Otros" a los fijos que no la tienen. | DT-6. Los fijos todavía no tenían UI, así que en la práctica no hay ninguno sin categoría; "Otros" es el mismo criterio que DT-16. Sin `plantilla` en `tablas`, la unidad de trabajo no la abarcaría. | ✅ Aplicada (iteración 4, arquitectura v1.10 §7.2) |
-| DT-36 | **H4.1 se prueba con tests unitarios, de casos de uso y de contrato; el e2e llega con E2E-05, en la iteración 6.** | Hasta que se pueda cerrar un período no hay forma de iniciar otro desde la app, así que la copia de la plantilla no se ve en pantalla. | ✅ Aplicada (iteración 4); e2e pendiente (sección 12) |
+| DT-36 | **H4.1 se prueba con tests unitarios, de casos de uso y de contrato; el e2e llega con E2E-05, en la iteración 6.** | Hasta que se pueda cerrar un período no hay forma de iniciar otro desde la app, así que la copia de la plantilla no se ve en pantalla. | ✅ Aplicada (iteración 4); e2e hecho en la iteración 6 (E2E-05) |
 | DT-37 | **La arquitectura se alinea con las firmas del código:** `GastoFijo.pagar(fecha, real = estimado)` y `PlantillaFijos.generarFijos(inicio, nuevoId)`. | El real por defecto (RN-10) pide que sea el último parámetro, y el fin del período no hace falta para generar los fijos. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.1 y §6.3) |
 | DT-38 | **`GeneradorPeriodo` y `PlantillaFijos` reciben `nuevoId: () => string`.** | El dominio no puede importar el puerto `IdGenerator`, que es de la capa de aplicación. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.2) |
 | DT-39 | **Las cifras de los fijos salen de `formulas/fijos.ts`:** los totales de P07 (`totalesFijos`), la diferencia de P08 (`diferenciaPago`) y "Se liberan $X" (`comprometidoFijo` de hoy, antes de omitir). | DR-7: ninguna cuenta fuera de `formulas/`. | ✅ Aplicada (iteración 4, arquitectura v1.10 §6.3) |
@@ -228,6 +228,17 @@ El orden respeta lo acordado: primero el dominio de cálculo con el golden test 
 | DT-47 | **Un solo encabezado para Hoy y para Historial, `EncabezadoPeriodoComponent`**, que avisa con un *output*; cada página abre P12. | Igual que `AvisoFijosComponent` (DT-42): el componente de `ui/` no conoce las hojas. | ✅ Aplicada (iteración 5, arquitectura v1.11 §6.5) |
 | DT-48 | **Fondo al 10 % en las píldoras del semáforo (antes, 16 %) y en el aviso de atención.** | Con más fondo, el texto verde y el amarillo no llegaban en claro al contraste de 4,5 (DT-43). Cambia apenas el aspecto de Hoy. Lo exige `contraste.spec.ts`. | ✅ Aplicada (iteración 5, diseño funcional v1.6 §2.4) |
 | DT-49 | **e2e con el mismo `data-testid` en dos pestañas:** después de cambiar de pestaña, se espera a que la página anterior se oculte antes de usarlo. | Complementa DT-22. Durante la transición de Ionic las dos páginas están visibles: el test de los montos de 8 cifras tomaba el botón «Fin estimado» de Hoy, que se ocultaba enseguida, y se quedaba sin tiempo. | ✅ Aplicada (iteración 5, `e2e/historial.spec.ts`) |
+| DT-50 | **El período cerrado guarda su resultado, su decisión y un número de orden de cierre (`ordenCierre`).** El último cerrado es el de número mayor. | Puede haber dos cierres el mismo día (pregunta resuelta 55), y la hora del teléfono puede retroceder: con ella se podría reiniciar el período equivocado. No es una cifra que salga de los montos, así que RN-17 no aplica. | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.2 y §7.1) |
+| DT-51 | **Dexie versión 5:** completa con `null` los datos del cierre que falten, sin tablas ni índices nuevos. El *mapper* rechaza un período cerrado incompleto. | Ninguna versión anterior de la app podía cerrar períodos, así que la migración no inventa datos. | ✅ Aplicada (iteración 6, arquitectura v1.13 §7.2). Probada en Chrome con datos inventados de la versión 4: no se perdió ninguno |
+| DT-52 | **`PeriodoRepository.cerrados()` devuelve los períodos completos, y el detalle de P11 tiene su propia consulta, `PeriodoCerradoQuery`.** `HistorialQuery` sigue sin recibir un id (cambia lo previsto en DT-46). | El resumen que preveía la arquitectura no alcanzaba para el arrastre ni para reiniciar, y los datos de P11 son distintos de los de P10. | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.4) |
+| DT-53 | **P13 hace todo el recorrido del cierre** (cerrar, sacar el «Deshacer», cerrar la hoja e ir a P14), y toda entrada y salida de P14 reemplaza la página en el historial del navegador (`replaceUrl`). | P13 se abre desde Hoy y desde Historial: así el recorrido está una sola vez. Con `replaceUrl`, Atrás no saca de P14 (RN-44). | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.5) |
+| DT-54 | **Un guard por estado de la app** (`sinPeriodos`, `conPeriodoAbierto` y `recienCerrado`). | Con tres estados ya no alcanza con preguntar si hay un período abierto. Cada pantalla de entrada se ve solo en su estado. | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.5) |
+| DT-55 | **Un «Deshacer» de antes del cierre no sirve después:** `MensajesService.descartar` cierra todos los que estén a la vista, y el store cuenta los cierres para ignorar uno viejo. | Pregunta resuelta 53. Sin la cuenta, después de reiniciar el período un «Deshacer» viejo podría cambiarlo. | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.5) |
+| DT-56 | **El contenido de P11 y de P13 lleva la clase `ion-content-scroll-host`, y P11 tiene un margen lateral de 16 px.** | Sin la clase, deslizar el contenido movía la hoja en lugar de desplazarlo. Con 20 px, la tabla no entraba en 360 px con montos de 8 cifras. Comprobado en Chromium. | ✅ Aplicada (iteración 6, diseño funcional v1.7 §2.1 y P11) |
+| DT-57 | **Las píldoras y la tabla del Historial pasan a `ui/`** (`ConteoSemaforoComponent` y `TablaHistorialComponent`), y las filas salen de una sola función, `aHistorial`. | P10 y P11 muestran lo mismo de dos períodos distintos. | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.5) |
+| DT-58 | **Estilos compartidos en `cuenta.scss` (P03 y P13) y `casilla.scss` (P09 y P13).** | Son la misma cuenta y la misma casilla en dos hojas. | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.5) |
+| DT-59 | **`CalculadoraCierre` agrupa también por concepto dentro de cada categoría, aunque ninguna pantalla lo muestre.** | Lo piden RN-40 y la tabla de tests de esta iteración. P13 muestra solo las categorías, como el diseño. | ✅ Aplicada (iteración 6, arquitectura v1.12 §6.2) |
+| DT-60 | **`HojasService` admite una sola hoja a la vez:** mientras hay una abierta o abriéndose, otra apertura se descarta y devuelve `false`. Una hoja no puede abrir otra. | Un doble clic abría dos hojas, una sobre otra (L1 de la prueba manual). Corregirlo ahí cubre todas las hojas sin tocar las pantallas. Hoy ninguna hoja abre otra; si hiciera falta, se saca el registro de `HojasService`. | ✅ Aplicada (iteración 6, corrección 1; arquitectura v1.13 §6.5) |
 
 ---
 
@@ -923,15 +934,25 @@ Se arranca sin datos (ventana de incógnito, en un puerto que no sea el 8100) y 
 ### Tests que se escriben primero
 | Archivo | Casos principales |
 |---|---|
-| `formulas/cierre.spec.ts` | RN-28: resultado positivo, negativo y cero; RN-25: arrastre con «arrastrar» y con «descartar» |
+| `formulas/cierre.spec.ts`, `formulas/index.spec.ts` (amplía) | RN-28: resultado positivo, negativo y cero; RN-25: arrastre con «arrastrar» y con «descartar»; efecto, color, barras y orden de cierre |
 | `calculadora-cierre.spec.ts` | RN-40: agrupación categoría → concepto; estimado frente a real |
 | `periodo.spec.ts` (amplía) | RN-06: abierto → cerrado → abierto solo con reinicio; RN-27: pendientes al estimado; `reiniciar()` |
-| `cerrar-periodo.spec.ts`, `reiniciar-periodo.spec.ts`, `iniciar-periodo.spec.ts` (amplía) | Orquestación; no reiniciar con otro abierto; nuevo período con arrastre y plantilla |
+| `cerrar-periodo.spec.ts`, `reiniciar-periodo.spec.ts`, `iniciar-periodo.spec.ts` y `generador-periodo.spec.ts` (amplían) | Orquestación; no reiniciar con otro abierto; nuevo período con arrastre y plantilla |
 | `estado-app.query.spec.ts` (amplía) | RN-44: «post-cierre» |
-| `contracts/periodo-repository.contract.ts` (amplía) | Períodos cerrados; reinicio pone en `null` el cierre |
-| `cierre-sheet.spec.ts`, `post-cierre.page.spec.ts` | Validaciones visibles, opciones, bloqueo sin pestañas |
-| `e2e/cierre.spec.ts` | **E2E-05** |
+| `resumen-cierre.query.spec.ts`, `periodo-cerrado.query.spec.ts`, `historial.query.spec.ts`, `movimientos.query.spec.ts` y `panel-hoy.query.spec.ts` (amplían) | Datos de P13 y de P11, lista de cerrados y arrastre |
+| `contracts/periodo-repository.contract.ts` (amplía) | Períodos cerrados, del último al primero; reinicio pone en `null` el cierre |
+| `dexie-db.spec.ts`, `periodo.registro.spec.ts`, `dexie-periodo.repository.spec.ts` (amplían) | Migración a la versión 5 y datos del cierre |
+| `cierre.component.spec.ts`, `post-cierre.page.spec.ts` | Validaciones visibles, opciones, textos y recorrido |
+| `guards.spec.ts`, `app.spec.ts` (amplía) | Qué pantalla se ve en cada estado; bloqueo sin pestañas |
+| `periodo-cerrado.component.spec.ts`, `conteo-semaforo.component.spec.ts`, `tabla-historial.component.spec.ts` | P11 de solo lectura y componentes compartidos con P10 |
+| `periodo.store.spec.ts`, `mensajes.service.spec.ts` (amplían) | Cerrar, reiniciar y «Deshacer» que caduca al cerrar |
+| `hoy.page.spec.ts`, `historial.page.spec.ts`, `movimientos.page.spec.ts`, `desglose-sheet.component.spec.ts` (amplían) | Botón "Cerrar período", lista de cerrados, arrastre y textos con el fin estimado vencido |
+| `e2e/cierre.spec.ts` | **E2E-05**, **E2E-11** (bloqueo de P14) y **E2E-12** (arrastre negativo). En la corrección 1: un nombre de fijo largo y sin espacios se parte dentro del aviso de P13 |
 | `e2e/reinicio.spec.ts` | **E2E-08** |
+| `e2e/periodos-cerrados.spec.ts` | **E2E-13**: varios cierres el mismo día, orden y detalle |
+| `e2e/listas-largas.spec.ts`, `e2e/contraste.spec.ts`, `e2e/fin-estimado.spec.ts`, `e2e/historial.spec.ts` (amplían) | **E2E-10** (P11 y P13), contraste de lo nuevo y textos con el fin estimado vencido |
+| `hojas.service.spec.ts` (corrección 1) | Una sola hoja a la vez: dos aperturas seguidas, con una ya abierta, abrir otra al cerrarse, cierre durante la apertura y fallas al crearla o mostrarla; opciones y resultado de siempre |
+| `e2e/doble-clic.spec.ts` (corrección 1) | **E2E-14**: un doble clic en "Cerrar período" y en "+ Gasto" abre una sola hoja, y al terminar no queda ninguna |
 
 ### Fuera de alcance
 Reabrir períodos anteriores al último (fuera del MVP) y SQLite nativo (iteración 7).
@@ -947,17 +968,45 @@ Reabrir períodos anteriores al último (fuera del MVP) y SQLite nativo (iteraci
 3. **Historial:** el período cerrado aparece con su resultado y su detalle es de solo lectura.
 4. **Ciclo completo con fecha simulada:** iniciar, usar varios días, cerrar con resultado negativo y arrastre, y ver que el período nuevo arranca con menos disponible.
 
+### Resultado de la ejecución (29 y 30/12/2026)
+- **Modo de trabajo:** modo orquestado (sección 0), con una sesión por tarea. El usuario aceptó al empezar las decisiones 47 a 57. Los tests de las cuatro historias se escribieron juntos en la Tarea 3 y se vieron en rojo antes del código.
+- **Tests:** 1260 unitarios y de componentes (89 archivos) y 75 escenarios e2e en los dos perfiles (150 ejecuciones), con la corrección 1 incluida. Cobertura: dominio 100 % (27 archivos: 428/428 líneas, 182/182 ramas, 191/191 funciones, 479/479 sentencias), aplicación 100 % de líneas (98,9 % de ramas), infraestructura 100 % de líneas (90,5 % de ramas), presentación 99,0 % de líneas. Global: 99,1 % de líneas y 95,0 % de ramas.
+- **Rojo → verde (suite completa):** línea base de 1031 unitarios y 106 e2e. Con los tests nuevos y los esqueletos que compilan, 1250 unitarios (217 en rojo) y 144 e2e (40 en rojo). Los rojos unitarios bajaron de 217 a 96 (dominio, aplicación y persistencia), 21 (store, P13, P14, P02 y P03) y 0 (P10, P11 y P06). Los 12 unitarios nuevos que ya pasaban se comprobaron rompiendo lo que verifican. La corrección 1 sumó 10 unitarios (3 en rojo) y 3 escenarios e2e (6 ejecuciones, todas en rojo).
+- **Corrida final** (los pasos del CI): lint con capas sin violaciones, formato OK, 1260/1260, 150/150 e2e, build OK y `verificar:build` sin reloj simulado (30 archivos .js), con el código definitivo. El bundle inicial pesa 822,54 kB (193,10 kB transferidos), por debajo del aviso de 1 MB. Ninguna fórmula nueva fuera de `formulas/` (revisado a mano), sin tests salteados y sin `eslint-disable` nuevos.
+- **Tests existentes que cambiaron:** 11 expectativas que describían lo provisorio de la iteración 5 (el botón que no estaba, el texto del aviso y los días restantes, entre otras).
+- **Decisiones:** preguntas resueltas 47 a 63 y DT-50 a DT-60. La visión v1.12 aclara F09, RN-26, RN-27, RN-28 y RN-44, sin cambios de comportamiento, y el diseño funcional v1.8 describe las pantallas como quedaron.
+- **Error que se encontró antes de la prueba manual:** a los textos de P14 les quedaba un espacio al principio. Lo detectó un test y se corrigió.
+- **Casos conocidos:**
+  - Si se atrasa la fecha del teléfono, se puede cerrar un período con una fecha anterior a su inicio.
+  - No se midió el rendimiento con muchos períodos cerrados (arquitectura §7.3).
+  - Al abrir esta rama, la base de datos del navegador pasa a la versión 5. **Volver a `main` con esa base:** abrirla no pierde nada. Si hay un período cerrado y todavía no se eligió cómo seguir en P14, `main` no conoce ese estado y ofrece empezar el primer período: el arrastre se pierde recién al tocar "Iniciar período" ahí. El período cerrado y sus movimientos no se pierden. **Antes de volver a `main`, hay que elegir una opción en P14.**
+- **Prueba manual M1 (29 y 30/12/2026):** la hizo el asistente en el Chrome del usuario (Claude in Chrome), con ancho de teléfono (412 × 839 y 360 × 640), el mouse y datos inventados. El usuario la aprobó el 30/12/2026.
+  - **Ronda 1 (29/12), guía entera:** 98 pasos, 98 ✅ y 0 ❌. Incluye la migración de la versión 4 a la 5, sin pérdida de datos, y la vuelta a `main`. La pasada libre, fuera de la guía, encontró cinco hallazgos (L1 a L5); ninguno pierde datos.
+  - **Corrección 1 (29/12), con test first:**
+    - *L1, un doble clic abría dos hojas, una sobre otra.* Pasaba en todas las hojas, y ya pasaba en `main` (ahí se probó solo "+ Gasto"). En el cierre ocultaba la advertencia de P13 y dejaba una hoja sobre P14. Causa: `HojasService` no registraba que ya había una hoja abriéndose. Cambio: admite una sola a la vez (DT-60). Tests: E2E-14 y 10 unitarios en `hojas.service.spec.ts`.
+    - *L2, un nombre de fijo largo y sin espacios se salía del aviso de P13.* Causa: al aviso le faltaba el corte de palabras largas que ya tienen las otras pantallas. Cambio: `overflow-wrap: anywhere` en `cierre.component.scss`. Test: uno más en `e2e/cierre.spec.ts`.
+    - L3, L4 y L5 necesitan la app abierta en dos pestañas y no se corrigieron (sección 12).
+  - **Ronda 2 (29 y 30/12), guía completa con el código definitivo:** los 96 pasos con resultado esperado, 96 ✅ y 0 ❌. Los otros dos (6.8 y 6.9, la vuelta a `main` y de nuevo a esta rama) no tienen resultado esperado: se anotó lo que se vio, igual que en la ronda 1.
+  - **Comprobación de L1 y L2 en la ronda 2:** corregidos en todas las hojas. De 8 puntos, 7 ✅ y 1 ❌: un toque mientras otra hoja termina de bajar se pierde. No contradice ningún documento y queda como observación (sección 12).
+  - **Sin explicar:** una vez, la app se vio gris al menos 2 segundos al abrir un fijo, sin dejar de responder. No se repitió ni dejó errores en la consola.
+  - **Sin cubrir:**
+    - el dedo, el teclado y el botón Atrás de Android (iteración 7);
+    - el build de producción a mano: se probó el de desarrollo, que permite simular la fecha;
+    - los datos reales del usuario;
+    - montos de 9 cifras;
+    - 3 mensajes de la consola del paso 6.4 de la ronda 2, que no se llegaron a leer. El contador de errores dio 0 y después no apareció ninguno. En el resto de la ronda 2 no hubo errores de la app.
+
 ### Checklist de la iteración 6
-- [ ] Rama `iteracion-6-cierre-y-nuevo-periodo` creada desde `main`
-- [ ] Tests de cada historia escritos y vistos en rojo
-- [ ] H6.1 Cerrar el período (P13)
-- [ ] H6.2 Después del cierre: nuevo período y reinicio (P14)
-- [ ] H6.3 Períodos cerrados (P10, P11)
-- [ ] H6.4 Arrastre visible
-- [ ] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
-- [ ] Trazabilidad RN → test y documentación actualizadas
-- [ ] Revisión del usuario: ok
-- [ ] Prueba manual M1: ok
+- [x] Rama `iteracion-6-cierre-y-nuevo-periodo` creada desde `main`
+- [x] Tests de cada historia escritos y vistos en rojo
+- [x] H6.1 Cerrar el período (P13)
+- [x] H6.2 Después del cierre: nuevo período y reinicio (P14)
+- [x] H6.3 Períodos cerrados (P10, P11)
+- [x] H6.4 Arrastre visible
+- [x] Suite completa en verde, cobertura del dominio al 100 % y lint sin violaciones
+- [x] Trazabilidad RN → test y documentación actualizadas
+- [x] Revisión del usuario: ok (30/12/2026)
+- [x] Prueba manual M1: ok (29 y 30/12/2026), hecha por el asistente en el Chrome del usuario
 - [ ] Commit, push y PR (usuario) con el CI en verde
 - [ ] Merge a `main` (usuario)
 
@@ -1067,7 +1116,7 @@ Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por
 
 | Pendiente | Iteración | Cómo se resuelve |
 |---|---|---|
-| O1 — Listas que se comprimían | ✅ Resuelto (iteraciones 2 y 4) | Escenario E2E-10 en pantalla baja (360 × 640). Hecho en la iteración 2 para Movimientos y en la 4 para Fijos. |
+| O1 — Listas que se comprimían | ✅ Resuelto (iteraciones 2, 4, 5 y 6) | Escenario E2E-10 en pantalla baja (360 × 640). Hecho en la iteración 2 para Movimientos y en la 4 para Fijos, en la 5 para el Historial y en la 6 para P11 y P13. |
 | O2 — Formato de montos al escribir | ✅ Resuelto (iteraciones 1, 2 y 4) | `MontoInput` formatea con separador de miles mientras se escribe, en los ingresos, los gastos y los fijos. |
 | O3 — Tarjeta principal sin ingresos | ✅ Resuelto (iteración 1) | Se oculta hasta que haya ingresos (diseño funcional v1.1). |
 | O4 — Título largo del período | 1 (M1, pantalla angosta) y 7 (M3) | Revisión con el perfil de 360 × 640 y después en el teléfono; si hace falta, se ajusta el tamaño o el corte de línea. En la iteración 1 ocupa dos líneas en 360 px, igual que en el prototipo; aprobado en la prueba manual M1 (23/11/2026). Falta validarlo en el teléfono (M3). |
@@ -1075,27 +1124,46 @@ Se trabaja en este orden: **H7.6** (herramientas y teléfono), H7.1 a H7.4 y por
 | Qué documento manda ante contradicciones de comportamiento | ✅ Resuelto (v1.4) | Manda el documento de visión. Se corrigió el prompt de la sección 0 (pregunta resuelta 8). |
 | Presupuesto de tamaño del bundle inicial (DT-9) | ✅ Resuelto (iteración 2) | El aviso sube a 1 MB y el error queda en 1,5 MB (decisión del usuario). El bundle inicial pesa 803,54 kB. |
 | `npm audit`: 7 vulnerabilidades moderadas en herramientas de desarrollo (`typescript-eslint`, vía `angular-eslint`) | Cuando salga una versión corregida, a más tardar en la 7 | Vienen de la iteración 0 y no llegan a la app: `npm audit --omit=dev` no encuentra ninguna. Se actualizan `angular-eslint` y `typescript-eslint` cuando haya una versión compatible con la corrección, con la suite y el lint en verde. |
-| Spec propio de `catalogo.registro.ts` (y de `concepto-del-catalogo.ts`; desde la iteración 4, también de `plantilla.registro.ts`, `orden.ts` y `aviso-fijos.component.ts`), según la convención de un spec al lado de cada archivo (arquitectura §5) | A más tardar en la 7, junto con los *mappers* de SQLite | Hoy se cubren con las suites de contrato de los catálogos y de la plantilla, con los specs de los comandos y con los de Hoy y Fijos, igual que `unidad-de-trabajo-en-memoria.ts`. Se agrega el spec o se deja anotada la excepción, con el ok del usuario. |
+| Spec propio de `catalogo.registro.ts` (y de `concepto-del-catalogo.ts`; desde la iteración 4, también de `plantilla.registro.ts`, `orden.ts` y `aviso-fijos.component.ts`; desde la 6, de `ultimo-cerrado.ts` e `historial.dto.ts`), según la convención de un spec al lado de cada archivo (arquitectura §5) | A más tardar en la 7, junto con los *mappers* de SQLite | Hoy se cubren con las suites de contrato de los catálogos y de la plantilla, con los specs de los comandos y de las consultas y con los de Hoy y Fijos, igual que `unidad-de-trabajo-en-memoria.ts`. Se agrega el spec o se deja anotada la excepción, con el ok del usuario. |
 | Más de 5 conceptos que empiezan con el texto y el equivalente exacto queda afuera de la lista (iteración 3) | Sin iteración asignada: se decide con el usuario | Con pocos usos, el concepto equivalente puede no entrar entre las 5 sugerencias, y tampoco aparece «Usar «texto»» porque el texto no es nuevo. Guardar igual usa la escritura del catálogo (RN-37), así que no se duplica. Ninguna regla dice si el equivalente exacto tiene que estar siempre en la lista. |
 | Toque real sobre los chips de categoría con la lista de sugerencias abierta (DT-30, iteración 3) | 7 (M3) | La prueba manual M1 de la iteración 3 se hizo con el mouse (mousedown y mouseup inmediatos) y en 8 de 8 toques quedó elegido el chip correcto, también en 360 × 640, donde la lista corre los chips. Falta la secuencia táctil del teléfono (touchstart, touchend, blur y click): se repite el paso en el teléfono. |
 | Pantalla baja (360 × 640) con 5 sugerencias más «Usar «texto»» (iteración 3) | A más tardar en la 7 | En la prueba manual M1 el catálogo de gastos tenía 3 conceptos, así que la lista más larga fue de 3 filas. El e2e de pantalla baja verifica las 6 opciones enteras, pero falta verlo a mano con un catálogo de al menos 5 conceptos que empiecen igual. |
-| Editar o quitar elementos de la plantilla (iteración 4, pregunta resuelta 28) | Se decide con el usuario **antes de la 6** | La plantilla solo crece o se actualiza al agregar un fijo con la casilla tildada, y no tiene pantalla propia. En la iteración 6 cada período nuevo copia todos sus elementos: un fijo que ya no corresponde vuelve a aparecer y hay que omitirlo cada mes. |
-| H4.1 sin e2e (DT-36, iteración 4) | 6 | E2E-05: un período nuevo empieza con los fijos de la plantilla. |
+| Editar o quitar elementos de la plantilla (iteración 4, preguntas resueltas 28 y 47) | Sin iteración asignada: se decide con el usuario | La plantilla solo crece o se actualiza al agregar un fijo con la casilla tildada, y no tiene pantalla propia. Desde la iteración 6, cada período nuevo copia todos sus elementos: un fijo que ya no corresponde vuelve a aparecer y hay que omitirlo cada mes. |
+| H4.1 sin e2e (DT-36, iteración 4) | ✅ Resuelto (iteración 6) | E2E-05: un período nuevo empieza con los fijos de la plantilla. |
 | El «Deshacer» tardío de un fijo no muestra ningún mensaje (DT-40, iteración 4) | Sin iteración asignada: se decide con el usuario | No borra el pago, pero el toque no tiene respuesta visible. Solo pasa si en 6 segundos se omite, se incluye y se paga el mismo fijo. |
 | Montos muy grandes en la tabla de P07 (iteración 4) | A más tardar en la 7 | $ 12.345.678 entra en las columnas de 92 px. $ 123.456.789 se lee entero, pero se sale unos 8 px de su columna y no queda alineado; no se probó con las dos columnas así. |
 | Test del error de P09 que no es de ningún campo (iteración 4) | A más tardar en la 7 | El mensaje arriba del botón está implementado y no tiene test; el mismo caso en P08 sí lo tiene. |
 | Teclado abierto en P08 y P09, y lista de 15 fijos con el dedo (iteración 4) | 7 (M3) | Hasta la iteración 6 se prueba solo en M1. |
-| «Hoy podés gastar» parte el número a 360 px con un negativo de 7 cifras, por ejemplo -$ 4.400.207 (iteración 4) | 7 (M3) | En el teléfono hay unos 15 px más, así que queda al límite: se mira ahí y se decide. Desde la iteración 5 es más probable: con el fin estimado vencido, todo el disponible pasa a un solo día. |
+| «Hoy podés gastar» parte el número a 360 px con un negativo de 7 cifras, por ejemplo -$ 4.400.207 (iteración 4), y con 8 cifras también si es positivo, por ejemplo $ 12.862.966 (iteración 6) | 7 (M3) | En el teléfono hay unos 15 px más, así que queda al límite: se mira ahí y se decide. Desde la iteración 5 es más probable: con el fin estimado vencido, todo el disponible pasa a un solo día. |
 | «Sin cargar» y los textos de ejemplo de los campos se leen poco: contraste 2,72 en oscuro y 3,83 en claro (iteración 4) | A más tardar en la 7 | Usan el gris del navegador. Mismo criterio que DT-43: 4,5. |
 | Toque real y selector de fecha del teléfono en P08 (iteración 4) | 7 (M3) | La prueba M1 se hizo con el mouse. |
-| Texto completo del aviso "Pasó el fin estimado" (iteración 5, pregunta resuelta 34) | 6 | Con el cierre disponible, el aviso pasa a decir "Cerrá el período o cambiá la fecha." (diseño funcional §6.1). |
-| Botón "Cerrar período" en Hoy y en Historial (iteración 5, pregunta resuelta 35) | 6 | Llega con P13 (H6.1). Los tests que comprueban que no está se cambian ahí. |
-| Texto de "Días restantes" con el fin estimado vencido (iteración 5, pregunta resuelta 46) | 6 | Dice "1 (hasta el 30/11, incluye hoy)" aunque hoy sea 02/12. Propuesta: "1 (solo hoy)". Se corrige junto con el texto completo del aviso, y también hay que cambiar el diseño funcional (P02). |
-| Mensaje de RN-05 al cambiar el fin estimado de un período cerrado (iteración 5) | 6 | Hoy dice "El período está cerrado: no se pueden cargar movimientos.", que no describe un cambio de fecha. Desde la app todavía no se llega a ese caso. |
+| Texto completo del aviso "Pasó el fin estimado" (iteración 5, pregunta resuelta 34) | ✅ Resuelto (iteración 6) | Con el cierre disponible, el aviso dice "Cerrá el período o cambiá la fecha." (diseño funcional §6.1). |
+| Botón "Cerrar período" en Hoy y en Historial (iteración 5, pregunta resuelta 35) | ✅ Resuelto (iteración 6) | Está en las dos pantallas y abre P13 (H6.1). |
+| Texto de "Días restantes" con el fin estimado vencido (iteración 5, pregunta resuelta 46) | ✅ Resuelto (iteración 6) | Dice "1 (solo hoy)" en Hoy y "Días restantes (solo hoy)" en el desglose (preguntas resueltas 56 y 60; diseño funcional v1.7, P02 y P03). |
+| Mensaje de RN-05 al cambiar el fin estimado de un período cerrado (iteración 5) | ✅ Resuelto (iteración 6) | Dice "El período está cerrado: no se puede cambiar el fin estimado." (pregunta resuelta 57). Desde la app no se llega a ese caso, porque P14 la bloquea. |
 | Encabezado con el fin estimado en Movimientos y Fijos (iteración 5, pregunta resuelta 36) | Sin iteración asignada: se decide con el usuario | El diseño (§2.1 y §3) lo pone en cualquier pestaña. `EncabezadoPeriodoComponent` ya se puede usar en las otras dos. |
 | Montos de 9 cifras en la tabla del Historial (iteración 5, pregunta resuelta 44) | A más tardar en la 7 | A 360 px entran 8 cifras con signo en las tres columnas, sin margen. Mismo caso que la tabla de P07. |
-| Contraste del aviso informativo naranja en claro: 4,39 calculado (iteración 5) | A más tardar en la 7 | Son los avisos de carga inicial. Mismo criterio que DT-43: 4,5. |
+| Contraste del naranja sobre fondo naranja suave en claro: 4,39 calculado (iteraciones 5 y 6) | A más tardar en la 7 | Está en tres lugares: los avisos de carga inicial, la letra del ícono de categoría en Hoy y "Ingresos" elegido en Movimientos. Los dos últimos se midieron en la prueba manual de la 6, pero esos estilos no son de esa iteración. Se resuelven juntos. Mismo criterio que DT-43: 4,5. |
 | Toque real, selector de fecha y teclado del teléfono en P12, y desplazamiento del Historial con el dedo (iteración 5) | 7 (M3) | Hasta la iteración 6 se prueba solo en M1. |
+| Migración de la base a la versión 5 en un navegador real, y volver a `main` con esa base (DT-51, iteración 6) | ✅ Resuelto (iteración 6) | Probado en Chrome con datos inventados: la migración no pierde nada, y `main` abre la base después. Con un período cerrado, antes de volver hay que elegir una opción en P14 (sección 10, casos conocidos). |
+| Deslizar el contenido en las otras hojas largas: P05, P08 y P09 (DT-56, iteración 6) | 7 (M3) | El arreglo se hizo solo en P11 y P13. En las demás, deslizar el contenido puede mover la hoja en lugar de desplazarlo: se mira en el teléfono y, si pasa, se aplica la misma clase. |
+| Los mensajes temporales tapan "Cerrar período" y parte de P13 (iteración 6) | Sin iteración asignada: se decide con el usuario. El toque con el dedo se mira en la 7 (M3) | En Hoy tapan la mitad de abajo del botón: tanto los que tienen «Deshacer» (6 segundos) como los comunes, por ejemplo "Ingreso de … guardado" (2,5 segundos). Un toque ahí se pierde, y si cae sobre «Deshacer», podría deshacer. En P13, el de «Deshacer» tapa apenas el borde de la casilla y del botón. No impiden cerrar. |
+| El mensaje de «Iniciar período» de P01 tapa las pestañas (iteración 6) | Sin iteración asignada: se decide con el usuario | Confirmado en la prueba manual: tapa las cuatro durante unos 2,5 segundos, y los avisos y los botones de carga quedan libres. Sale antes de que se vea la barra, así que no se ubica encima. En P14 se resolvió mostrándolo después de navegar; en P01 se puede hacer lo mismo. |
+| Rendimiento del Historial con muchos períodos cerrados (iteración 6) | 7 (M3) | Lee todos los períodos cerrados con sus movimientos para armar la lista. No se midió. |
+| Deslizar P11 y P13 con el dedo y botón Atrás del teléfono en P14 (iteración 6) | 7 (M3) | Los e2e lo prueban en Chromium, y en Chrome se probó con la rueda, el mouse y el Atrás del navegador. |
+| Atrás con una hoja abierta (O1 de la prueba manual, iteración 6) | 7 (M3) | En la PC, el Atrás del navegador cambia la pantalla de fondo y deja la hoja abierta; en `main` pasa igual. El diseño (§2.1 y §8.1) pide que el Atrás de Android cierre la hoja: se prueba en el teléfono. |
+| Un toque mientras una hoja termina de bajar se pierde (iteración 6) | 7 (M3) | Dura unos 0,2 segundos al cerrar con Escape o tocando afuera, y 0,5 al deslizar la barrita. La hoja de Ionic todavía tapa el botón; un segundo toque funciona. Se mira en el teléfono, donde se cierra deslizando. |
+| L3 — "Cerrar período" abre una hoja vacía si el período ya se cerró en otra pestaña del navegador (iteración 6) | Sin iteración asignada: se decide con el usuario | La pantalla se oscurece y no aparece nada. Se sale con Escape o tocando arriba. Ningún documento define el uso con dos pestañas, y en el teléfono hay una sola instancia. |
+| L4 — Una hoja de cierre desactualizada cierra otro período que el que muestra (iteración 6) | Sin iteración asignada: se decide con el usuario | Pasa si, con la hoja abierta en una pestaña, en otra se cierra ese período y se inicia uno nuevo: al confirmar, se cierra el nuevo. Se arregla con "Reiniciar período" y no se pierden datos. |
+| L5 — En P14, el mensaje de error puede quedar fuera de la pantalla (iteración 6) | Sin iteración asignada: se decide con el usuario | Se vio con dos pestañas, al entrar a P14 cambiando de pestaña de la app: el botón parece no andar. El mensaje se ubica respecto de la barra, que está oculta. Se sale recargando y los datos quedan bien. |
+| "Podés cargarlo" en el aviso de P13 con varios fijos (iteración 6, pregunta resuelta 63) | Sin iteración asignada: se decide con el usuario | Mejora de redacción: "Podés cargarlos". Cambia el diseño (§6.1), el HTML y dos tests. |
+| En P13, a 360 × 640, el error de los fijos queda lejos del botón (iteración 6) | Sin iteración asignada: se decide con el usuario | Aparece debajo de su casilla, como pide el diseño, y se ve sin desplazar. Pero queda unos 330 px arriba del botón que se acaba de tocar y es fácil no notarlo. |
+| El contenido de las hojas pasa por debajo de la barrita gris (iteración 6) | Sin iteración asignada: se decide con el usuario | Se ve al desplazar las hojas largas: el texto se encima con la barrita. Es solo estético. |
+| En P09, con la lista de sugerencias abierta, el botón se corre al tocarlo (iteración 6) | Sin iteración asignada: se decide con el usuario | La hoja crece con la lista y, al cerrarse, un clic en el botón puede caer en la casilla de la plantilla. Mismo origen que el de los chips (DT-30). |
+| Con el mouse, una pestaña queda pintada como activa junto con la real (iteración 6) | 7 (M3) | Es el color de "puntero encima". Pasa después de tocar el botón de abajo de una hoja. En el teléfono no debería notarse: se mira ahí. |
+| "Luz agregado a los fijos" no concuerda en género (iteración 6) | Sin iteración asignada: se decide con el usuario | El texto es fijo para cualquier concepto (diseño funcional, P09). Es solo redacción. |
+| La ayuda `cargarReal` de `e2e/ayudas.ts` escribe sin esperar a que la hoja termine de abrirse (iteración 6) | Sin iteración asignada: se decide con el usuario | Los 150 e2e pasan, pero el test podría fallar de a ratos. Se corrige igual que en las otras ayudas, que esperan el foco del campo. |
+| Dos diferencias viejas entre la arquitectura y el código (iteración 6) | 7 | §6.4: el puerto dice `porId(id: PeriodoId)` y el código usa `string`. §7.2: nombra `PeriodoMapper.toRow` y `fromRow`, y hoy el *mapper* son funciones de `periodo.registro.ts`. Se revisan con los *mappers* de SQLite. |
 
 ---
 
@@ -1176,10 +1244,31 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 44 | (N11) ¿Se resuelven ahora los montos de 9 cifras en la tabla del Historial? (iteración 5) | No: a más tardar en la 7, junto con los de P07 ② | Sección 12 |
 | 45 | (N12) ¿Qué título lleva P12? El diseño no lo decía en texto (iteración 5) | "Fin estimado del período", el de la captura 17 ② | Diseño funcional v1.6 (P12) |
 | 46 | (N13) Con el fin estimado vencido, "Días restantes" dice "1 (hasta el 30/11, incluye hoy)" aunque hoy sea 02/12. ¿Se cambia ahora? (iteración 5) | No: cumple el diseño (P02). Se corrige en la 6, junto con el texto del aviso; propuesta: "1 (solo hoy)" ② | Sección 12 |
+| 47 | (N1) ¿Se editan o se quitan elementos de la plantilla? (iteración 6) | No en esta iteración ① | Sección 12 |
+| 48 | (N2) Con arrastre y sin ingresos, ¿se ve la tarjeta "Hoy podés gastar"? (iteración 6) | No: aparece con el primer ingreso. El arrastre se ve en el disponible del período y en Movimientos ① | Diseño funcional v1.7 (P02) |
+| 49 | (N3) ¿Qué aviso va con arrastre negativo y sin ingresos? (iteración 6) | Solo "Cargá tus ingresos del mes", que reemplaza a la alerta de RN-22 ① | Diseño funcional v1.7 (P02) |
+| 50 | (N4) ¿Cómo se guardan los fijos sin monto real al cerrar? (iteración 6) | Siguen pendientes y cuentan al estimado. "Reiniciar" los devuelve igual ① | Visión v1.12 (RN-27) |
+| 51 | (N5) «Resolver en Fijos», ¿conserva lo elegido en P13? (iteración 6) | No: al volver a abrir la hoja, empieza de cero ① | Diseño funcional v1.7 (P13) |
+| 52 | (N6) ¿Cómo se ve un resultado cero? (iteración 6) | "$ 0" en verde, con las dos opciones y un texto que aclara que no cambia el próximo período ① | Visión v1.12 (RN-28); diseño funcional v1.7 (P13) |
+| 53 | (N7) ¿Qué pasa con un «Deshacer» a la vista al cerrar el período? (iteración 6) | Desaparece y ya no se puede usar, tampoco si después se reinicia ① | Visión v1.12 (RN-26); diseño funcional v1.7 (P13); DT-55 |
+| 54 | (N8) ¿El último saldo del historial de un período cerrado coincide con el resultado? (iteración 6) | No tiene por qué, si se cierra antes del fin estimado. Coincide si se cierra ese día o después ① | Visión v1.12 (RN-28); diseño funcional v1.7 (P11) |
+| 55 | (N9) Con dos períodos cerrados el mismo día, ¿cuál es el último? (iteración 6) | El que se cerró después. La lista va del más reciente al más antiguo ① | Visión v1.12 (RN-44); diseño funcional v1.7 (P10); DT-50 |
+| 56 | (N10) ¿Qué dice "Días restantes" con el fin estimado vencido? (iteración 6) | "1 (solo hoy)" ① | Diseño funcional v1.7 (P02) |
+| 57 | (N11) ¿Qué mensaje da cambiar el fin estimado de un período cerrado? (iteración 6) | "El período está cerrado: no se puede cambiar el fin estimado." ① | Diseño funcional v1.7 (§6.2) |
+| 58 | (N12) ¿Qué fecha final dicen el título y la casilla de P13? (iteración 6) | El fin estimado: mientras se ve la hoja, el período sigue abierto ③ | Diseño funcional v1.7 (P13) |
+| 59 | (N13) Con un solo fijo sin monto real, ¿los textos van en singular? (iteración 6) | Sí, en el aviso, la casilla y el error ③ | Diseño funcional v1.7 (P13, §6.2) |
+| 60 | (N14) ¿Y en "Cómo se calcula" (P03), con el fin estimado vencido? (iteración 6) | "Días restantes (solo hoy)", por el mismo motivo que la 56 ③ | Diseño funcional v1.7 (P03) |
+| 61 | (N15) La visión (F09) pedía los fijos como "estimado total frente a real total" y el diseño (P13) muestra el comprometido, con el estimado entre paréntesis (iteración 6) | El comprometido: es el término de RN-28 y hace que la cuenta en pantalla cierre. Con todos los montos reales cargados, los dos coinciden ③ | Visión v1.12 (F09); diseño funcional v1.7 (P13) |
+| 62 | (N16) Sin ingresos, pero con fijos de la plantilla o arrastre negativo, el Historial muestra los días en rojo. El diseño (P10) decía presupuesto $ 0 y "al límite" (iteración 6) | Manda la visión (RN-19, RN-21): saldo negativo, en rojo. La app no cambia y se corrige el diseño. Si no se quiere que el mes arranque en rojo hasta cargar los ingresos, es un cambio de regla ③ | Diseño funcional v1.8 (P10) |
+| 63 | (N17) Con varios fijos sin monto real, el aviso de P13 dice "Podés cargarlo". ¿Se cambia a "Podés cargarlos"? (iteración 6) | No ahora: es el texto del diseño (§6.1). Queda como mejora ③ | Sección 12 |
 
 **Iteración 5:** las respuestas 34 a 46 las decidió el orquestador.
 ① El usuario las vio antes de arrancar (28/12/2026).
 ② Revisadas por el usuario con la prueba manual (29/12/2026).
+
+**Iteración 6:** las respuestas 47 a 63 las propuso el orquestador.
+① El usuario las aceptó antes de arrancar (29/12/2026).
+③ Las decidió el orquestador durante la iteración: falta que el usuario las revise.
 
 ---
 
@@ -1204,3 +1293,5 @@ No quedan preguntas abiertas. Las respuestas ya están aplicadas en el plan y en
 | 1.12 | 28/12/2026 | La iteración 4 queda terminada (PR #4 mergeado, commit `331285e`) y se marcan sus ítems del usuario. |
 | 1.13 | 29/12/2026 | Ejecución de la iteración 5, en modo orquestado: estado "En revisión del usuario", resultado de la ejecución y checklist marcado (sin commit, push, PR ni merge). Nuevas DT-44 a DT-49 (fecha vacía de P12 como `null`, `pasoFinEstimado` y `contarSemaforos` en `formulas/`, firmas alineadas, encabezado compartido, fondo de las píldoras al 10 % y espera entre pestañas en los e2e) y preguntas resueltas 34 a 46. La tabla de tests sigue los nombres reales, la cobertura del alcance suma E2E-10 (Historial) y la guía de prueba lleva datos concretos. Pendientes nuevos: texto completo del aviso, texto de "Días restantes" con el fin vencido, botón "Cerrar período" y mensaje de RN-05 (iteración 6), encabezado en Movimientos y Fijos, montos de 9 cifras en el Historial, contraste del aviso informativo y el uso de P12 y del Historial en el teléfono. Prueba manual M1 aprobada por el usuario (29/12/2026), hecha por el asistente en Chrome, sin errores. Bases: visión v1.11, diseño funcional v1.6 y arquitectura v1.11. |
 | 1.14 | 29/12/2026 | La iteración 5 queda terminada (PR #5 mergeado, commit `c27e920`) y se marcan sus ítems del usuario. |
+| 1.15 | 29/12/2026 | Ejecución de la iteración 6, en modo orquestado: estado "En curso" (falta la prueba manual), resultado de la ejecución y checklist marcado, sin los ítems que dependen del usuario ni la prueba manual. Nuevas DT-50 a DT-59 (orden de cierre, Dexie versión 5, períodos cerrados completos y consulta de P11, recorrido del cierre, un guard por estado, «Deshacer» que caduca, gesto en las hojas largas, componentes y estilos compartidos, y agrupación por concepto) y preguntas resueltas 47 a 61. La tabla de tests sigue los nombres reales y la cobertura del alcance suma RN-45 y E2E-10 a E2E-13. Pendientes: resueltos los cinco asignados a la 6; la edición de la plantilla queda sin iteración; nuevos: migración en un navegador real, gesto en las otras hojas largas, mensajes que tapan botones o pestañas, rendimiento con muchos cerrados y uso en el teléfono. Bases: visión v1.12, diseño funcional v1.7 y arquitectura v1.12. |
+| 1.16 | 30/12/2026 | Prueba manual M1 de la iteración 6, hecha por el asistente en Chrome, y corrección 1: estado "En revisión del usuario", resultado con las dos rondas, la corrección, lo que quedó sin cubrir y la vuelta a `main`, y checklist con la prueba manual marcada. Cantidades de tests con el código definitivo (1260 unitarios y 150 e2e). Nueva DT-60 (una sola hoja a la vez), E2E-14 y preguntas resueltas 62 y 63, decididas por el orquestador. Pendientes: resuelta la migración en un navegador real; ampliados los mensajes que tapan botones, el número grande de Hoy y el contraste del naranja; nuevos: Atrás con una hoja abierta, toque perdido al cerrar una hoja, tres casos con dos pestañas (L3 a L5), observaciones de aspecto y redacción, `cargarReal` y dos diferencias viejas de la arquitectura. Bases: visión v1.12, diseño funcional v1.8 y arquitectura v1.13. |

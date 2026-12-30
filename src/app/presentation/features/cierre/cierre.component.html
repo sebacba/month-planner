@@ -1,0 +1,180 @@
+@if (resumen(); as r) {
+  <form class="hoja" novalidate (submit)="$event.preventDefault()">
+    <h2 class="display titulo-hoja">
+      Cerrar el período del {{ r.inicio | fecha }} al {{ r.finEstimado | fecha }}
+    </h2>
+
+    <!-- Sin role="alert": ya está al abrir la hoja y no es un error. -->
+    <div class="aviso alerta" data-testid="advertencia-cierre">
+      <ion-icon name="alert-circle-outline" aria-hidden="true" />
+      <span
+        ><strong>Cuidado: cerrar no es un paso de todos los días.</strong> Cerrá el período cuando
+        termina tu mes, por ejemplo al cobrar. Después no vas a poder cargar movimientos hasta que
+        elijas «Nuevo período» o «Reiniciar».</span
+      >
+    </div>
+
+    <p class="nota texto-secundario" data-testid="rango-cierre">
+      El período va del {{ r.inicio | fecha }} a hoy, {{ r.hoy | fecha }}.
+    </p>
+
+    <table class="cuenta monto">
+      <tbody>
+        <tr>
+          <td class="operador"></td>
+          <td>Arrastre inicial</td>
+          <td class="valor" data-testid="cierre-arrastre">{{ r.arrastre | monto }}</td>
+        </tr>
+        <tr>
+          <td class="operador">+</td>
+          <td>Ingresos</td>
+          <td class="valor" data-testid="cierre-ingresos">{{ r.ingresos | monto }}</td>
+        </tr>
+        <tr>
+          <td class="operador">−</td>
+          <td>
+            Gastos fijos
+            <small class="estimado texto-secundario" data-testid="cierre-fijos-estimado"
+              >(estimado {{ r.fijosEstimado | monto }})</small
+            >
+          </td>
+          <td class="valor" data-testid="cierre-fijos">{{ r.fijos | monto }}</td>
+        </tr>
+        <tr>
+          <td class="operador">−</td>
+          <td>Gastos variables</td>
+          <td class="valor" data-testid="cierre-variables">{{ r.variables | monto }}</td>
+        </tr>
+        <tr class="subtotal total">
+          <td class="operador">=</td>
+          <td>Resultado</td>
+          <td class="valor">
+            <span data-testid="cierre-resultado" [class]="r.tono">{{ r.resultado | monto }}</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    @if (r.categorias.length > 0) {
+      <h3 class="etiqueta">Gastos variables por categoría</h3>
+      <ul class="categorias">
+        @for (c of r.categorias; track c.categoria) {
+          <li class="categoria" data-testid="cierre-categoria">
+            <span>{{ c.categoria }}</span>
+            <span class="barra" aria-hidden="true">
+              <span class="relleno" [style.width.%]="c.proporcion * 100"></span>
+            </span>
+            <span class="monto valor">{{ c.total | monto }}</span>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (r.sinReal.fijos.length; as cantidad) {
+      <div class="aviso atencion sin-accion" data-testid="cierre-sin-real">
+        <ion-icon name="alert-circle-outline" aria-hidden="true" />
+        <span
+          ><strong
+            >{{ cantidad }} {{ cantidad === 1 ? 'fijo no tiene' : 'fijos no tienen' }} monto
+            real</strong
+          >
+          ({{ nombres(r.sinReal.fijos) }}). Podés cargarlo o cerrar con el estimado.</span
+        >
+      </div>
+      <label class="casilla">
+        <input
+          #alEstimado
+          type="checkbox"
+          [checked]="fijosAlEstimado()"
+          (change)="fijosAlEstimado.set(alEstimado.checked); form.limpiar('fijos')"
+        />
+        <span
+          >Cerrar {{ cantidad === 1 ? 'ese fijo' : 'esos fijos' }} con su monto estimado ({{
+            r.sinReal.estimado | monto
+          }})</span
+        >
+      </label>
+      @if (errores().fijos; as error) {
+        <p class="error" role="alert">{{ error }}</p>
+      }
+      <ion-button
+        expand="block"
+        fill="clear"
+        class="secundario resolver"
+        (click)="resolverEnFijos()"
+      >
+        Resolver en Fijos
+      </ion-button>
+    }
+
+    <h3 class="etiqueta" id="decision-titulo">¿Qué hacemos con el resultado?</h3>
+    <div class="opciones" role="radiogroup" aria-labelledby="decision-titulo">
+      <label class="opcion">
+        <input
+          type="radio"
+          name="decision"
+          [checked]="decision() === 'arrastrar'"
+          (change)="decision.set('arrastrar')"
+        />
+        <span>
+          <strong>Pasarlo al período siguiente</strong>
+          <span class="efecto texto-secundario" data-testid="cierre-efecto">
+            @switch (r.efecto.tipo) {
+              @case ('suma') {
+                {{ r.efecto.monto | monto }} se suman al disponible del próximo período.
+              }
+              @case ('resta') {
+                {{ r.efecto.monto | monto }} se restan al disponible del próximo período.
+              }
+              @case ('nada') {
+                No cambia el disponible del próximo período.
+              }
+            }
+          </span>
+        </span>
+      </label>
+      <label class="opcion">
+        <input
+          type="radio"
+          name="decision"
+          [checked]="decision() === 'descartar'"
+          (change)="decision.set('descartar')"
+        />
+        <span>
+          <strong>Descartarlo</strong>
+          <span class="efecto texto-secundario">El período siguiente empieza desde cero.</span>
+        </span>
+      </label>
+    </div>
+
+    <label class="casilla">
+      <input
+        #confirmacion
+        type="checkbox"
+        [checked]="confirmado()"
+        (change)="confirmado.set(confirmacion.checked); form.limpiar('confirmacion')"
+      />
+      <span
+        >Sí, quiero cerrar el período del {{ r.inicio | fecha }} al
+        {{ r.finEstimado | fecha }}.</span
+      >
+    </label>
+    @if (errores().confirmacion; as error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+    @if (errores().general; as error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+
+    <div class="acciones-hoja">
+      <ion-button
+        class="boton-principal destructivo"
+        data-testid="confirmar-cierre"
+        [disabled]="guardando()"
+        (click)="cerrar()"
+      >
+        Cerrar período
+      </ion-button>
+    </div>
+  </form>
+}

@@ -1,4 +1,5 @@
-import { provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { render, screen, within } from '@testing-library/angular';
 import { unPeriodo } from '../testing/builders/periodo.builder';
@@ -28,6 +29,16 @@ describe('App', () => {
     const host = await renderizar(puertosEnMemoria());
     expect(await screen.findByText('Empezá tu primer período')).toBeInTheDocument();
     expect(host.querySelector('ion-tab-bar')).toBeNull();
+  });
+
+  it('RN-44: recién cerrado, abre en P14, sin barra de pestañas ni primer uso', async () => {
+    const puertos = puertosEnMemoria();
+    await puertos.periodos.guardar(unPeriodo().cerradoEl('2026-11-14').build());
+    const host = await renderizar(puertos);
+    expect(await screen.findByText('Cerraste el período del 01/11 al 14/11')).toBeInTheDocument();
+    expect(TestBed.inject(Router).url).toBe('/cierre');
+    expect(host.querySelector('ion-tab-bar')).toBeNull();
+    expect(screen.queryByText('Empezá tu primer período')).toBeNull();
   });
 
   it('con un período abierto, arranca y muestra las cuatro pestañas', async () => {

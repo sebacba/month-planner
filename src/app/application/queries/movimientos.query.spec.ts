@@ -72,4 +72,21 @@ describe('MovimientosQuery (P06)', () => {
     const r = await consultar();
     expect([r?.totalGastos, r?.diasGastos, r?.totalIngresos, r?.ingresos]).toEqual([0, [], 0, []]);
   });
+
+  it.each`
+    arrastre   | centavos
+    ${16_000}  | ${1_600_000}
+    ${-55_000} | ${-5_500_000}
+    ${0}       | ${0}
+  `(
+    'RN-25 (H6.4): informa el arrastre de $arrastre aparte del total de ingresos',
+    async ({ arrastre, centavos }) => {
+      const r = await consultar(
+        unPeriodo().conArrastre(arrastre).conIngreso('2026-11-01', 300_000),
+      );
+      expect(r?.arrastre).toBe(centavos);
+      expect(r?.totalIngresos).toBe(30_000_000);
+      expect(r?.ingresos).toHaveLength(1);
+    },
+  );
 });

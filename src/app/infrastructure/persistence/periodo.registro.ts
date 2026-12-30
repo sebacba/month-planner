@@ -1,3 +1,4 @@
+import { DecisionSaldo } from '../../domain/calculo/formulas';
 import { aCategoria } from '../../domain/catalogo/categoria';
 import { Concepto } from '../../domain/catalogo/concepto';
 import { EstadoFijo } from '../../domain/periodo/estado-fijo';
@@ -11,7 +12,8 @@ import { porOrden } from './orden';
 
 /**
  * Registros planos del agregado `Periodo`, con las tablas de la arquitectura §7.1:
- * montos en centavos, fechas ISO y ningún dato calculado (RN-17).
+ * montos en centavos, fechas ISO y ningún dato calculado (RN-17), salvo el resultado de un período
+ * cerrado, que ya no se puede corregir (RN-05, RN-28).
  * Los usan los repositorios en memoria y Dexie (y, con su propio mapper, SQLite en la iteración 7).
  */
 export interface RegistroPeriodo {
@@ -21,6 +23,11 @@ export interface RegistroPeriodo {
   estado: 'abierto' | 'cerrado';
   fechaCierre: string | null;
   arrastreCent: number;
+  /** RN-28. `null` si está abierto, igual que los dos que siguen. */
+  resultadoCent: number | null;
+  decision: DecisionSaldo | null;
+  /** N9: orden de cierre. */
+  ordenCierre: number | null;
 }
 
 interface RegistroHijo {
@@ -64,14 +71,18 @@ export interface RegistroPeriodoCompleto {
 
 export const aRegistro = (p: Periodo): RegistroPeriodoCompleto => {
   const hijo = (id: string, orden: number): RegistroHijo => ({ id, periodoId: p.id, orden });
+  const cierre = p.estado.tipo === 'cerrado' ? p.estado : null;
   return {
     periodo: {
       id: p.id,
       inicio: p.inicio.iso,
       finEstimado: p.finEstimado.iso,
       estado: p.estado.tipo,
-      fechaCierre: p.estado.tipo === 'cerrado' ? p.estado.fechaCierre.iso : null,
+      fechaCierre: cierre?.fechaCierre.iso ?? null,
       arrastreCent: p.arrastre.centavos,
+      resultadoCent: cierre?.resultado.centavos ?? null,
+      decision: cierre?.decision ?? null,
+      ordenCierre: cierre?.orden ?? null,
     },
     ingresos: p.ingresos.map((i, orden) => ({
       ...hijo(i.id, orden),
@@ -100,12 +111,26 @@ export const aRegistro = (p: Periodo): RegistroPeriodoCompleto => {
   };
 };
 
+/** ADR-12: un período cerrado tiene los cuatro datos del cierre; si falta alguno, se rechaza. */
 const estadoPeriodo = (r: RegistroPeriodo): EstadoPeriodo => {
   if (r.estado === 'abierto') return { tipo: 'abierto' };
-  if (r.fechaCierre === null) {
-    throw new Error(`Registro inválido: el período ${r.id} está cerrado sin fecha de cierre.`);
+  if (
+    r.fechaCierre === null ||
+    r.resultadoCent === null ||
+    r.decision === null ||
+    r.ordenCierre === null
+  ) {
+    throw new Error(
+      `Registro inválido: el período ${r.id} está cerrado sin fecha, resultado, decisión u orden de cierre.`,
+    );
   }
-  return { tipo: 'cerrado', fechaCierre: FechaLocal.de(r.fechaCierre) };
+  return {
+    tipo: 'cerrado',
+    fechaCierre: FechaLocal.de(r.fechaCierre),
+    resultado: Monto.deCentavos(r.resultadoCent),
+    decision: r.decision,
+    orden: r.ordenCierre,
+  };
 };
 
 /** ADR-12: arma la variante del estado y rechaza combinaciones inválidas. */

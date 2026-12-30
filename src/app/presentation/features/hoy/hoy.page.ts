@@ -13,6 +13,7 @@ import { GastoItemComponent } from '../../ui/gasto-item.component';
 import { HojasService } from '../../ui/hojas.service';
 import { MontoPipe } from '../../ui/monto.pipe';
 import { ETIQUETAS_SEMAFORO, SemaforoPillComponent } from '../../ui/semaforo-pill.component';
+import { CierreComponent } from '../cierre/cierre.component';
 import { FinEstimadoComponent } from '../fin-estimado/fin-estimado.component';
 import { GastoFormComponent } from '../gasto/gasto-form.component';
 import { IngresoFormComponent } from '../ingreso/ingreso-form.component';
@@ -27,7 +28,8 @@ const CAUSAS: Readonly<Record<CausaDisponibleNegativo, string>> = {
 /**
  * P02 — Hoy (F07): encabezado, «+ Ingreso» y «+ Gasto», alerta de disponible negativo (RN-22)
  * o aviso de ingresos, aviso de fijos (RN-41) y de fin estimado vencido (RN-42), tarjeta principal
- * y últimos días (ocultos sin ingresos, O3), disponible del período, días restantes y gastos de hoy.
+ * y últimos días (ocultos sin ingresos, O3), disponible del período, días restantes, gastos de hoy
+ * y «Cerrar período» (F09).
  */
 @Component({
   selector: 'app-hoy-page',
@@ -122,6 +124,11 @@ export class HoyPage implements OnInit {
       hoy: panel.hoy,
       finEstimado: panel.finEstimado,
     });
+  }
+
+  /** F09: abre P13. La hoja navega sola: a P14 al cerrar, o a Fijos. */
+  protected cerrarPeriodo(): void {
+    void this.hojas.abrir(CierreComponent, {});
   }
 
   protected verDesglose(): void {

@@ -1,17 +1,24 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import {
+  abrirCerrado,
+  abrirCierre,
   abrirFinEstimado,
   agregarFijo,
   cargarGasto,
   cargarIngreso,
   cerrarHojaSinGuardar,
+  cerrarPeriodo,
+  controlesCierre,
   filaFijo,
   filaHistorial,
   iniciarPeriodo,
   irA,
   monto,
+  montoExacto,
+  mostrarPestana,
   paginaFijos,
   paginaHistorial,
+  salirDePostCierre,
 } from './ayudas';
 
 /** WCAG AA para texto normal. */
@@ -206,5 +213,79 @@ for (const modo of ['light', 'dark'] as const) {
         await comprobarTexto(columna, 'encabezado de la tabla');
       }
     });
+
+    /** Un gasto de $ 1.000 sin ingresos da −$ 1.000; con el sueldo, $ 299.000. */
+    const conResultado = async (page: Page, tono: 'ok' | 'bad') => {
+      if (tono === 'ok') {
+        await page.getByText('+ Ingreso').click();
+        await cargarIngreso(page, '300000', 'Sueldo');
+      }
+      await cargarGasto(page, { monto: '1000' });
+      return tono === 'ok' ? '$ 299.000' : '-$ 1.000';
+    };
+
+    test('H6.1: la advertencia, el aviso de fijos, los errores y el botón de P13 se leen', async ({
+      page,
+    }) => {
+      await mostrarPestana(page, 'Fijos');
+      await agregarFijo(page, { concepto: 'Alquiler', estimado: '140000' });
+      await mostrarPestana(page, 'Hoy');
+      await comprobarTexto(
+        page.getByTestId('cerrar-periodo').filter({ visible: true }).locator('.button-native'),
+        '«Cerrar período» de Hoy',
+      );
+      const hoja = await abrirCierre(page);
+      const { alEstimado, cerrar } = controlesCierre(page);
+      await comprobarTexto(hoja.getByTestId('advertencia-cierre'), 'advertencia de P13');
+      await comprobarTexto(hoja.getByTestId('cierre-sin-real'), 'aviso de fijos sin monto real');
+      await comprobarTexto(hoja.getByTestId('cierre-efecto'), 'efecto del arrastre');
+      await comprobarTexto(cerrar.locator('.button-native'), 'botón destructivo de P13');
+      await cerrar.click();
+      await expect(hoja.getByRole('alert')).toContainText('Cargá el monto real');
+      await comprobarTexto(hoja.getByRole('alert'), 'error de los fijos');
+      await alEstimado.check();
+      await cerrar.click();
+      await expect(hoja.getByRole('alert')).toContainText('Marcá la confirmación');
+      await comprobarTexto(hoja.getByRole('alert'), 'error de la confirmación');
+    });
+
+    for (const tono of ['ok', 'bad'] as const) {
+      test(`H6.1 a H6.3, N6: el resultado ${tono === 'ok' ? 'positivo' : 'negativo'} se lee en P13, P14, P10 y P11, y también las tarjetas de P14`, async ({
+        page,
+      }) => {
+        const texto = await conResultado(page, tono);
+        const comprobarResultado = async (elemento: Locator, pantalla: string) => {
+          await expect(elemento).toHaveText(montoExacto(texto));
+          await expect(elemento).toHaveClass(new RegExp(`\\b${tono}\\b`));
+          await comprobarTexto(elemento, `resultado en ${pantalla}`);
+        };
+        const hoja = await abrirCierre(page);
+        await comprobarResultado(hoja.getByTestId('cierre-resultado'), 'P13');
+        await cerrarHojaSinGuardar(page);
+
+        const postCierre = await cerrarPeriodo(page);
+        await comprobarResultado(postCierre.getByTestId('post-cierre-resultado'), 'P14');
+        await comprobarTexto(postCierre.getByTestId('post-cierre-decision'), 'decisión en P14');
+        for (const [id, titulo, detalle] of [
+          ['nuevo-periodo', 'Nuevo período', /^Empieza hoy/],
+          ['reiniciar-periodo', 'Reiniciar período', /^Lo reabre tal como estaba/],
+        ] as const) {
+          const tarjeta = postCierre.getByTestId(id);
+          await comprobarTexto(tarjeta.getByText(titulo, { exact: true }), titulo);
+          await comprobarTexto(tarjeta.getByText(detalle), `detalle de «${titulo}»`);
+        }
+        await salirDePostCierre(page, 'nuevo-periodo');
+
+        const historial = await mostrarPestana(page, 'Historial');
+        const fila = historial.getByTestId('periodo-cerrado');
+        await comprobarTexto(fila.getByText('Período del 01/11 al 01/11'), 'nombre del cerrado');
+        await comprobarTexto(fila.getByText('Saldo arrastrado'), 'decisión en P10');
+        await comprobarResultado(fila.getByText(montoExacto(texto)), 'P10');
+        await abrirCerrado(page);
+        await comprobarResultado(hoja.getByTestId('cerrado-resultado'), 'P11');
+        await comprobarTexto(hoja.getByTestId('cerrado-decision'), 'decisión en P11');
+        await comprobarTexto(hoja.getByText('Período cerrado, solo lectura.'), 'nota de P11');
+      });
+    }
   });
 }

@@ -1,5 +1,5 @@
 import { unaPlantilla } from '../../../testing/builders/plantilla.builder';
-import { fecha } from '../../../testing/fechas';
+import { fecha, pesos } from '../../../testing/fechas';
 import { PlantillaFijos } from '../plantilla/plantilla-fijos';
 import { GeneradorPeriodo } from './generador-periodo';
 
@@ -28,6 +28,17 @@ describe('GeneradorPeriodo', () => {
 
   it('RN-25: el primer período arranca sin arrastre', () => {
     expect(iniciar('2026-11-14').arrastre.centavos).toBe(0);
+  });
+
+  it.each([141_000, -55_000])('RN-25: arranca con el arrastre recibido (%s)', (arrastre) => {
+    const p = GeneradorPeriodo.iniciar(
+      'p-2',
+      fecha('2026-11-14'),
+      PlantillaFijos.vacia(),
+      idsSecuenciales(),
+      pesos(arrastre),
+    );
+    expect(p.arrastre.centavos).toBeCloseToPesos(arrastre);
   });
 
   it('RN-07: con la plantilla vacía, el período arranca sin movimientos ni fijos', () => {

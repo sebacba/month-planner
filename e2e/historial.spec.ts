@@ -4,6 +4,7 @@ import {
   cambiarFin,
   cargarGasto,
   cargarIngreso,
+  comprobarAnchoDeFila,
   comprobarFila,
   filaHistorial,
   iniciarPeriodo,
@@ -73,44 +74,5 @@ test('H5.3, RN-24: con la pantalla angosta, los montos de 8 cifras entran sin co
   await cambiarFin(page, '2026-11-01');
   await comprobarFila(page, 'dom 01/11', ['-$ 12.345.678', '$ 12.345.678', '-$ 24.691.356']);
 
-  const medidas = await filaHistorial(page, 'dom 01/11').evaluate((fila) => {
-    /** Lugar que ocupa el texto pintado, aunque se salga de su celda. */
-    const textoDe = (elemento: Element) => {
-      const rango = document.createRange();
-      rango.selectNodeContents(elemento);
-      const { left, right, height } = rango.getBoundingClientRect();
-      return { left, right, height };
-    };
-    const dia = fila.querySelector('th, td');
-    const montos = ['dia-presupuesto', 'dia-gasto', 'dia-saldo'].map((id) =>
-      fila.querySelector(`[data-testid="${id}"]`),
-    );
-    const tabla = fila.closest('table');
-    if (dia === null || tabla === null) throw new Error('El historial no es una tabla.');
-    const contenido = fila.closest('ion-content')?.shadowRoot?.querySelector('.inner-scroll');
-    return {
-      textos: [dia, ...montos].map((e) => {
-        if (e === null) throw new Error('Falta un monto en la fila.');
-        const linea = parseFloat(getComputedStyle(e).fontSize) * 2;
-        return { ...textoDe(e), linea };
-      }),
-      tabla: {
-        left: tabla.getBoundingClientRect().left,
-        right: tabla.getBoundingClientRect().right,
-      },
-      desplazamiento: contenido ? contenido.scrollWidth - contenido.clientWidth : null,
-      ancho: window.innerWidth,
-    };
-  });
-
-  let anterior = medidas.tabla.left;
-  for (const { left, right, height, linea } of medidas.textos) {
-    expect.soft(left, 'no pisa la columna anterior').toBeGreaterThanOrEqual(anterior);
-    expect.soft(height, 'queda en una sola línea').toBeLessThan(linea);
-    anterior = right;
-  }
-  expect.soft(anterior, 'no se sale de la tabla').toBeLessThanOrEqual(medidas.tabla.right);
-  expect.soft(medidas.tabla.left).toBeGreaterThanOrEqual(0);
-  expect.soft(medidas.tabla.right, 'la tabla entra').toBeLessThanOrEqual(medidas.ancho);
-  expect.soft(medidas.desplazamiento, 'sin desplazamiento horizontal').toBe(0);
+  await comprobarAnchoDeFila(filaHistorial(page, 'dom 01/11'));
 });

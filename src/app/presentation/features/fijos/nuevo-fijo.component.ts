@@ -81,25 +81,7 @@ const CAMPO_DE_LA_REGLA: Readonly<Record<string, Campo>> = {
       </div>
     </form>
   `,
-  styles: `
-    .casilla {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 44px;
-      margin-top: 16px;
-      line-height: 1.4;
-      cursor: pointer;
-    }
-
-    .casilla input {
-      flex: none;
-      width: 22px;
-      height: 22px;
-      margin: 0;
-      accent-color: var(--mp-brand);
-    }
-  `,
+  styleUrl: '../../ui/casilla.scss',
 })
 export class NuevoFijoComponent {
   private readonly store = inject(PeriodoStore);

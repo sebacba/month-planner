@@ -27,6 +27,10 @@ const preparar = () => {
   const toast = {
     present: vi.fn().mockResolvedValue(undefined),
     onDidDismiss: vi.fn().mockReturnValue(alCerrar),
+    dismiss: vi.fn(async () => {
+      cerrar('');
+      return true;
+    }),
   };
   const toasts = { create: vi.fn().mockResolvedValue(toast) };
   TestBed.configureTestingModule({ providers: [{ provide: ToastController, useValue: toasts }] });
@@ -116,5 +120,83 @@ describe('MensajesService (toasts, diseño funcional §2.4)', () => {
     const { opciones, mensajes } = preparar();
     await mensajes.mostrar('Período iniciado');
     expect(opciones().positionAnchor).toBeUndefined();
+  });
+
+  describe('descartar (N7)', () => {
+    it('cierra el mensaje con "Deshacer" que está a la vista, sin deshacer', async () => {
+      const { toast, mensajes } = preparar();
+      const respuesta = mensajes.mostrarConDeshacer('Gasto eliminado');
+      await esperarMicrotareas();
+      await mensajes.descartar();
+      expect(toast.dismiss).toHaveBeenCalledOnce();
+      expect(await respuesta).toBe(false);
+    });
+
+    it('sin un mensaje con "Deshacer", no hace nada', async () => {
+      const { toast, mensajes } = preparar();
+      await mensajes.descartar();
+      await mensajes.mostrar('Gasto actualizado');
+      await mensajes.descartar();
+      expect(toast.dismiss).not.toHaveBeenCalled();
+    });
+
+    it('no cierra un mensaje que ya se fue', async () => {
+      const { toast, cerrar, mensajes } = preparar();
+      const respuesta = mensajes.mostrarConDeshacer('Gasto eliminado');
+      await esperarMicrotareas();
+      cerrar('timeout');
+      await respuesta;
+      await esperarMicrotareas();
+      await mensajes.descartar();
+      expect(toast.dismiss).not.toHaveBeenCalled();
+    });
+
+    it('si se fue uno anterior, igual cierra el que sigue a la vista', async () => {
+      const { toasts, mensajes } = preparar();
+      const crear = () => {
+        let irse!: () => void;
+        const alCerrar = new Promise<void>((resolver) => (irse = resolver));
+        return {
+          irse,
+          present: vi.fn().mockResolvedValue(undefined),
+          onDidDismiss: vi.fn().mockReturnValue(alCerrar),
+          dismiss: vi.fn(async () => irse()),
+        };
+      };
+      const [primero, segundo] = [crear(), crear()];
+      toasts.create.mockResolvedValueOnce(primero).mockResolvedValueOnce(segundo);
+      void mensajes.mostrarConDeshacer('Gasto eliminado');
+      await esperarMicrotareas();
+      void mensajes.mostrarConDeshacer('Ingreso eliminado');
+      await esperarMicrotareas();
+      primero.irse();
+      await esperarMicrotareas();
+      await mensajes.descartar();
+      expect(segundo.dismiss).toHaveBeenCalledOnce();
+    });
+
+    it('con dos mensajes con "Deshacer" a la vista, cierra los dos, sin deshacer (T12)', async () => {
+      const { toasts, mensajes } = preparar();
+      const crear = () => {
+        let irse!: () => void;
+        const alCerrar = new Promise<void>((resolver) => (irse = resolver));
+        return {
+          present: vi.fn().mockResolvedValue(undefined),
+          onDidDismiss: vi.fn().mockReturnValue(alCerrar),
+          dismiss: vi.fn(async () => irse()),
+        };
+      };
+      const [primero, segundo] = [crear(), crear()];
+      toasts.create.mockResolvedValueOnce(primero).mockResolvedValueOnce(segundo);
+      const respuestas = [
+        mensajes.mostrarConDeshacer('Gasto eliminado'),
+        mensajes.mostrarConDeshacer('Ingreso eliminado'),
+      ];
+      await esperarMicrotareas();
+      await mensajes.descartar();
+      expect(primero.dismiss).toHaveBeenCalledOnce();
+      expect(segundo.dismiss).toHaveBeenCalledOnce();
+      expect(await Promise.all(respuestas)).toEqual([false, false]);
+    });
   });
 });

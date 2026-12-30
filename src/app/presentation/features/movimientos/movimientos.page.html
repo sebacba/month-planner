@@ -72,6 +72,12 @@
             <p class="vacio texto-secundario">Todavía no cargaste ingresos.</p>
           }
         </div>
+        @if (m.arrastre !== 0) {
+          <p class="nota texto-secundario" data-testid="arrastre-ingresos">
+            Además, este período arrancó con {{ m.arrastre | monto }} de arrastre del período
+            anterior.
+          </p>
+        }
       }
     </div>
   }

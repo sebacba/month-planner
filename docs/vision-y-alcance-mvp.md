@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Documento** | Visión, alcance del MVP y reglas de negocio |
-| **Versión** | 1.11 |
-| **Fecha** | 28/12/2026 |
-| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.11 surgidos de la revisión del prototipo, de la planificación y de la construcción |
+| **Versión** | 1.12 |
+| **Fecha** | 29/12/2026 |
+| **Estado** | ✅ Aprobado (12/11/2026), con los cambios de las v1.1 a v1.12 surgidos de la revisión del prototipo, de la planificación y de la construcción |
 | **Fuente** | Relevamiento de la planilla `Gasto Diario.xlsx` y sus scripts (`scripts.txt`) |
 
 ---
@@ -219,7 +219,7 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 ### F09 — Cierre del período
 - El botón **Cerrar período** está siempre disponible, en Hoy y en Historial (RN-26).
 - Al tocarlo se muestra una **advertencia** para evitar cierres accidentales: cerrar es para cuando termina el mes (por ejemplo, al cobrar) y después no se pueden cargar movimientos hasta elegir cómo seguir. Para cerrar hay que marcar una confirmación explícita.
-- El sistema muestra el resumen: ingresos, fijos (estimado total frente a real total), variables por categoría y resultado.
+- El sistema muestra el resumen: arrastre, ingresos, fijos (el monto comprometido al cierre, RN-12, con el estimado total al lado), variables por categoría y resultado (aclaración v1.12).
 - Si quedan fijos sin monto real, el sistema lo advierte y pide cargar el monto real, omitirlos o confirmar que se cierren al monto estimado (RN-27).
 - El usuario decide qué hacer con el resultado: **arrastrar al próximo período** o **descartarlo** (RN-28).
 - El período se cierra con fecha de hoy. A continuación la app queda **bloqueada** en una pantalla con el resultado y dos botones (RN-44):
@@ -241,7 +241,7 @@ El producto mantiene esa idea central, pero cambia la mecánica para resolver lo
 | **RN-06** | Estados del período: `abierto` → `cerrado`, y `cerrado` → `abierto` solo con «Reiniciar» (RN-44). |
 | **RN-42** | **Fin estimado.** Todo período abierto tiene un fin estimado, que solo se usa para repartir el presupuesto diario (RN-18). <br>• Al iniciar, se propone el día anterior al mismo día del mes siguiente (01/11 → 30/11, 15/11 → 14/12). Si ese día no existe en el mes siguiente, se toma el último día de ese mes y se resta uno (31/01 → 27/02). <br>• El usuario lo puede cambiar en cualquier momento a una fecha igual o posterior a hoy. Como el cálculo es determinístico (RN-17), el cambio recalcula también los días anteriores del histórico. "Hoy" es el día en que se guarda el cambio. Una fecha vacía o incompleta se rechaza igual que una pasada, y no hay fecha máxima. <br>• Si hoy es posterior al fin estimado y el período sigue abierto, el panel Hoy muestra el aviso "Pasó el fin estimado" y todo el disponible queda para hoy. |
 | **RN-43** | **App bloqueada sin período abierto.** En el primer uso, la app muestra solo el botón **Iniciar período** y no permite ninguna otra acción hasta tocarlo. |
-| **RN-44** | **Después del cierre.** Al cerrar un período, la app muestra el resultado y queda bloqueada hasta que el usuario elija una opción: <br>• **Nuevo período:** se crea un período abierto que empieza hoy, con los fijos de la plantilla (RN-07) y el arrastre según la decisión tomada (RN-25). <br>• **Reiniciar período:** el último período cerrado vuelve a `abierto`, con todos sus movimientos. Se borran su fecha de cierre, su resultado y la decisión sobre el saldo. <br>Solo se puede reiniciar el último período cerrado, y solo desde esta pantalla. |
+| **RN-44** | **Después del cierre.** Al cerrar un período, la app muestra el resultado y queda bloqueada hasta que el usuario elija una opción: <br>• **Nuevo período:** se crea un período abierto que empieza hoy, con los fijos de la plantilla (RN-07) y el arrastre según la decisión tomada (RN-25). <br>• **Reiniciar período:** el último período cerrado vuelve a `abierto`, con todos sus movimientos. Se borran su fecha de cierre, su resultado y la decisión sobre el saldo. <br>Solo se puede reiniciar el último período cerrado, y solo desde esta pantalla. <br>• *Aclaraciones (v1.12):* el último es el que se cerró después, aunque haya dos con la misma fecha de cierre. El período nuevo empieza el día en que se toca «Nuevo período», aunque el cierre haya sido antes. |
 | **RN-45** | **Nombre del período.** Los períodos no se numeran. Se nombran "Período del `inicio` al `fin`", con fechas en formato dd/mm: <br>• período abierto: `fin` = fin estimado (RN-42), así que el nombre cambia si se cambia el fin estimado; <br>• período cerrado: `fin` = fecha de cierre. <br>Ejemplo: se inicia el 01/11 → "Período del 01/11 al 30/11"; si se cierra el 03/11 → "Período del 01/11 al 03/11". |
 
 ### 6.2 Gastos fijos
@@ -302,9 +302,9 @@ Notación: `I(≤D)` = ingresos con fecha ≤ D · `V(<D)` = gastos variables co
 | ID | Regla |
 |---|---|
 | **RN-25** | Si el período anterior se cerró con la decisión "arrastrar", el período nuevo arranca con `A` = resultado del período anterior (puede ser negativo). Si no, `A` = 0. |
-| **RN-26** | El período abierto se puede cerrar **en cualquier momento**. Para cerrarlo se muestra una advertencia contra cierres accidentales y se pide una confirmación explícita. La fecha de cierre es hoy. |
-| **RN-27** | Si al cerrar quedan fijos `pendientes`, el usuario debe resolverlos o confirmar que se computen a su monto estimado. |
-| **RN-28** | **Resultado del período** = `A + Σ ingresos − Σ fijos comprometidos al cierre − Σ gastos variables`. El usuario elige entre `arrastrar` (pasa a RN-25) y `descartar`. |
+| **RN-26** | El período abierto se puede cerrar **en cualquier momento**. Para cerrarlo se muestra una advertencia contra cierres accidentales y se pide una confirmación explícita. La fecha de cierre es hoy. <br>• *Aclaraciones (v1.12):* "hoy" es el día en que se confirma, aunque la advertencia se haya abierto antes. Al cerrar, la eliminación que todavía se podía deshacer (RN-31) queda firme, también si después se reinicia el período. |
+| **RN-27** | Si al cerrar quedan fijos `pendientes`, el usuario debe resolverlos o confirmar que se computen a su monto estimado. <br>• *Aclaración (v1.12):* los que se confirman siguen `pendientes` y cuentan al estimado (RN-12); no se les carga un monto real. Si se reinicia el período, vuelven igual. |
+| **RN-28** | **Resultado del período** = `A + Σ ingresos − Σ fijos comprometidos al cierre − Σ gastos variables`. El usuario elige entre `arrastrar` (pasa a RN-25) y `descartar`. <br>• *Aclaraciones (v1.12):* si el resultado es cero, se elige igual y no cambia el período siguiente. El resultado no tiene por qué coincidir con el último saldo del histórico: si se cierra antes del fin estimado, ese saldo es solo la parte de ese día (RN-19); coinciden si se cierra el día del fin estimado o después. |
 
 ### 6.7 Validaciones generales
 | ID | Regla |
@@ -399,3 +399,4 @@ Todas las decisiones que estaban abiertas quedaron resueltas en la versión 1.0.
 | 1.9 | 29/11/2026 | Iteración 3: aclaraciones de las reglas de conceptos, sin cambios de comportamiento, con las decisiones que aprobó el usuario. RN-34: la ñ se conserva. RN-36: los usos se cuentan en todos los períodos, y los fijos cuentan en el catálogo de gastos. RN-16: "la última" es la del gasto más reciente (desempate por orden de carga), en cualquier período; la categoría se precompleta al elegir una sugerencia o «Usar «texto»», aunque se haya elegido otra, y borrar el concepto no la cambia. RN-37: vale también al editar, y guardar con el texto escrito sin tocar «Usar» equivale a usarlo. RN-38: los conceptos sin usos se muestran con "0 usos". |
 | 1.10 | 28/12/2026 | Iteración 4: aclaraciones de las reglas de gastos fijos, sin cambios de comportamiento, con las decisiones que aprobó el usuario. RN-07: se copia "cada elemento de la plantilla", porque no hay elementos inactivos. RN-09: solo se omite un fijo con el real vacío. RN-16 y F11: categoría propuesta al agregar un gasto fijo (la del fijo más reciente con ese concepto; si no hay, la del último gasto variable; si tampoco, queda la que estaba). F02/F03: la plantilla no tiene conceptos equivalentes repetidos. |
 | 1.11 | 28/12/2026 | Iteración 5: aclaraciones de RN-42, sin cambios de comportamiento: "hoy" es el día en que se guarda el fin estimado, una fecha vacía o incompleta se rechaza igual que una pasada, y no hay fecha máxima. Son decisiones de la iteración (preguntas resueltas 38 y 40 del plan de construcción). |
+| 1.12 | 29/12/2026 | Iteración 6: aclaraciones de las reglas del cierre, sin cambios de comportamiento. RN-26: vale el día en que se confirma, y al cerrar ya no se puede deshacer una eliminación. RN-27: los fijos sin monto real siguen pendientes y cuentan al estimado. RN-28: resultado cero, y por qué puede no coincidir con el último saldo del histórico. RN-44: cuál es el último período cerrado y qué día empieza el nuevo. F09: el resumen muestra los fijos comprometidos, con el estimado al lado, que es el término de RN-28; decía "estimado total frente a real total". Son decisiones de la iteración (preguntas resueltas 50, 52 a 55 y 61 del plan de construcción). |

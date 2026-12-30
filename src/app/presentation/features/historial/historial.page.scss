@@ -1,74 +1,60 @@
-.conteo {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
 .nota {
   margin: 16px 4px;
 }
 
-/*
- * Tabla día por día (P10). Las medidas son justas: a 360 px tienen que entrar montos de 8 cifras
- * con signo en las tres columnas, sin partirse ni desplazarse.
- */
-.tabla {
+.cerrar-periodo {
+  margin-top: 16px;
+}
+
+/* ---------- Períodos cerrados ---------- */
+.cerrados {
+  margin-top: 20px;
+}
+
+/* Mismo aspecto que la fila de un gasto o de un ingreso. */
+.fila-cerrado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.75rem;
-}
-
-@media (min-width: 400px) {
-  .tabla {
-    font-size: 0.85rem;
-  }
-}
-
-.tabla th,
-.tabla td {
-  position: relative;
-  height: 40px;
-  padding: 0 0 0 4px;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.tabla th:first-child,
-.tabla td:first-child {
-  padding-left: 6px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--mp-ink);
+  font: inherit;
   text-align: left;
+  cursor: pointer;
 }
 
-.tabla th:last-child,
-.tabla td:last-child {
-  padding-right: 6px;
-}
-
-.tabla th {
-  background: color-mix(in srgb, var(--mp-ok) 12%, var(--mp-surface));
-  color: var(--mp-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.tabla tbody tr {
+.fila-cerrado + .fila-cerrado {
   border-top: 1px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
 }
 
-.punto {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 3px;
-  border-radius: 50%;
-  background: var(--color-semaforo);
-  vertical-align: 0.1em;
+.icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mp-brand) 14%, var(--mp-surface));
+  color: var(--mp-brand);
+  font-size: 1.25rem;
 }
 
-.saldo {
+.textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.titulo {
+  font-weight: 600;
+}
+
+.resultado {
   color: var(--color-semaforo);
-  font-weight: 700;
+  white-space: nowrap;
 }

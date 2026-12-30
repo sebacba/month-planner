@@ -11,6 +11,8 @@ export const ID_BARRA_PESTANAS = 'barra-pestanas';
 @Injectable({ providedIn: 'root' })
 export class MensajesService {
   private readonly toasts = inject(ToastController);
+  /** Mensajes con «Deshacer» a la vista: puede haber más de uno. */
+  private readonly conDeshacer = new Set<HTMLIonToastElement>();
 
   async mostrar(texto: string): Promise<void> {
     const toast = await this.toasts.create({
@@ -38,10 +40,19 @@ export class MensajesService {
       cssClass: 'mensaje-temporal',
       buttons: [{ text: 'Deshacer', role: 'deshacer', handler: () => responder(true) }],
     });
+    this.conDeshacer.add(toast);
     await toast.present();
     // Si se va solo (o lo cierra otra cosa), no se deshace. Si ya se tocó, esto no cambia nada.
-    void toast.onDidDismiss().then(() => responder(false));
+    void toast.onDidDismiss().then(() => {
+      this.conDeshacer.delete(toast);
+      responder(false);
+    });
     return respuesta;
+  }
+
+  /** N7: cierra todos los mensajes con «Deshacer» que estén a la vista, sin deshacer. */
+  async descartar(): Promise<void> {
+    await Promise.all([...this.conDeshacer].map((toast) => toast.dismiss()));
   }
 }
 

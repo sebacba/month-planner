@@ -1,7 +1,7 @@
 import { unFijo } from '../../../testing/builders/fijo.builder';
 import { unPeriodo } from '../../../testing/builders/periodo.builder';
 import { fecha, pesos } from '../../../testing/fechas';
-import { Periodo } from './periodo';
+import { DatosCierre, Periodo } from './periodo';
 
 const HOY = fecha('2026-11-14');
 
@@ -709,6 +709,177 @@ describe('Periodo', () => {
         .build();
       expect(() => p.omitirFijo('fijo-1')).toThrowRegla('RN-05');
       expect(() => p.revertirFijo('fijo-2')).toThrowRegla('RN-05');
+    });
+  });
+
+  describe('cerrar (H6.1, P13)', () => {
+    const datos = (cambios: Partial<DatosCierre> = {}): DatosCierre => ({
+      fecha: HOY,
+      resultado: pesos(141_000),
+      decision: 'arrastrar',
+      orden: 1,
+      fijosAlEstimado: false,
+      confirmado: true,
+      ...cambios,
+    });
+    /** Con dos fijos sin monto real, uno pagado y uno omitido. */
+    const conFijosSinReal = () =>
+      unPeriodo()
+        .conIngreso('2026-11-01', 300_000)
+        .conFijo((f) => f.concepto('Alquiler').estimado(140_000))
+        .conFijo((f) => f.concepto('Luz').estimado(10_000).pagado(8_000, '2026-11-03'))
+        .conFijo((f) => f.concepto('Gimnasio').omitido())
+        .conFijo((f) => f.concepto('Regalo').estimado(0))
+        .conGasto('2026-11-02', 4_000)
+        .build();
+    const RN_27 = 'Cargá el monto real de esos fijos o confirmá que se cierren con el estimado.';
+
+    it('RN-26, RN-28: queda cerrado con la fecha, el resultado, la decisión y el orden', () => {
+      const p = unPeriodo().desde('2026-11-01').hasta('2026-11-30').build();
+      p.cerrar(datos({ resultado: pesos(-55_000), decision: 'descartar', orden: 3 }));
+      expect(p.estado).toEqual({
+        tipo: 'cerrado',
+        fechaCierre: HOY,
+        resultado: pesos(-55_000),
+        decision: 'descartar',
+        orden: 3,
+      });
+      expect(p.estaAbierto()).toBe(false);
+      expect(p.nombre()).toBe('Período del 01/11 al 14/11');
+    });
+
+    it('RN-26: se puede cerrar el mismo día en que empezó', () => {
+      const p = unPeriodo().desde('2026-11-14').hasta('2026-12-13').build();
+      p.cerrar(datos());
+      expect(p.nombre()).toBe('Período del 14/11 al 14/11');
+    });
+
+    it('RN-26: sin la confirmación no se cierra', () => {
+      const p = unPeriodo().build();
+      const cerrar = () => p.cerrar(datos({ confirmado: false }));
+      expect(cerrar).toThrowRegla('RN-26');
+      expect(cerrar).toThrow('Marcá la confirmación para cerrar el período.');
+      expect(p.estado).toEqual({ tipo: 'abierto' });
+    });
+
+    it('RN-27: con fijos sin monto real, hay que confirmar que se cierran al estimado', () => {
+      const p = conFijosSinReal();
+      const cerrar = () => p.cerrar(datos());
+      expect(cerrar).toThrowRegla('RN-27');
+      expect(cerrar).toThrow(RN_27);
+      expect(p.estado).toEqual({ tipo: 'abierto' });
+    });
+
+    it('RN-27 (N13): con un solo fijo sin monto real, el mensaje va en singular', () => {
+      const p = unPeriodo().conFijo().build();
+      const cerrar = () => p.cerrar(datos());
+      expect(cerrar).toThrowRegla('RN-27');
+      expect(cerrar).toThrow(
+        'Cargá el monto real de ese fijo o confirmá que se cierre con el estimado.',
+      );
+    });
+
+    it('RN-27: un fijo con estimado cero también cuenta', () => {
+      const p = unPeriodo()
+        .conFijo((f) => f.estimado(0))
+        .build();
+      expect(() => p.cerrar(datos())).toThrowRegla('RN-27');
+    });
+
+    it('RN-27: los fijos pagados u omitidos no piden confirmación', () => {
+      const p = unPeriodo()
+        .conFijo((f) => f.pagado(8_000, '2026-11-03'))
+        .conFijo((f) => f.omitido())
+        .build();
+      p.cerrar(datos());
+      expect(p.estaAbierto()).toBe(false);
+    });
+
+    it('valida en el orden de la hoja: ya cerrado, fijos y confirmación', () => {
+      const p = conFijosSinReal();
+      const nada = datos({ fijosAlEstimado: false, confirmado: false });
+      expect(() => p.cerrar(nada)).toThrowRegla('RN-27');
+      expect(() => p.cerrar({ ...nada, fijosAlEstimado: true })).toThrowRegla('RN-26');
+      p.cerrar(datos({ fijosAlEstimado: true }));
+      expect(() => p.cerrar(nada)).toThrowRegla('RN-06');
+    });
+
+    it('RN-06: un período cerrado no se cierra de nuevo ni cambia su cierre', () => {
+      const p = unPeriodo()
+        .cerradoEl('2026-11-10', { resultado: 500, decision: 'arrastrar', orden: 2 })
+        .build();
+      const cerrar = () => p.cerrar(datos());
+      expect(cerrar).toThrowRegla('RN-06');
+      expect(cerrar).toThrow('El período ya está cerrado.');
+      expect(p.estado).toMatchObject({ fechaCierre: fecha('2026-11-10'), orden: 2 });
+    });
+
+    it('N4: los fijos siguen pendientes, y no cambian los movimientos ni el fin estimado', () => {
+      const p = conFijosSinReal();
+      p.cerrar(datos({ fijosAlEstimado: true }));
+      expect(p.fijos.map((f) => [f.estado.tipo, f.estimado.pesos])).toEqual([
+        ['pendiente', 140_000],
+        ['pagado', 10_000],
+        ['omitido', 10_000],
+        ['pendiente', 0],
+      ]);
+      expect(p.ingresos.map((i) => i.id)).toEqual(['ingreso-1']);
+      expect(p.gastos.map((g) => g.id)).toEqual(['gasto-1']);
+      expect(p.finEstimado.iso).toBe('2026-11-30');
+    });
+
+    it('RN-05: después de cerrar no se pueden cargar movimientos', () => {
+      const p = unPeriodo().build();
+      p.cerrar(datos());
+      const registrar = () => p.registrarIngreso(ingreso(), HOY);
+      expect(registrar).toThrowRegla('RN-05');
+      expect(registrar).toThrow('El período está cerrado: no se pueden cargar movimientos.');
+      expect(p.ingresos).toEqual([]);
+    });
+
+    it('RN-05 (N11): el fin estimado de un período cerrado tiene su propio mensaje', () => {
+      const p = unPeriodo().cerradoEl('2026-11-10').build();
+      const cambiar = () => p.cambiarFinEstimado(fecha('2026-12-10'), HOY);
+      expect(cambiar).toThrowRegla('RN-05');
+      expect(cambiar).toThrow('El período está cerrado: no se puede cambiar el fin estimado.');
+    });
+
+    it('RN-27: informa los fijos sin monto real, también con estimado cero', () => {
+      expect(
+        conFijosSinReal()
+          .fijosSinReal()
+          .map((f) => f.concepto.texto),
+      ).toEqual(['Alquiler', 'Regalo']);
+      expect(unPeriodo().build().fijosSinReal()).toEqual([]);
+    });
+  });
+
+  describe('reiniciar (H6.2, P14)', () => {
+    it('RN-44: vuelve a abierto y borra la fecha, el resultado, la decisión y el orden', () => {
+      const p = unPeriodo()
+        .hasta('2026-11-30')
+        .conFijo()
+        .conGasto('2026-11-02', 100)
+        .cerradoEl('2026-11-10', { resultado: 500, decision: 'arrastrar', orden: 2 })
+        .build();
+      p.reiniciar();
+      expect(p.estado).toEqual({ tipo: 'abierto' });
+      expect(p.nombre()).toBe('Período del 01/11 al 30/11');
+      expect([p.fijos.length, p.gastos.length]).toEqual([1, 1]);
+    });
+
+    it('RN-44: reiniciado, se pueden volver a cargar movimientos', () => {
+      const p = unPeriodo().cerradoEl('2026-11-10').build();
+      p.reiniciar();
+      p.registrarIngreso(ingreso(), HOY);
+      expect(p.ingresos).toHaveLength(1);
+    });
+
+    it('RN-06: un período abierto no se puede reiniciar', () => {
+      const p = unPeriodo().build();
+      const reiniciar = () => p.reiniciar();
+      expect(reiniciar).toThrowRegla('RN-06');
+      expect(reiniciar).toThrow('El período ya está abierto.');
     });
   });
 

@@ -272,4 +272,31 @@ describe('PanelHoyQuery', () => {
     expect(panel?.dia.diasRestantes).toBe(1);
     expect(panel?.dia.saldo).toBeCloseToPesos(30_000);
   });
+
+  describe('arrastre sin ingresos (H6.4)', () => {
+    it('N2: no se ve la tarjeta, pero el arrastre está en el disponible del período', async () => {
+      const panel = await consultar('2026-11-14', unPeriodo().conArrastre(16_000));
+      expect(panel?.mostrarTarjeta).toBe(false);
+      expect(panel?.avisos).toContain('cargar-ingresos');
+      expect(panel?.dia.arrastre).toBeCloseToPesos(16_000);
+      expect(panel?.dia.disponiblePeriodo).toBeCloseToPesos(16_000);
+    });
+
+    it('N3, RN-41: con arrastre negativo, el aviso de ingresos reemplaza a la alerta de RN-22', async () => {
+      const panel = await consultar('2026-11-14', unPeriodo().conArrastre(-50_000));
+      expect(panel?.avisos).toContain('cargar-ingresos');
+      expect(panel?.alerta).toBeNull();
+      expect(panel?.dia.disponiblePeriodo).toBeCloseToPesos(-50_000);
+    });
+
+    it('N3, RN-22: con un ingreso que no alcanza a cubrirlo, aparece la alerta', async () => {
+      const panel = await consultar(
+        '2026-11-14',
+        unPeriodo().conArrastre(-50_000).conIngreso('2026-11-14', 10_000),
+      );
+      expect(panel?.avisos).not.toContain('cargar-ingresos');
+      expect(panel?.alerta).toBe('fijos-superan-ingresos');
+      expect(panel?.dia.disponiblePeriodo).toBeCloseToPesos(-40_000);
+    });
+  });
 });

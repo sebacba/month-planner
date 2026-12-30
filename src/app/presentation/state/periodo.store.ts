@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { AgregarFijo } from '../../application/commands/agregar-fijo';
 import { CambiarFinEstimado } from '../../application/commands/cambiar-fin-estimado';
+import { CerrarPeriodo } from '../../application/commands/cerrar-periodo';
 import { EditarFijo } from '../../application/commands/editar-fijo';
 import { EditarGasto } from '../../application/commands/editar-gasto';
 import { EditarIngreso } from '../../application/commands/editar-ingreso';
@@ -10,11 +11,13 @@ import { IniciarPeriodo } from '../../application/commands/iniciar-periodo';
 import { OmitirFijo } from '../../application/commands/omitir-fijo';
 import { RegistrarGasto } from '../../application/commands/registrar-gasto';
 import { RegistrarIngreso } from '../../application/commands/registrar-ingreso';
+import { ReiniciarPeriodo } from '../../application/commands/reiniciar-periodo';
 import { RevertirFijo } from '../../application/commands/revertir-fijo';
 import { RestaurarGasto } from '../../application/commands/restaurar-gasto';
 import { RestaurarIngreso } from '../../application/commands/restaurar-ingreso';
+import { CierreDto, ResumenCierreDto } from '../../application/dto/cierre.dto';
 import { FijoEditadoDto, FijosDto } from '../../application/dto/fijos.dto';
-import { HistorialDto } from '../../application/dto/historial.dto';
+import { HistorialDto, PeriodoCerradoDto } from '../../application/dto/historial.dto';
 import { MovimientosDto } from '../../application/dto/movimientos.dto';
 import { EdicionGastoDto, NuevoGastoDto } from '../../application/dto/nuevo-gasto.dto';
 import { EdicionFijoDto, NuevoFijoDto } from '../../application/dto/nuevo-fijo.dto';
@@ -26,11 +29,14 @@ import { FijosQuery } from '../../application/queries/fijos.query';
 import { HistorialQuery } from '../../application/queries/historial.query';
 import { MovimientosQuery } from '../../application/queries/movimientos.query';
 import { PanelHoyQuery } from '../../application/queries/panel-hoy.query';
+import { PeriodoCerradoQuery } from '../../application/queries/periodo-cerrado.query';
+import { ResumenCierreQuery } from '../../application/queries/resumen-cierre.query';
 import { SugerirConceptosQuery } from '../../application/queries/sugerir-conceptos.query';
 import { TipoConcepto } from '../../domain/catalogo/catalogo-conceptos';
 import { GastoFijo } from '../../domain/periodo/gasto-fijo';
 import { GastoVariable } from '../../domain/periodo/gasto-variable';
 import { Ingreso } from '../../domain/periodo/ingreso';
+import { Periodo } from '../../domain/periodo/periodo';
 import { FechaLocal } from '../../domain/shared/fecha-local';
 import {
   CATALOGO_REPOSITORY,
@@ -72,6 +78,8 @@ export class PeriodoStore {
   private readonly sugerirConceptosQuery = new SugerirConceptosQuery(this.periodos, this.catalogos);
   private readonly fijosQuery = new FijosQuery(this.periodos, this.reloj);
   private readonly historialQuery = new HistorialQuery(this.periodos, this.reloj);
+  private readonly resumenCierreQuery = new ResumenCierreQuery(this.periodos, this.reloj);
+  private readonly periodoCerradoQuery = new PeriodoCerradoQuery(this.periodos);
   private readonly iniciarPeriodoUc = new IniciarPeriodo(
     this.periodos,
     this.plantilla,
@@ -127,11 +135,18 @@ export class PeriodoStore {
     this.uow,
   );
 
+  private readonly cerrarPeriodoUc = new CerrarPeriodo(this.periodos, this.reloj, this.uow);
+  private readonly reiniciarPeriodoUc = new ReiniciarPeriodo(this.periodos, this.uow);
+
+  /** Sube con cada cierre: un «Deshacer» de antes de cerrar ya no se puede usar (N7). */
+  private ciclo = 0;
+
   private readonly _estado = signal<EstadoApp | null>(null);
   private readonly _panel = signal<PanelHoyDto | null>(null);
   private readonly _movimientos = signal<MovimientosDto | null>(null);
   private readonly _fijos = signal<FijosDto | null>(null);
   private readonly _historial = signal<HistorialDto | null>(null);
+  private readonly _resumenCierre = signal<ResumenCierreDto | null>(null);
 
   /** Qué pantalla corresponde mostrar (RN-43). */
   readonly estado = this._estado.asReadonly();
@@ -143,6 +158,8 @@ export class PeriodoStore {
   readonly fijos = this._fijos.asReadonly();
   /** Historial (P10) del período abierto. */
   readonly historial = this._historial.asReadonly();
+  /** Resumen para cerrar el período abierto (P13). */
+  readonly resumenCierre = this._resumenCierre.asReadonly();
 
   async cargarEstado(): Promise<EstadoApp> {
     const estado = await this.estadoApp.ejecutar();
@@ -166,11 +183,33 @@ export class PeriodoStore {
     this._historial.set(await this.historialQuery.ejecutar());
   }
 
+  async recargarResumenCierre(): Promise<void> {
+    this._resumenCierre.set(await this.resumenCierreQuery.ejecutar());
+  }
+
+  /**
+   * «Cerrar período» (P13, RN-26 a RN-28). Los errores de negocio llegan a la hoja.
+   * No recarga las pantallas: quedarían en blanco detrás de la hoja antes de pasar a P14.
+   */
+  async cerrarPeriodo(dto: CierreDto): Promise<void> {
+    await this.cerrarPeriodoUc.ejecutar(dto);
+    this.ciclo++;
+    await this.cargarEstado();
+  }
+
+  /** «Reiniciar período» (P14, RN-44). Devuelve el nombre del período reabierto (RN-45). */
+  async reiniciarPeriodo(): Promise<string> {
+    return this.empezarCon(this.reiniciarPeriodoUc.ejecutar());
+  }
+
+  /** Detalle de un período cerrado (P11). Sin signal: es de la hoja. */
+  async periodoCerrado(id: string): Promise<PeriodoCerradoDto | null> {
+    return this.periodoCerradoQuery.ejecutar(id);
+  }
+
   /** «Iniciar período». Devuelve el nombre del período creado (RN-45). */
   async iniciarPeriodo(): Promise<string> {
-    const periodo = await this.iniciarPeriodoUc.ejecutar();
-    await Promise.all([this.cargarEstado(), this.recargar()]);
-    return periodo.nombre();
+    return this.empezarCon(this.iniciarPeriodoUc.ejecutar());
   }
 
   /**
@@ -189,7 +228,7 @@ export class PeriodoStore {
   /** RN-31: elimina un ingreso y devuelve cómo deshacerlo. */
   async eliminarIngreso(id: string): Promise<Deshacer> {
     const eliminado = await this.yRecargar(this.eliminarIngresoUc.ejecutar(id));
-    return () => this.yRecargar(this.restaurarIngresoUc.ejecutar(eliminado));
+    return this.soloEnEsteCiclo(() => this.yRecargar(this.restaurarIngresoUc.ejecutar(eliminado)));
   }
 
   /** P05: registra un gasto y recalcula al instante. */
@@ -205,7 +244,7 @@ export class PeriodoStore {
   /** RN-31: elimina un gasto y devuelve cómo deshacerlo. */
   async eliminarGasto(id: string): Promise<Deshacer> {
     const eliminado = await this.yRecargar(this.eliminarGastoUc.ejecutar(id));
-    return () => this.yRecargar(this.restaurarGastoUc.ejecutar(eliminado));
+    return this.soloEnEsteCiclo(() => this.yRecargar(this.restaurarGastoUc.ejecutar(eliminado)));
   }
 
   /** P09: agrega un fijo (y, si se pidió, a la plantilla) y recalcula Hoy y Fijos al instante. */
@@ -221,7 +260,7 @@ export class PeriodoStore {
   /** «Omitir este mes»: recalcula y devuelve lo liberado y cómo deshacerlo (vuelve a pendiente). */
   async omitirFijo(id: string): Promise<Omision> {
     const { concepto, liberado } = await this.yRecargar(this.omitirFijoUc.ejecutar(id));
-    return { concepto, liberado, deshacer: () => this.incluirFijo(id) };
+    return { concepto, liberado, deshacer: this.soloEnEsteCiclo(() => this.incluirFijo(id)) };
   }
 
   /** «Incluir este mes»: el fijo omitido vuelve a contar; recalcula Hoy y Fijos. */
@@ -246,12 +285,28 @@ export class PeriodoStore {
     return this.sugerirConceptosQuery.ejecutar(tipo, texto, contexto);
   }
 
+  /** El período que queda abierto (nuevo o reabierto): recarga todo y devuelve su nombre (RN-45). */
+  private async empezarCon(cambio: Promise<Periodo>): Promise<string> {
+    const periodo = await cambio;
+    await Promise.all([this.cargarEstado(), this.recargar()]);
+    return periodo.nombre();
+  }
+
+  /** N7: si se cerró el período después de eliminar, «Deshacer» no hace nada, tampoco al reiniciar. */
+  private soloEnEsteCiclo(deshacer: Deshacer): Deshacer {
+    const ciclo = this.ciclo;
+    return async () => {
+      if (this.ciclo === ciclo) await deshacer();
+    };
+  }
+
   private async recargar(): Promise<void> {
     await Promise.all([
       this.recargarPanel(),
       this.recargarMovimientos(),
       this.recargarFijos(),
       this.recargarHistorial(),
+      this.recargarResumenCierre(),
     ]);
   }
 

@@ -1,4 +1,5 @@
 import { FormulasAlertas } from './alertas';
+import { FormulasCierre } from './cierre';
 import { suma } from './comunes';
 import { FormulasConceptos } from './conceptos';
 import { FormulasDia } from './dia';
@@ -37,5 +38,18 @@ describe('Formulas (fachada)', () => {
   it('expone contarSemaforos (H5.3)', () => {
     expect(Formulas.contarSemaforos).toBeTypeOf('function');
     expect(Formulas.contarSemaforos).toBe(FormulasAlertas.contarSemaforos);
+  });
+
+  it.each([
+    'resultadoPeriodo',
+    'arrastreInicial',
+    'efectoArrastre',
+    'tonoResultado',
+    'proporcionCategoria',
+    'siguienteOrdenCierre',
+  ] as const)('expone %s (H6.1)', (nombre) => {
+    const fachada: Record<string, unknown> = Formulas;
+    expect(fachada[nombre]).toBeTypeOf('function');
+    expect(fachada[nombre]).toBe(FormulasCierre[nombre]);
   });
 });

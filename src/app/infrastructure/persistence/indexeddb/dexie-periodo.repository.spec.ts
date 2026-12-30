@@ -61,4 +61,24 @@ describe('Persistencia con Dexie', () => {
     await repo.guardar(unPeriodo().id('p').conIngreso('2026-11-03', 3).build());
     expect(await db.ingresos.count()).toBe(1);
   });
+
+  it('RN-44: al reiniciar y guardar, los datos del cierre quedan en null en la base', async () => {
+    const db = nuevaBase();
+    const repo = new DexiePeriodoRepository(db);
+    const p = unPeriodo()
+      .id('p')
+      .cerradoEl('2026-11-10', { resultado: 500, decision: 'arrastrar', orden: 1 })
+      .build();
+    await repo.guardar(p);
+    expect(await db.periodos.get('p')).toMatchObject({ resultadoCent: 50_000, ordenCierre: 1 });
+    p.reiniciar();
+    await repo.guardar(p);
+    expect(await db.periodos.get('p')).toMatchObject({
+      estado: 'abierto',
+      fechaCierre: null,
+      resultadoCent: null,
+      decision: null,
+      ordenCierre: null,
+    });
+  });
 });

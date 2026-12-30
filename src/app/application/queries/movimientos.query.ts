@@ -30,6 +30,7 @@ export class MovimientosQuery {
       })),
       totalIngresos: ingresos.total,
       ingresos: ingresos.lista.map(aIngresoDto),
+      arrastre: periodo.arrastre.centavos,
     };
   }
 }

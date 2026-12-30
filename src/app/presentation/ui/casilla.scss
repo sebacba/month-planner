@@ -1,0 +1,18 @@
+/* Casilla con su texto; se puede tocar todo el renglón (P09 y P13). */
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 16px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.casilla input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--mp-brand);
+}
