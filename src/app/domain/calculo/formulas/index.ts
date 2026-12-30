@@ -1,4 +1,5 @@
 import { FormulasAlertas } from './alertas';
+import { FormulasCierre } from './cierre';
 import { suma } from './comunes';
 import { FormulasConceptos } from './conceptos';
 import { FormulasDia } from './dia';
@@ -16,9 +17,11 @@ export const Formulas = {
   ...FormulasAlertas,
   ...FormulasFechas,
   ...FormulasConceptos,
+  ...FormulasCierre,
 } as const;
 
 export type { CausaDisponibleNegativo, ConteoSemaforos, Semaforo } from './alertas';
+export type { DecisionSaldo, EfectoArrastre, TerminosCierre } from './cierre';
 export type { ConceptoConUsos } from './conceptos';
 export type { TerminosDia } from './dia';
 export type { DiferenciaPago, FijoEnFecha, TotalesFijos } from './fijos';

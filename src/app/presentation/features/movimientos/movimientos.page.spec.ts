@@ -139,4 +139,42 @@ describe('P06 — Movimientos', () => {
       });
     });
   });
+
+  describe('H6.4: arrastre del período anterior (RN-25)', () => {
+    const verIngresos = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Ingresos' }));
+      await screen.findByText('Ingresos del período');
+    };
+
+    it.each`
+      arrastre   | monto
+      ${141_000} | ${'$ 141.000'}
+      ${-5_000}  | ${'-$ 5.000'}
+    `('con $monto lo dice debajo de la lista, sin sumarlo a los ingresos', async (caso) => {
+      await renderizar(conMovimientos().conArrastre(caso.arrastre));
+      await verIngresos();
+      const nota = screen.getByTestId('arrastre-ingresos');
+      expect(nota.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        `Además, este período arrancó con ${caso.monto} de arrastre del período anterior.`,
+      );
+      const ultimo = screen.getAllByTestId('ingreso-item').at(-1) as HTMLElement;
+      expect(ultimo.compareDocumentPosition(nota) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByTestId('total-ingresos')).toHaveTextContent(/^\$\s320\.000$/);
+    });
+
+    it('se ve aunque todavía no haya ingresos, y no en Gastos', async () => {
+      await renderizar(unPeriodo().conArrastre(141_000));
+      expect(screen.queryByTestId('arrastre-ingresos')).toBeNull();
+      await verIngresos();
+      expect(screen.getByText('Todavía no cargaste ingresos.')).toBeInTheDocument();
+      expect(screen.getByTestId('arrastre-ingresos')).toBeInTheDocument();
+      expect(screen.getByTestId('total-ingresos')).toHaveTextContent(/^\$\s0$/);
+    });
+
+    it('sin arrastre no aparece', async () => {
+      await renderizar(conMovimientos());
+      await verIngresos();
+      expect(screen.queryByTestId('arrastre-ingresos')).toBeNull();
+    });
+  });
 });

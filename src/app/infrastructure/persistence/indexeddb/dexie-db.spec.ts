@@ -1,6 +1,10 @@
 import Dexie from 'dexie';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
+import { instantanea } from '../../../../testing/contracts/periodo-repository.contract';
+import { unPeriodo } from '../../../../testing/builders/periodo.builder';
+import { Periodo } from '../../../domain/periodo/periodo';
 import { MonthPlannerDb } from './dexie-db';
+import { DexiePeriodoRepository } from './dexie-periodo.repository';
 
 const NOMBRE = 'month-planner-migracion';
 
@@ -30,6 +34,17 @@ const baseVersion2 = (indexedDB: IDBFactory) => {
 const baseVersion3 = (indexedDB: IDBFactory) => {
   const db = new Dexie(NOMBRE, { indexedDB, IDBKeyRange });
   db.version(3).stores({ ...TABLAS_V1, conceptos: '[tipo+normalizado], tipo' });
+  return db;
+};
+
+/** Abre la base con el esquema de la iteración 5 (versión 4), sin los datos del cierre. */
+const baseVersion4 = (indexedDB: IDBFactory) => {
+  const db = new Dexie(NOMBRE, { indexedDB, IDBKeyRange });
+  db.version(4).stores({
+    ...TABLAS_V1,
+    conceptos: '[tipo+normalizado], tipo',
+    plantilla: 'id',
+  });
   return db;
 };
 
@@ -109,17 +124,17 @@ describe('Migraciones de Dexie (DT-6)', () => {
 
     const nueva = abrirNueva(indexedDB);
     const gastos = await nueva.gastosVariables.orderBy('id').toArray();
-    // Iteración 4: la base ya abre en la versión 4, después de pasar por la 2 y la 3.
-    expect(nueva.verno).toBe(4);
+    // Iteración 6: la base ya abre en la versión 5, después de pasar por las anteriores.
+    expect(nueva.verno).toBe(5);
     expect(gastos.map((g) => g.categoria)).toEqual(['Otros', 'Salud']);
   });
 
   describe('versión 3: catálogo de conceptos (H3.5)', () => {
-    it('la base abre en la versión 4, con la tabla conceptos en las transacciones del agregado (T4)', async () => {
+    it('la base abre en la versión 5, con la tabla conceptos en las transacciones del agregado (T4)', async () => {
       const db = abrirNueva(new IDBFactory());
       await db.open();
-      // Iteración 4: la versión actual es la 4 (plantilla de fijos).
-      expect(db.verno).toBe(4);
+      // Iteración 6: la versión actual es la 5 (datos del cierre).
+      expect(db.verno).toBe(5);
       expect(db.tables.map((t) => t.name)).toContain('conceptos');
       expect(db.tablas.map((t) => t.name)).toContain('conceptos');
     });
@@ -242,10 +257,10 @@ describe('Migraciones de Dexie (DT-6)', () => {
     const fijoSinCategoria = (id: string, orden: number, concepto: string) =>
       fijo(id, orden, concepto);
 
-    it('la base abre en la versión 4, con la tabla plantilla en las transacciones del agregado (DT-26)', async () => {
+    it('la base abre en la versión 5, con la tabla plantilla en las transacciones del agregado (DT-26)', async () => {
       const db = abrirNueva(new IDBFactory());
       await db.open();
-      expect(db.verno).toBe(4);
+      expect(db.verno).toBe(5);
       expect(db.tables.map((t) => t.name)).toContain('plantilla');
       expect(db.tablas.map((t) => t.name)).toContain('plantilla');
     });
@@ -297,7 +312,7 @@ describe('Migraciones de Dexie (DT-6)', () => {
       expect(await nueva.table('plantilla').toArray()).toEqual([]);
     });
 
-    it('DT-6: una base de la versión 1 pasa por las tres migraciones', async () => {
+    it('DT-6: una base de la versión 1 pasa por todas las migraciones', async () => {
       const indexedDB = new IDBFactory();
       const vieja = baseVersion1(indexedDB);
       const { categoria, ...sinCategoria } = gasto('g-1', 0, 'Uber');
@@ -307,10 +322,96 @@ describe('Migraciones de Dexie (DT-6)', () => {
       vieja.close();
 
       const nueva = abrirNueva(indexedDB);
-      expect(nueva.verno).toBe(4);
+      expect(nueva.verno).toBe(5);
       expect((await nueva.gastosVariables.get('g-1'))?.categoria).toBe('Otros');
       expect((await nueva.gastosFijos.get('f-1'))?.categoria).toBe('Otros');
       expect(await conceptosMigrados(nueva)).toEqual(['gasto:Alquiler', 'gasto:Uber']);
+    });
+  });
+
+  describe('versión 5: datos del cierre (H6.1, RN-28, N9)', () => {
+    /** Un período guardado en la versión 4 o anteriores. */
+    const periodoViejo = (estado = 'abierto', fechaCierre: string | null = null) => ({
+      id: 'p',
+      inicio: '2026-11-01',
+      finEstimado: '2026-11-30',
+      estado,
+      fechaCierre,
+      arrastreCent: 0,
+    });
+    const SIN_CIERRE = { resultadoCent: null, decision: null, ordenCierre: null };
+
+    it('una base nueva abre en la versión 5', async () => {
+      const db = abrirNueva(new IDBFactory());
+      await db.open();
+      expect(db.verno).toBe(5);
+    });
+
+    it('DT-6: el período abierto suma los tres datos en null y no cambia nada más', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion4(indexedDB);
+      const alquiler = { ...fijo('f-1', 0, 'Alquiler'), categoria: 'Hogar' };
+      const concepto = { tipo: 'gasto', normalizado: 'uber', texto: 'Uber' };
+      const item = { id: 'item-1', orden: 0, concepto: 'Alquiler', categoria: 'Hogar' };
+      await vieja.table('periodos').add(periodoViejo());
+      await vieja.table('ingresos').add(ingreso('i-1', 0, 'Sueldo'));
+      await vieja.table('gastosFijos').add(alquiler);
+      await vieja.table('gastosVariables').add(gasto('g-1', 0, 'Uber'));
+      await vieja.table('conceptos').add(concepto);
+      await vieja.table('plantilla').add(item);
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      expect(await nueva.periodos.toArray()).toEqual([{ ...periodoViejo(), ...SIN_CIERRE }]);
+      expect(await nueva.ingresos.toArray()).toEqual([ingreso('i-1', 0, 'Sueldo')]);
+      expect(await nueva.gastosFijos.toArray()).toEqual([alquiler]);
+      expect(await nueva.gastosVariables.toArray()).toEqual([gasto('g-1', 0, 'Uber')]);
+      expect(await nueva.table('conceptos').toArray()).toEqual([concepto]);
+      expect(await nueva.table('plantilla').toArray()).toEqual([item]);
+    });
+
+    it('DT-6: el repositorio recupera el período migrado, y se puede cerrar y guardar', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion4(indexedDB);
+      await vieja.table('periodos').add(periodoViejo());
+      await vieja.table('ingresos').add(ingreso('i-1', 0, 'Sueldo'));
+      vieja.close();
+
+      const repo = new DexiePeriodoRepository(abrirNueva(indexedDB));
+      const abierto = (await repo.abierto()) as Periodo;
+      expect(abierto.ingresos.map((i) => i.id)).toEqual(['i-1']);
+      const cierre = { resultado: 1, decision: 'arrastrar', orden: 1 } as const;
+      await repo.guardar(unPeriodo().id('p').cerradoEl('2026-11-14', cierre).build());
+      expect((await repo.cerrados()).map(instantanea)).toEqual([
+        instantanea(unPeriodo().id('p').cerradoEl('2026-11-14', cierre).build()),
+      ]);
+    });
+
+    it('T3: no inventa los datos de un cerrado de la versión 4, y el repositorio lo rechaza', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion4(indexedDB);
+      await vieja.table('periodos').add(periodoViejo('cerrado', '2026-11-10'));
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      expect(await nueva.periodos.get('p')).toEqual({
+        ...periodoViejo('cerrado', '2026-11-10'),
+        ...SIN_CIERRE,
+      });
+      await expect(new DexiePeriodoRepository(nueva).porId('p')).rejects.toThrow(/cerrado sin/);
+    });
+
+    it('DT-6: un período de la versión 1 pasa por las cuatro migraciones', async () => {
+      const indexedDB = new IDBFactory();
+      const vieja = baseVersion1(indexedDB);
+      await vieja.table('periodos').add(periodoViejo());
+      await vieja.table('gastosFijos').add(fijo('f-1', 0, 'Alquiler'));
+      vieja.close();
+
+      const nueva = abrirNueva(indexedDB);
+      expect(await nueva.periodos.toArray()).toEqual([{ ...periodoViejo(), ...SIN_CIERRE }]);
+      expect((await nueva.gastosFijos.get('f-1'))?.categoria).toBe('Otros');
+      expect(await conceptosMigrados(nueva)).toEqual(['gasto:Alquiler']);
     });
   });
 });

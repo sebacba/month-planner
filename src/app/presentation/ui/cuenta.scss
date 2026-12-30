@@ -1,0 +1,32 @@
+/* Cuenta paso a paso: operador, concepto y monto (P03 y P13). */
+.cuenta {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+}
+
+td {
+  padding: 6px 4px;
+  vertical-align: top;
+}
+
+.operador {
+  width: 1.5rem;
+  color: var(--mp-muted);
+  text-align: center;
+}
+
+.valor {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.subtotal td {
+  border-top: 1px solid color-mix(in srgb, var(--mp-ok) 25%, transparent);
+  font-weight: 700;
+  padding-top: 10px;
+}
+
+.total .valor span {
+  color: var(--color-semaforo);
+}

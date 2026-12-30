@@ -31,6 +31,10 @@ describe('Registro de período (mapper de persistencia)', () => {
       estado: 'abierto',
       fechaCierre: null,
       arrastreCent: 0,
+      // Iteración 6: los datos del cierre, vacíos mientras está abierto (RN-28, N9).
+      resultadoCent: null,
+      decision: null,
+      ordenCierre: null,
     });
     expect(r.fijos[0]).toEqual({
       id: 'luz',
@@ -94,6 +98,39 @@ describe('Registro de período (mapper de persistencia)', () => {
     const r = aRegistro(unPeriodo().build());
     expect(() => desdeRegistro({ ...r, periodo: { ...r.periodo, estado: 'cerrado' } })).toThrow(
       /cerrado/,
+    );
+  });
+
+  describe('datos del cierre (H6.1)', () => {
+    const cerrado = () =>
+      unPeriodo()
+        .id('p')
+        .conIngreso('2026-11-01', 100)
+        .cerradoEl('2026-11-05', { resultado: -55_000.5, decision: 'arrastrar', orden: 3 })
+        .build();
+
+    it('RN-28, N9: guarda el resultado en centavos, la decisión y el orden', () => {
+      expect(aRegistro(cerrado()).periodo).toMatchObject({
+        estado: 'cerrado',
+        fechaCierre: '2026-11-05',
+        resultadoCent: -5_500_050,
+        decision: 'arrastrar',
+        ordenCierre: 3,
+      });
+    });
+
+    it('RN-28: ida y vuelta de un período cerrado con resultado negativo', () => {
+      expect(instantanea(desdeRegistro(aRegistro(cerrado())))).toEqual(instantanea(cerrado()));
+    });
+
+    it.each(['fechaCierre', 'resultadoCent', 'decision', 'ordenCierre'] as const)(
+      'ADR-12: rechaza un período cerrado sin %s',
+      (campo) => {
+        const r = aRegistro(cerrado());
+        expect(() => desdeRegistro({ ...r, periodo: { ...r.periodo, [campo]: null } })).toThrow(
+          /el período p está cerrado sin/,
+        );
+      },
     );
   });
 

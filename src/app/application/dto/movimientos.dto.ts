@@ -23,4 +23,6 @@ export interface MovimientosDto {
   readonly totalIngresos: number;
   /** Del más reciente al más antiguo. */
   readonly ingresos: readonly IngresoDto[];
+  /** RN-25: arrastre del período anterior, en centavos. No forma parte del total de ingresos. */
+  readonly arrastre: number;
 }

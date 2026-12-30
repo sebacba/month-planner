@@ -6,6 +6,7 @@ import { puertosEnMemoria } from '../../../../testing/puertos-en-memoria';
 import { PeriodoStore } from '../../state/periodo.store';
 import { proveerPuertos } from '../../state/puertos';
 import { HojasService } from '../../ui/hojas.service';
+import { CierreComponent } from '../cierre/cierre.component';
 import { FinEstimadoComponent } from '../fin-estimado/fin-estimado.component';
 import { GastoFormComponent } from '../gasto/gasto-form.component';
 import { IngresoFormComponent } from '../ingreso/ingreso-form.component';
@@ -327,12 +328,11 @@ describe('P02 — Hoy', () => {
   describe('H5.2: aviso "Pasó el fin estimado" (RN-42)', () => {
     const texto = (e: HTMLElement) => e.textContent?.replace(/\s+/g, ' ').trim();
 
-    it('avisa qué pasa con el disponible, sin ofrecer cerrar el período (N1)', async () => {
+    it('avisa qué pasa con el disponible y que se puede cerrar el período o cambiar la fecha', async () => {
       await renderizar(conSueldo(), '2026-12-01');
       expect(texto(screen.getByTestId('aviso-fin-estimado'))).toBe(
-        'Pasó el fin estimado (30/11). Todo el disponible queda para hoy. Cambiá la fecha.',
+        'Pasó el fin estimado (30/11). Todo el disponible queda para hoy. Cerrá el período o cambiá la fecha.',
       );
-      expect(screen.queryByText(/Cerrá el período/)).toBeNull();
     });
 
     it('RN-22, RN-41: va debajo de la alerta de disponible negativo y del aviso de fijos', async () => {
@@ -356,10 +356,21 @@ describe('P02 — Hoy', () => {
       });
     });
 
-    it('N2: con el fin estimado vencido tampoco hay un botón "Cerrar período"', async () => {
+    it('F09: con el fin estimado vencido también está el botón "Cerrar período"', async () => {
       await renderizar(conSueldo(), '2026-12-01');
       expect(screen.getByTestId('aviso-fin-estimado')).toBeInTheDocument();
-      expect(screen.queryByText(/Cerrar período/)).toBeNull();
+      expect(screen.getByTestId('cerrar-periodo')).toHaveTextContent('Cerrar período');
+    });
+
+    it('N10: con el fin estimado vencido, los días restantes son "1 (solo hoy)"', async () => {
+      await renderizar(conSueldo(), '2026-12-01');
+      expect(texto(screen.getByTestId('dias-restantes'))).toBe('1 (solo hoy)');
+    });
+
+    it('N10: el día del fin estimado todavía no venció', async () => {
+      await renderizar(conSueldo(), '2026-11-30');
+      expect(screen.queryByTestId('aviso-fin-estimado')).toBeNull();
+      expect(texto(screen.getByTestId('dias-restantes'))).toBe('1 (hasta el 30/11, incluye hoy)');
     });
   });
 
@@ -392,6 +403,24 @@ describe('P02 — Hoy', () => {
       await renderizar(conSueldo().conFijo((f) => f.estimado(68_000).pagado(51_000, '2026-11-14')));
       // (170.000 − 51.000) ÷ 17 días = 7.000
       expect(screen.getByTestId('puedo-gastar')).toHaveTextContent('$ 7.000');
+    });
+  });
+
+  describe('H6.1: cerrar el período (F09)', () => {
+    it.each`
+      caso              | periodo
+      ${'sin ingresos'} | ${undefined}
+      ${'con ingresos'} | ${conSueldo()}
+    `('$caso, "Cerrar período" va al final y abre P13', async ({ periodo }) => {
+      const { hojas } = await renderizar(periodo);
+      const boton = screen.getByTestId('cerrar-periodo');
+      expect(boton).toHaveTextContent('Cerrar período');
+      expect(
+        screen.getByText('Gastos de hoy').compareDocumentPosition(boton) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      fireEvent.click(boton);
+      expect(hojas.abrir).toHaveBeenCalledExactlyOnceWith(CierreComponent, {});
     });
   });
 });

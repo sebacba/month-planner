@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { unCatalogo } from '../../../testing/builders/catalogo.builder';
 import { unPeriodo } from '../../../testing/builders/periodo.builder';
 import { puertosEnMemoria } from '../../../testing/puertos-en-memoria';
-import { PeriodoStore } from './periodo.store';
+import { CierreDto } from '../../application/dto/cierre.dto';
+import { Deshacer, PeriodoStore } from './periodo.store';
 import { proveerPuertos } from './puertos';
 
 const preparar = async (conPeriodo = true) => {
@@ -352,6 +353,143 @@ describe('PeriodoStore', () => {
         sugerencias: [{ texto: 'Alquiler', usos: 1, categoria: 'Educación' }],
         conceptoNuevo: true,
       });
+    });
+  });
+
+  describe('Cierre, reinicio y períodos cerrados (H6.1 a H6.3)', () => {
+    const CIERRE: CierreDto = { decision: 'descartar', fijosAlEstimado: true, confirmado: true };
+
+    /** Un ingreso, un gasto y un fijo pendiente, y cómo eliminar cada uno. */
+    const conMovimientos = async () => {
+      const { puertos, store } = await preparar();
+      const ingreso = await store.registrarIngreso({ monto: 30_000_000, concepto: 'Sueldo' });
+      const gasto = await store.registrarGasto({ monto: 1_000_000, categoria: 'Otros' });
+      const fijo = await store.agregarFijo({
+        concepto: 'Alquiler',
+        estimado: 14_000_000,
+        categoria: 'Hogar',
+        enPlantilla: false,
+      });
+      const eliminar: Record<string, () => Promise<Deshacer>> = {
+        gasto: () => store.eliminarGasto(gasto.id),
+        ingreso: () => store.eliminarIngreso(ingreso.id),
+        fijo: async () => (await store.omitirFijo(fijo.id)).deshacer,
+      };
+      /** Lo que quedó guardado de los tres. */
+      const guardado = async () => {
+        const p = await puertos.periodos.porId('periodo-1');
+        return {
+          ingreso: p?.ingresos.length,
+          gasto: p?.gastos.length,
+          fijo: p?.fijos[0]?.estado.tipo,
+        };
+      };
+      const eliminarMovimiento = (tipo: string) => {
+        const accion = eliminar[tipo];
+        if (!accion) throw new Error(`No se sabe eliminar: ${tipo}`);
+        return accion();
+      };
+      return { puertos, store, eliminarMovimiento, guardado };
+    };
+    const ELIMINADO: Record<string, unknown> = { gasto: 0, ingreso: 0, fijo: 'omitido' };
+
+    it('RN-28: carga el resumen para cerrar', async () => {
+      const { store } = await preparar();
+      expect(store.resumenCierre()).toBeNull();
+      await store.recargarResumenCierre();
+      expect(store.resumenCierre()).toMatchObject({
+        nombre: 'Período del 01/11 al 30/11',
+        resultado: 0,
+      });
+    });
+
+    it('RN-17, RN-31: eliminar y deshacer también recalculan el resumen', async () => {
+      const { store, eliminarMovimiento } = await conMovimientos();
+      await store.recargarResumenCierre();
+      const deshacer = await eliminarMovimiento('gasto');
+      expect(store.resumenCierre()?.resultado).toBe(16_000_000);
+      await deshacer();
+      expect(store.resumenCierre()?.resultado).toBe(15_000_000);
+    });
+
+    it('RN-44: al cerrar, el estado pasa a post-cierre y las pantallas de atrás no se vacían', async () => {
+      const { store } = await conMovimientos();
+      const { panel, historial } = { panel: store.panel(), historial: store.historial() };
+      await store.cerrarPeriodo(CIERRE);
+      expect(store.estado()).toMatchObject({ tipo: 'post-cierre', resultado: 15_000_000 });
+      expect(panel).not.toBeNull();
+      expect(store.panel()).toBe(panel);
+      expect(store.historial()).toBe(historial);
+    });
+
+    it('RN-26: si falta la confirmación, propaga el error, no cierra y se puede deshacer', async () => {
+      const { store, eliminarMovimiento, guardado } = await conMovimientos();
+      const deshacer = await eliminarMovimiento('gasto');
+      await expect(store.cerrarPeriodo({ ...CIERRE, confirmado: false })).rejects.toMatchObject({
+        codigo: 'RN-26',
+      });
+      expect((await store.cargarEstado()).tipo).toBe('abierto');
+      await deshacer();
+      expect((await guardado()).gasto).toBe(1);
+    });
+
+    it('RN-44, RN-45: reiniciar reabre el período, recarga Hoy y devuelve el nombre', async () => {
+      const { store, guardado } = await conMovimientos();
+      const antes = await guardado();
+      await store.cerrarPeriodo(CIERRE);
+      expect(await store.reiniciarPeriodo()).toBe('Período del 01/11 al 30/11');
+      expect(store.estado()?.tipo).toBe('abierto');
+      expect(store.panel()?.nombre).toBe('Período del 01/11 al 30/11');
+      expect(await guardado()).toEqual(antes);
+      await store.registrarGasto({ monto: 100, categoria: 'Otros' });
+      expect(store.panel()?.gastosHoy).toHaveLength(2);
+    });
+
+    it('RN-25: después de cerrar, el período nuevo empieza con el arrastre en Hoy', async () => {
+      const { store } = await conMovimientos();
+      await store.cerrarPeriodo({ ...CIERRE, decision: 'arrastrar' });
+      expect(await store.iniciarPeriodo()).toBe('Período del 14/11 al 13/12');
+      expect(store.estado()?.tipo).toBe('abierto');
+      expect(store.panel()?.dia.disponiblePeriodo).toBe(15_000_000);
+    });
+
+    describe('N7: el «Deshacer» de antes de cerrar ya no hace nada', () => {
+      it.each(['gasto', 'ingreso', 'fijo'])('%s, con el período cerrado', async (tipo) => {
+        const { store, eliminarMovimiento, guardado } = await conMovimientos();
+        const deshacer = await eliminarMovimiento(tipo);
+        await store.cerrarPeriodo(CIERRE);
+        await expect(deshacer()).resolves.toBeUndefined();
+        expect(await guardado()).toHaveProperty(tipo, ELIMINADO[tipo]);
+      });
+
+      it.each(['gasto', 'ingreso', 'fijo'])('%s, después de reiniciar', async (tipo) => {
+        const { store, eliminarMovimiento, guardado } = await conMovimientos();
+        const deshacer = await eliminarMovimiento(tipo);
+        await store.cerrarPeriodo(CIERRE);
+        await store.reiniciarPeriodo();
+        await expect(deshacer()).resolves.toBeUndefined();
+        expect(await guardado()).toHaveProperty(tipo, ELIMINADO[tipo]);
+      });
+
+      it('un gasto no aparece en el período nuevo', async () => {
+        const { puertos, store, eliminarMovimiento } = await conMovimientos();
+        const deshacer = await eliminarMovimiento('gasto');
+        await store.cerrarPeriodo(CIERRE);
+        await store.iniciarPeriodo();
+        await expect(deshacer()).resolves.toBeUndefined();
+        expect((await puertos.periodos.abierto())?.gastos).toEqual([]);
+      });
+    });
+
+    it('F08: trae el detalle de un período cerrado, o null si no existe', async () => {
+      const { store } = await conMovimientos();
+      await store.cerrarPeriodo(CIERRE);
+      expect(await store.periodoCerrado('periodo-1')).toMatchObject({
+        nombre: 'Período del 01/11 al 14/11',
+        resultado: 15_000_000,
+        decision: 'descartar',
+      });
+      expect(await store.periodoCerrado('no-existe')).toBeNull();
     });
   });
 });

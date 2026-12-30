@@ -98,4 +98,52 @@ describe('HistorialQuery', () => {
     }
     expect(historial?.conteo).toEqual({ ok: 0, warn: 2, bad: 0 });
   });
+
+  describe('períodos cerrados (H6.3)', () => {
+    it('sin cerrados, la lista está vacía', async () => {
+      expect((await consultar('2026-11-03', unPeriodo()))?.cerrados).toEqual([]);
+    });
+
+    it('RN-45, N9: del último que se cerró al primero, con su resultado y su decisión', async () => {
+      const { periodos, reloj } = puertosEnMemoria('2026-11-14');
+      const cerrado = (id: string, inicio: string) => unPeriodo().id(id).desde(inicio);
+      // Dos se cerraron el mismo día, y se guardan en otro orden que el del cierre.
+      for (const p of [
+        cerrado('b', '2026-11-05').cerradoEl('2026-11-10', { resultado: -20, orden: 2 }),
+        cerrado('c', '2026-11-10').cerradoEl('2026-11-10', { resultado: 0, orden: 3 }),
+        cerrado('a', '2026-10-01').cerradoEl('2026-11-05', {
+          resultado: 141_000,
+          decision: 'arrastrar',
+          orden: 1,
+        }),
+        unPeriodo().id('actual').desde('2026-11-10'),
+      ]) {
+        await periodos.guardar(p.build());
+      }
+      const historial = await new HistorialQuery(periodos, reloj).ejecutar();
+      expect(historial?.cerrados).toEqual([
+        {
+          id: 'c',
+          nombre: 'Período del 10/11 al 10/11',
+          resultado: 0,
+          tono: 'ok',
+          decision: 'descartar',
+        },
+        {
+          id: 'b',
+          nombre: 'Período del 05/11 al 10/11',
+          resultado: -2_000,
+          tono: 'bad',
+          decision: 'descartar',
+        },
+        {
+          id: 'a',
+          nombre: 'Período del 01/10 al 05/11',
+          resultado: 14_100_000,
+          tono: 'ok',
+          decision: 'arrastrar',
+        },
+      ]);
+    });
+  });
 });

@@ -1,6 +1,7 @@
 import { PeriodoRepository } from '../../../application/ports/periodo.repository';
 import { Periodo } from '../../../domain/periodo/periodo';
 import { aRegistro, desdeRegistro, RegistroPeriodoCompleto } from '../periodo.registro';
+import { porOrdenDeCierre } from '../orden';
 
 /**
  * Repositorio en memoria para tests y desarrollo. Guarda copias planas del agregado,
@@ -21,6 +22,13 @@ export class InMemoryPeriodoRepository implements PeriodoRepository {
 
   async todos(): Promise<Periodo[]> {
     return [...this.registros.values()].map((r) => desdeRegistro(structuredClone(r)));
+  }
+
+  async cerrados(): Promise<Periodo[]> {
+    return [...this.registros.values()]
+      .filter((r) => r.periodo.estado === 'cerrado')
+      .sort((a, b) => porOrdenDeCierre(a.periodo, b.periodo))
+      .map((r) => desdeRegistro(structuredClone(r)));
   }
 
   async guardar(periodo: Periodo): Promise<void> {

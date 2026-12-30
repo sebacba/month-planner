@@ -1,3 +1,4 @@
+import { DecisionSaldo } from '../../app/domain/calculo/formulas';
 import { Categoria } from '../../app/domain/catalogo/categoria';
 import { Concepto } from '../../app/domain/catalogo/concepto';
 import { GastoFijo } from '../../app/domain/periodo/gasto-fijo';
@@ -6,6 +7,12 @@ import { Ingreso } from '../../app/domain/periodo/ingreso';
 import { EstadoPeriodo, Periodo } from '../../app/domain/periodo/periodo';
 import { fecha, pesos } from '../fechas';
 import { FijoBuilder, unFijo } from './fijo.builder';
+
+interface DatosCierreBuilder {
+  resultado?: number;
+  decision?: DecisionSaldo;
+  orden?: number;
+}
 
 /**
  * Builder de períodos (arquitectura §9.4):
@@ -42,8 +49,16 @@ export class PeriodoBuilder {
     return this;
   }
 
-  cerradoEl(iso: string): this {
-    this._estado = { tipo: 'cerrado', fechaCierre: fecha(iso) };
+  /** Resultado en pesos (puede ser negativo). `orden`: 1 es el primero que se cerró (N9). */
+  cerradoEl(iso: string, cierre: DatosCierreBuilder = {}): this {
+    const { resultado = 0, decision = 'descartar', orden = 1 } = cierre;
+    this._estado = {
+      tipo: 'cerrado',
+      fechaCierre: fecha(iso),
+      resultado: pesos(resultado),
+      decision,
+      orden,
+    };
     return this;
   }
 

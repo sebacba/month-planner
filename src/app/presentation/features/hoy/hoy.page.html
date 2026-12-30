@@ -45,7 +45,7 @@
               <ion-icon name="alert-circle-outline" aria-hidden="true" />
               <span
                 ><strong>Pasó el fin estimado ({{ p.finEstimado | fecha }}).</strong> Todo el
-                disponible queda para hoy. Cambiá la fecha.</span
+                disponible queda para hoy. Cerrá el período o cambiá la fecha.</span
               >
             </button>
           }
@@ -113,9 +113,13 @@
           <span>Días restantes</span>
           <span data-testid="dias-restantes">
             <strong class="monto">{{ p.dia.diasRestantes }}</strong>
-            <small class="texto-secundario">
-              (hasta el {{ p.finEstimado | fecha }}, incluye hoy)</small
-            >
+            @if (p.avisos.includes('fin-estimado-vencido')) {
+              <small class="texto-secundario"> (solo hoy)</small>
+            } @else {
+              <small class="texto-secundario">
+                (hasta el {{ p.finEstimado | fecha }}, incluye hoy)</small
+              >
+            }
           </span>
         </div>
       </section>
@@ -160,6 +164,16 @@
           }
         </div>
       </section>
+
+      <ion-button
+        expand="block"
+        fill="clear"
+        class="secundario cerrar-periodo"
+        data-testid="cerrar-periodo"
+        (click)="cerrarPeriodo()"
+      >
+        Cerrar período
+      </ion-button>
     </div>
   }
 </ion-content>

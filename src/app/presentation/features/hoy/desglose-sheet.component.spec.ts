@@ -84,4 +84,34 @@ describe('P03 — Cómo se calcula hoy', () => {
     expect(valor('Gastos fijos comprometidos')).toBe('$ 148.000');
     expect(valor('Disponible al empezar el día')).toBe('$ 152.000');
   });
+
+  describe('N14: días restantes', () => {
+    const conDia = async (hoy: string) => {
+      await render(DesgloseSheetComponent, {
+        inputs: {
+          dia: CalculadoraPresupuesto.calcularDia(
+            unPeriodo().hasta('2026-11-30').conIngreso('2026-11-01', 300_000).build(),
+            fecha(hoy),
+          ),
+          finEstimado: fecha('2026-11-30'),
+        },
+        providers: [
+          provideIonicAngular({}),
+          { provide: ModalController, useValue: { dismiss: vi.fn() } },
+        ],
+      });
+    };
+
+    it('con el fin estimado vencido, dice que queda solo hoy', async () => {
+      await conDia('2026-12-01');
+      expect(valor('Días restantes (solo hoy)')).toBe('1');
+      expect(screen.queryByText(/Días hasta el fin estimado/)).toBeNull();
+    });
+
+    it('el día del fin estimado todavía nombra la fecha', async () => {
+      await conDia('2026-11-30');
+      expect(valor('Días hasta el fin estimado (30/11, incluye hoy)')).toBe('1');
+      expect(screen.queryByText(/solo hoy/)).toBeNull();
+    });
+  });
 });

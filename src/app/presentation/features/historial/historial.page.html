@@ -10,23 +10,7 @@
 
       <section class="tarjeta" aria-labelledby="dia-por-dia-titulo">
         <h2 class="titulo-seccion" id="dia-por-dia-titulo">Día por día</h2>
-        <div class="conteo">
-          <app-semaforo-pill
-            data-testid="conteo-ok"
-            estado="ok"
-            [texto]="h.conteo.ok + ' en ritmo'"
-          />
-          <app-semaforo-pill
-            data-testid="conteo-warn"
-            estado="warn"
-            [texto]="h.conteo.warn + ' al límite'"
-          />
-          <app-semaforo-pill
-            data-testid="conteo-bad"
-            estado="bad"
-            [texto]="h.conteo.bad + (h.conteo.bad === 1 ? ' excedido' : ' excedidos')"
-          />
-        </div>
+        <app-conteo-semaforo [conteo]="h.conteo" />
       </section>
 
       <p class="nota texto-secundario">
@@ -34,34 +18,45 @@
         todo se recalcula.
       </p>
 
-      <div class="lista">
-        <table class="tabla">
-          <thead>
-            <tr>
-              <th scope="col">Día</th>
-              <th scope="col">Presup.</th>
-              <th scope="col">Gasto</th>
-              <th scope="col">Saldo</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (d of h.dias; track d.fecha.iso) {
-              <tr data-testid="historial-dia">
-                <td>{{ d.fecha | fecha: 'con-dia' }}</td>
-                <td class="monto" data-testid="dia-presupuesto">{{ d.presupuesto | monto }}</td>
-                <td class="monto" data-testid="dia-gasto">{{ d.gasto | monto }}</td>
-                <td class="monto">
-                  <span class="punto" aria-hidden="true" [class]="d.semaforo"></span
-                  ><span class="saldo" data-testid="dia-saldo" [class]="d.semaforo">{{
-                    d.saldo | monto
-                  }}</span>
-                  <span class="solo-lectores">{{ etiquetas[d.semaforo] }}</span>
-                </td>
-              </tr>
+      <app-tabla-historial [dias]="h.dias" />
+
+      <ion-button
+        expand="block"
+        fill="clear"
+        class="secundario cerrar-periodo"
+        data-testid="cerrar-periodo"
+        (click)="cerrarPeriodo()"
+      >
+        Cerrar período
+      </ion-button>
+
+      @if (h.cerrados.length > 0) {
+        <section class="cerrados" aria-labelledby="cerrados-titulo">
+          <h2 class="encabezado-lista">
+            <span id="cerrados-titulo">Períodos cerrados</span>
+            <span class="monto" data-testid="cantidad-cerrados">{{ h.cerrados.length }}</span>
+          </h2>
+          <div class="lista">
+            @for (c of h.cerrados; track c.id) {
+              <button
+                type="button"
+                class="fila-cerrado"
+                data-testid="periodo-cerrado"
+                (click)="verCerrado(c.id)"
+              >
+                <span class="icono" aria-hidden="true">
+                  <ion-icon name="checkmark-circle-outline" />
+                </span>
+                <span class="textos">
+                  <span class="titulo">{{ c.nombre }}</span>
+                  <small class="texto-secundario">{{ decisiones[c.decision] }}</small>
+                </span>
+                <strong class="monto resultado" [class]="c.tono">{{ c.resultado | monto }}</strong>
+              </button>
             }
-          </tbody>
-        </table>
-      </div>
+          </div>
+        </section>
+      }
     </div>
   }
 </ion-content>

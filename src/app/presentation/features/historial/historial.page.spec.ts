@@ -1,17 +1,26 @@
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { fireEvent, render, screen, within } from '@testing-library/angular';
-import { unPeriodoComoElDeLaVision } from '../../../../testing/builders/periodo.builder';
+import {
+  PeriodoBuilder,
+  unPeriodo,
+  unPeriodoComoElDeLaVision,
+} from '../../../../testing/builders/periodo.builder';
 import { puertosEnMemoria } from '../../../../testing/puertos-en-memoria';
 import { proveerPuertos } from '../../state/puertos';
 import { HojasService } from '../../ui/hojas.service';
+import { CierreComponent } from '../cierre/cierre.component';
 import { FinEstimadoComponent } from '../fin-estimado/fin-estimado.component';
 import { HistorialPage } from './historial.page';
+import { PeriodoCerradoComponent } from './periodo-cerrado.component';
 
-/** El ejemplo de la visión (§7), con hoy = 03/11. */
-const renderizar = async (periodo = unPeriodoComoElDeLaVision()) => {
+/** El ejemplo de la visión (§7), con hoy = 03/11, y los períodos cerrados que se indiquen. */
+const renderizar = async (
+  periodo = unPeriodoComoElDeLaVision(),
+  cerrados: readonly PeriodoBuilder[] = [],
+) => {
   const puertos = puertosEnMemoria('2026-11-03');
-  await puertos.periodos.guardar(periodo.build());
+  for (const p of [...cerrados, periodo]) await puertos.periodos.guardar(p.build());
   const hojas = { abrir: vi.fn().mockResolvedValue(false) };
   const vista = await render(HistorialPage, {
     providers: [
@@ -104,9 +113,64 @@ describe('P10 — Historial', () => {
     expect(texto(screen.getAllByTestId('historial-dia')[0] as HTMLElement)).toContain('mié 04/11');
   });
 
-  it('N2: no ofrece cerrar el período ni muestra los períodos cerrados', async () => {
-    await renderizar();
-    expect(screen.queryByText(/Cerrar período/)).toBeNull();
+  it('H6.1: ofrece cerrar el período; sin períodos cerrados, no hay sección', async () => {
+    const { hojas } = await renderizar();
     expect(screen.queryByText(/Períodos cerrados/i)).toBeNull();
+    expect(screen.queryByTestId('cantidad-cerrados')).toBeNull();
+    const boton = screen.getByTestId('cerrar-periodo');
+    expect(boton).toHaveTextContent('Cerrar período');
+    fireEvent.click(boton);
+    expect(hojas.abrir).toHaveBeenCalledExactlyOnceWith(CierreComponent, {});
+  });
+
+  describe('H6.3: períodos cerrados', () => {
+    /** Tres cerrados, guardados en desorden. */
+    const cerrados = () => [
+      unPeriodo()
+        .id('octubre')
+        .desde('2026-10-01')
+        .cerradoEl('2026-10-31', { resultado: -2_000, decision: 'arrastrar', orden: 3 }),
+      unPeriodo()
+        .id('agosto')
+        .desde('2026-08-01')
+        .cerradoEl('2026-08-31', { resultado: 141_000, decision: 'descartar', orden: 1 }),
+      unPeriodo()
+        .id('septiembre')
+        .desde('2026-09-01')
+        .cerradoEl('2026-09-30', { resultado: 0, decision: 'arrastrar', orden: 2 }),
+    ];
+
+    it('F08, N9: la sección dice cuántos hay y los lista del último cerrado al primero', async () => {
+      await renderizar(undefined, cerrados());
+      expect(screen.getByText('Períodos cerrados')).toBeInTheDocument();
+      expect(texto(screen.getByTestId('cantidad-cerrados'))).toBe('3');
+      const filas = screen.getAllByTestId('periodo-cerrado');
+      expect(filas).toHaveLength(3);
+      expect(filas[0]).toHaveTextContent(
+        /Período del 01\/10 al 31\/10\s*Saldo arrastrado\s*-\$\s2\.000/,
+      );
+      expect(filas[1]).toHaveTextContent(/Período del 01\/09 al 30\/09\s*Saldo arrastrado\s*\$\s0/);
+      expect(filas[2]).toHaveTextContent(
+        /Período del 01\/08 al 31\/08\s*Saldo descartado\s*\$\s141\.000/,
+      );
+    });
+
+    it('N6: el resultado va en rojo solo si es negativo', async () => {
+      await renderizar(undefined, cerrados());
+      const filas = screen.getAllByTestId('periodo-cerrado');
+      const resultado = (n: number, monto: string) =>
+        within(filas[n] as HTMLElement).getByText(monto);
+      expect(resultado(0, '-$ 2.000')).toHaveClass('bad');
+      expect(resultado(1, '$ 0')).toHaveClass('ok');
+      expect(resultado(2, '$ 141.000')).toHaveClass('ok');
+    });
+
+    it('F08: tocar un período abre su detalle (P11)', async () => {
+      const { hojas } = await renderizar(undefined, cerrados());
+      fireEvent.click(screen.getByText('Período del 01/09 al 30/09'));
+      expect(hojas.abrir).toHaveBeenCalledExactlyOnceWith(PeriodoCerradoComponent, {
+        id: 'septiembre',
+      });
+    });
   });
 });

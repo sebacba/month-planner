@@ -9,7 +9,15 @@ export const instantanea = (p: Periodo) => ({
   inicio: p.inicio.iso,
   finEstimado: p.finEstimado.iso,
   arrastre: p.arrastre.centavos,
-  estado: p.estado.tipo === 'cerrado' ? `cerrado ${p.estado.fechaCierre.iso}` : 'abierto',
+  estado:
+    p.estado.tipo === 'cerrado'
+      ? {
+          fechaCierre: p.estado.fechaCierre.iso,
+          resultado: p.estado.resultado.centavos,
+          decision: p.estado.decision,
+          orden: p.estado.orden,
+        }
+      : 'abierto',
   ingresos: p.ingresos.map((i) => [i.id, i.fecha.iso, i.concepto.texto, i.monto.centavos]),
   fijos: p.fijos.map((f) => [
     f.id,
@@ -28,7 +36,7 @@ export const instantanea = (p: Periodo) => ({
   ]),
 });
 
-const periodoCompleto = () =>
+const builderCompleto = () =>
   unPeriodo()
     .id('completo')
     .desde('2026-11-01')
@@ -40,8 +48,9 @@ const periodoCompleto = () =>
     .conFijo((f) => f.concepto('Luz').estimado(10_000).pagado(8_000, '2026-11-03'))
     .conFijo((f) => f.concepto('Gimnasio').categoria('Salud').estimado(0).omitido())
     .conGasto('2026-11-01', 4_000, 'Uber', 'Transporte')
-    .conGasto('2026-11-02', 7_000, null, 'Educación')
-    .build();
+    .conGasto('2026-11-02', 7_000, null, 'Educación');
+
+const periodoCompleto = () => builderCompleto().build();
 
 /**
  * Suite de contrato del puerto `PeriodoRepository` (arquitectura §9.3 y §9.4).
@@ -132,12 +141,81 @@ export const describeContratoPeriodoRepository = (
     });
 
     it('un período cerrado se guarda pero no cuenta como abierto', async () => {
-      await repo.guardar(unPeriodo().id('viejo').cerradoEl('2026-11-20').build());
+      await repo.guardar(
+        unPeriodo()
+          .id('viejo')
+          .cerradoEl('2026-11-20', { resultado: -1_500, decision: 'arrastrar', orden: 2 })
+          .build(),
+      );
       expect(await repo.abierto()).toBeNull();
       const viejo = await repo.porId('viejo');
-      expect(viejo?.estado).toEqual({ tipo: 'cerrado', fechaCierre: fecha('2026-11-20') });
+      expect(viejo?.estado).toEqual({
+        tipo: 'cerrado',
+        fechaCierre: fecha('2026-11-20'),
+        resultado: pesos(-1_500),
+        decision: 'arrastrar',
+        orden: 2,
+      });
       await repo.guardar(unPeriodo().id('nuevo').desde('2026-11-20').build());
       expect((await repo.abierto())?.id).toBe('nuevo');
+    });
+
+    describe('cerrados() (H6.1, H6.3)', () => {
+      it('sin períodos cerrados, devuelve una lista vacía', async () => {
+        expect(await repo.cerrados()).toEqual([]);
+        await repo.guardar(unPeriodo().id('abierto').build());
+        expect(await repo.cerrados()).toEqual([]);
+      });
+
+      it('no incluye el período abierto', async () => {
+        await repo.guardar(unPeriodo().id('viejo').cerradoEl('2026-11-10').build());
+        await repo.guardar(unPeriodo().id('actual').desde('2026-11-10').build());
+        expect((await repo.cerrados()).map((p) => p.id)).toEqual(['viejo']);
+      });
+
+      it('N9: del último cerrado al primero, por orden de cierre y no por fecha ni por guardado', async () => {
+        // "b" y "c" se cerraron el mismo día; "a" tiene la fecha más alta, pero se cerró primero.
+        for (const [id, cierre, orden] of [
+          ['c', '2026-11-10', 3],
+          ['a', '2026-11-20', 1],
+          ['d', '2026-11-12', 10],
+          ['b', '2026-11-10', 2],
+        ] as const) {
+          await repo.guardar(unPeriodo().id(id).cerradoEl(cierre, { orden }).build());
+        }
+        expect((await repo.cerrados()).map((p) => p.id)).toEqual(['d', 'c', 'b', 'a']);
+      });
+
+      it('devuelve el agregado completo, con los datos del cierre', async () => {
+        const original = builderCompleto()
+          .cerradoEl('2026-11-20', { resultado: -1_234.56, decision: 'arrastrar', orden: 4 })
+          .build();
+        await repo.guardar(original);
+        expect((await repo.cerrados()).map(instantanea)).toEqual([instantanea(original)]);
+      });
+
+      it('lo recuperado es una copia: reiniciarlo sin guardar no lo reabre', async () => {
+        await repo.guardar(unPeriodo().id('p').cerradoEl('2026-11-10').build());
+        const [copia] = await repo.cerrados();
+        copia?.reiniciar();
+        expect(copia?.estaAbierto()).toBe(true);
+        expect((await repo.cerrados()).map((p) => p.id)).toEqual(['p']);
+        expect(await repo.abierto()).toBeNull();
+      });
+
+      it('RN-44: reiniciar y guardar lo devuelve como abierto, con todo y sin los datos del cierre', async () => {
+        const original = builderCompleto()
+          .cerradoEl('2026-11-20', { resultado: 700, decision: 'arrastrar', orden: 1 })
+          .build();
+        await repo.guardar(original);
+        const [recuperado] = await repo.cerrados();
+        recuperado?.reiniciar();
+        await repo.guardar(recuperado as Periodo);
+        expect(instantanea((await repo.abierto()) as Periodo)).toEqual(
+          instantanea(periodoCompleto()),
+        );
+        expect(await repo.cerrados()).toEqual([]);
+      });
     });
   });
 };

@@ -11,7 +11,8 @@ import {
   paginaHistorial,
 } from './ayudas';
 
-const AVISO = 'Pasó el fin estimado (30/11). Todo el disponible queda para hoy. Cambiá la fecha.';
+const AVISO =
+  'Pasó el fin estimado (30/11). Todo el disponible queda para hoy. Cerrá el período o cambiá la fecha.';
 
 /** Período del 01/11 al 30/11, con un sueldo de $ 300.000 y un gasto de $ 4.000 el 01/11. */
 test.beforeEach(async ({ page }) => {
@@ -97,7 +98,7 @@ test('H5.2, RN-42: si pasó el fin estimado, Hoy avisa y al cambiarlo el aviso s
   await page.goto('/hoy?hoy=2026-12-02');
   const aviso = page.getByTestId('aviso-fin-estimado');
   await expect(aviso).toHaveText(AVISO);
-  await expect(page.getByTestId('dias-restantes')).toHaveText('1 (hasta el 30/11, incluye hoy)');
+  await expect(page.getByTestId('dias-restantes')).toHaveText('1 (solo hoy)');
   await expect(page.getByTestId('presupuesto-hoy')).toHaveText(montoExacto('$ 296.000'));
 
   await aviso.click();

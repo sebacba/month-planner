@@ -58,6 +58,20 @@ const migrarConceptos = async (tx: Transaction): Promise<void> => {
 };
 
 /**
+ * Versión 5 (RN-28, N9): los períodos suman los datos del cierre, vacíos. No se inventan los de uno
+ * que ya estuviera cerrado: ninguna versión anterior cierra períodos, y el mapper lo rechaza (T3).
+ */
+const completarCierre = (tx: Transaction) =>
+  tx
+    .table<Partial<RegistroPeriodo>>('periodos')
+    .toCollection()
+    .modify((periodo) => {
+      periodo.resultadoCent ??= null;
+      periodo.decision ??= null;
+      periodo.ordenCierre ??= null;
+    });
+
+/**
  * Base IndexedDB de la app web (DT-2): las tablas de la arquitectura §7.1 como stores de Dexie.
  * Si una iteración cambia el esquema, agrega `version(n).upgrade(...)` (DT-6).
  */
@@ -86,6 +100,8 @@ export class MonthPlannerDb extends Dexie {
     this.version(4)
       .stores({ plantilla: 'id' })
       .upgrade((tx) => completarCategoria(tx, 'gastosFijos'));
+    // Iteración 6: resultado, decisión y orden de los períodos cerrados (RN-28, N9).
+    this.version(5).upgrade(completarCierre);
   }
 
   /** Todas las tablas, para las transacciones que abarcan el agregado, el catálogo (T4) y la plantilla (DT-26). */

@@ -1,0 +1,76 @@
+/* RN-24: con montos de 8 cifras, baja entero al renglón siguiente en lugar de partirse. */
+.estimado {
+  white-space: nowrap;
+}
+
+/* ---------- Gastos variables por categoría ---------- */
+.categorias {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Las tres columnas quedan alineadas entre todas las filas. */
+.categoria {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.barra {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--mp-ok) 14%, transparent);
+}
+
+.relleno {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mp-brand);
+}
+
+/* ---------- Fijos sin monto real ---------- */
+.sin-accion {
+  margin-top: 16px;
+  cursor: default;
+  /* Un concepto largo y sin espacios se parte en lugar de salirse del recuadro. */
+  overflow-wrap: anywhere;
+}
+
+.resolver {
+  margin-top: 12px;
+}
+
+/* ---------- Qué hacer con el resultado ---------- */
+.opciones {
+  display: grid;
+  gap: 8px;
+}
+
+.opcion {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px solid color-mix(in srgb, var(--mp-ok) 22%, transparent);
+  border-radius: 18px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.opcion input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--mp-brand);
+}
+
+.efecto {
+  display: block;
+}

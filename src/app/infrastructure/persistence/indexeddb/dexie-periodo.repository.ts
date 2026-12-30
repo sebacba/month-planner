@@ -1,6 +1,7 @@
 import { PeriodoRepository } from '../../../application/ports/periodo.repository';
 import { Periodo } from '../../../domain/periodo/periodo';
 import { aRegistro, desdeRegistro, RegistroPeriodo } from '../periodo.registro';
+import { porOrdenDeCierre } from '../orden';
 import { MonthPlannerDb } from './dexie-db';
 
 /**
@@ -28,6 +29,13 @@ export class DexiePeriodoRepository implements PeriodoRepository {
     return this.db.transaction('r', this.db.tablas, async () => {
       const registros = await this.db.periodos.toArray();
       return Promise.all(registros.map((r) => this.cargar(r)));
+    });
+  }
+
+  async cerrados(): Promise<Periodo[]> {
+    return this.db.transaction('r', this.db.tablas, async () => {
+      const registros = await this.db.periodos.where('estado').equals('cerrado').toArray();
+      return Promise.all(registros.sort(porOrdenDeCierre).map((r) => this.cargar(r)));
     });
   }
 

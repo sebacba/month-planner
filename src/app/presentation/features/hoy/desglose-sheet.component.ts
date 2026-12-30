@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { IonButton, ModalController } from '@ionic/angular';
 import { DiaPresupuesto } from '../../../domain/calculo/calculadora-presupuesto';
 import { FechaLocal } from '../../../domain/shared/fecha-local';
@@ -13,7 +13,7 @@ import { MontoPipe } from '../../ui/monto.pipe';
   template: `
     <div class="hoja">
       <h2 class="display titulo-hoja">Cómo se calcula hoy</h2>
-      <table class="desglose monto">
+      <table class="cuenta monto">
         <tbody>
           <tr>
             <td class="operador"></td>
@@ -42,7 +42,11 @@ import { MontoPipe } from '../../ui/monto.pipe';
           </tr>
           <tr>
             <td class="operador">÷</td>
-            <td>Días hasta el fin estimado ({{ finEstimado() | fecha }}, incluye hoy)</td>
+            @if (finVencido()) {
+              <td>Días restantes (solo hoy)</td>
+            } @else {
+              <td>Días hasta el fin estimado ({{ finEstimado() | fecha }}, incluye hoy)</td>
+            }
             <td class="valor">{{ dia().diasRestantes }}</td>
           </tr>
           <tr class="subtotal">
@@ -73,34 +77,7 @@ import { MontoPipe } from '../../ui/monto.pipe';
       </ion-button>
     </div>
   `,
-  styles: `
-    .desglose {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 1rem;
-    }
-    td {
-      padding: 6px 4px;
-      vertical-align: top;
-    }
-    .operador {
-      width: 1.5rem;
-      color: var(--mp-muted);
-      text-align: center;
-    }
-    .valor {
-      text-align: right;
-      white-space: nowrap;
-    }
-    .subtotal td {
-      border-top: 1px solid color-mix(in srgb, var(--mp-ok) 25%, transparent);
-      font-weight: 700;
-      padding-top: 10px;
-    }
-    .total .valor span {
-      color: var(--color-semaforo);
-    }
-  `,
+  styleUrl: '../../ui/cuenta.scss',
 })
 export class DesgloseSheetComponent {
   // "modal" es una propiedad reservada por Ionic en los componentes que abre como hoja.
@@ -108,6 +85,9 @@ export class DesgloseSheetComponent {
 
   readonly dia = input.required<DiaPresupuesto>();
   readonly finEstimado = input.required<FechaLocal>();
+
+  /** RN-42: pasó el fin estimado y todo el disponible queda para hoy (N14). */
+  protected readonly finVencido = computed(() => this.dia().fecha.esPosteriorA(this.finEstimado()));
 
   protected cerrar(): void {
     void this.modales.dismiss();

@@ -1,3 +1,4 @@
+import { DecisionSaldo } from '../calculo/formulas/cierre';
 import { aCategoria } from '../catalogo/categoria';
 import { Concepto } from '../catalogo/concepto';
 import { FechaLocal } from '../shared/fecha-local';
@@ -7,9 +8,30 @@ import { GastoFijo } from './gasto-fijo';
 import { GastoVariable } from './gasto-variable';
 import { Ingreso } from './ingreso';
 
-/** RN-06: estado del período. Solo uno cerrado tiene fecha de cierre (ADR-12). */
+/** RN-06: estado del período. Solo uno cerrado tiene los datos del cierre (ADR-12). */
 export type EstadoPeriodo =
-  { readonly tipo: 'abierto' } | { readonly tipo: 'cerrado'; readonly fechaCierre: FechaLocal };
+  | { readonly tipo: 'abierto' }
+  | {
+      readonly tipo: 'cerrado';
+      readonly fechaCierre: FechaLocal;
+      /** RN-28; puede ser negativo. */
+      readonly resultado: Monto;
+      readonly decision: DecisionSaldo;
+      /** N9: 1, 2, 3… El mayor es el último que se cerró. */
+      readonly orden: number;
+    };
+
+/** Datos para cerrar el período (P13). El resultado llega calculado (RN-28). */
+export interface DatosCierre {
+  fecha: FechaLocal;
+  resultado: Monto;
+  decision: DecisionSaldo;
+  orden: number;
+  /** Casilla "Cerrar esos fijos con su monto estimado" (RN-27). */
+  fijosAlEstimado: boolean;
+  /** Casilla "Sí, quiero cerrar el período" (RN-26). */
+  confirmado: boolean;
+}
 
 export interface DatosPeriodo {
   id: string;
@@ -77,6 +99,8 @@ export interface Eliminado<T> {
   readonly posicion: number;
 }
 
+const MENSAJE_SIN_MOVIMIENTOS = 'El período está cerrado: no se pueden cargar movimientos.';
+
 type TipoMovimiento = 'gasto' | 'ingreso' | 'fijo';
 
 const posicionDe = (lista: readonly { id: string }[], id: string, tipo: TipoMovimiento): number => {
@@ -134,7 +158,7 @@ export class Periodo {
     readonly inicio: FechaLocal,
     private _finEstimado: FechaLocal,
     readonly arrastre: Monto,
-    readonly estado: EstadoPeriodo,
+    private _estado: EstadoPeriodo,
     movimientos: Pick<DatosPeriodo, 'ingresos' | 'fijos' | 'gastos'>,
   ) {
     this._ingresos = [...movimientos.ingresos];
@@ -172,6 +196,11 @@ export class Periodo {
     );
   }
 
+  /** RN-06: cambia solo con `cerrar` y `reiniciar`. */
+  get estado(): EstadoPeriodo {
+    return this._estado;
+  }
+
   /** RN-42: último día hasta el que se reparte el presupuesto. */
   get finEstimado(): FechaLocal {
     return this._finEstimado;
@@ -201,7 +230,7 @@ export class Periodo {
 
   /** P12 (RN-42): la fecha tiene que ser hoy o posterior. `null` si el campo quedó vacío o incompleto. */
   cambiarFinEstimado(fecha: FechaLocal | null, hoy: FechaLocal): void {
-    this.verificarAbierto();
+    this.verificarAbierto('El período está cerrado: no se puede cambiar el fin estimado.');
     if (fecha === null || fecha.esAnteriorA(hoy)) {
       throw new ReglaNegocioError(
         'RN-42',
@@ -325,6 +354,44 @@ export class Periodo {
     return fijo;
   }
 
+  /** RN-27: los fijos pendientes, también con estimado cero. */
+  fijosSinReal(): readonly GastoFijo[] {
+    return this._fijos.filter((f) => f.estado.tipo === 'pendiente');
+  }
+
+  /**
+   * P13 (RN-26 a RN-28): cierra el período. Valida en el orden de la hoja y, si algo falla, no cambia nada.
+   * Los fijos sin monto real siguen pendientes y se computan al estimado (RN-12, N4).
+   */
+  cerrar(datos: DatosCierre): void {
+    if (!this.estaAbierto()) throw new ReglaNegocioError('RN-06', 'El período ya está cerrado.');
+    const sinReal = this.fijosSinReal().length;
+    if (sinReal > 0 && !datos.fijosAlEstimado) {
+      throw new ReglaNegocioError(
+        'RN-27',
+        sinReal === 1
+          ? 'Cargá el monto real de ese fijo o confirmá que se cierre con el estimado.'
+          : 'Cargá el monto real de esos fijos o confirmá que se cierren con el estimado.',
+      );
+    }
+    if (!datos.confirmado) {
+      throw new ReglaNegocioError('RN-26', 'Marcá la confirmación para cerrar el período.');
+    }
+    this._estado = {
+      tipo: 'cerrado',
+      fechaCierre: datos.fecha,
+      resultado: datos.resultado,
+      decision: datos.decision,
+      orden: datos.orden,
+    };
+  }
+
+  /** RN-44: vuelve a abrir el período y borra los datos del cierre. */
+  reiniciar(): void {
+    if (this.estaAbierto()) throw new ReglaNegocioError('RN-06', 'El período ya está abierto.');
+    this._estado = { tipo: 'abierto' };
+  }
+
   /** Un fijo del período. Si no existe, es un error de programación, no una regla de negocio. */
   fijoPorId(id: string): GastoFijo {
     return this._fijos[posicionDe(this._fijos, id, 'fijo')] as GastoFijo;
@@ -388,13 +455,8 @@ export class Periodo {
   }
 
   /** RN-05: un período cerrado es de solo lectura. */
-  private verificarAbierto(): void {
-    if (!this.estaAbierto()) {
-      throw new ReglaNegocioError(
-        'RN-05',
-        'El período está cerrado: no se pueden cargar movimientos.',
-      );
-    }
+  private verificarAbierto(mensaje = MENSAJE_SIN_MOVIMIENTOS): void {
+    if (!this.estaAbierto()) throw new ReglaNegocioError('RN-05', mensaje);
   }
 
   /** RN-03 y RN-04: la fecha de un movimiento está entre el inicio del período y hoy. */
